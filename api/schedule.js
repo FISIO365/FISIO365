@@ -4929,10 +4929,13 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           if (d.error) return res.status(200).json({ ok: false, error: 'No se ha podido enviar' });
           return res.status(200).json({ ok: true, id: d.records[0].id });
         }
-        if (action === 'seg-com-aus-citas') {
-          // Pacientes con cita (pendiente) del fisio en los días que pide en una solicitud de vacaciones / horas
-          const root = await buscar(q.id), F = root.fields, a = json(F.AUSENCIA);
-          if (nmC(F.TIPO) !== 'Ausencia' || !/^\d{4}-\d{2}-\d{2}$/.test(a.desde || '')) return res.status(400).json({ ok: false, error: 'No es una solicitud de ausencia' });
+        if (action === 'seg-com-aus-citas' || action === 'seg-com-mis-citas') {
+          // Pacientes con cita del fisio en los días de una solicitud de vacaciones / horas.
+          // «mis-citas»: mientras alguien rellena su solicitud, sus propios pacientes de esos días (para avisarle antes de pedirlo)
+          let F, a;
+          if (action === 'seg-com-mis-citas') { const A = q.ausencia || {}; a = { que: A.que, desde: A.desde, hasta: A.hasta, hd: A.hd, hh: A.hh, dias: Array.isArray(A.dias) ? A.dias.slice(0, 60) : undefined }; F = { DE: yo }; if (Array.isArray(a.dias) && a.dias.length) { a.dias.sort(); a.desde = a.dias[0]; a.hasta = a.dias[a.dias.length - 1]; } if (!/^\d{4}-\d{2}-\d{2}$/.test(a.desde || '')) return res.status(200).json({ ok: true, citas: [] }); }
+          else { const root = await buscar(q.id); F = root.fields; a = json(F.AUSENCIA);
+            if (nmC(F.TIPO) !== 'Ausencia' || !/^\d{4}-\d{2}-\d{2}$/.test(a.desde || '')) return res.status(400).json({ ok: false, error: 'No es una solicitud de ausencia' }); }
           const hasta0 = /^\d{4}-\d{2}-\d{2}$/.test(a.hasta || '') && a.hasta >= a.desde ? a.hasta : a.desde;
           const extra = (Array.isArray(a.dias) && a.dias.length ? a.dias : Array.isArray(q.dias) ? q.dias : []).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x) && x >= a.desde && (Date.parse(x) - Date.parse(a.desde)) < 70 * 864e5).sort();
           const hasta = extra.length && extra[extra.length - 1] > hasta0 ? extra[extra.length - 1] : hasta0, quien = String(F.DE || '').trim().split(/\s+/)[0].replace(/'/g, '');
@@ -4941,7 +4944,8 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           const filas = await todosT(CIT, `filterByFormula=${encodeURIComponent(`AND(NOT(IS_BEFORE({FECHA},'${a.desde}')),NOT(IS_AFTER({FECHA},'${hasta}')),{PREF.}='${quien}')`)}&fields[]=FECHA&fields[]=HORA&fields[]=ESTADO&fields[]=${encodeURIComponent('RELACIÓN - CITA')}`);
           const est = r => String((r.fields.ESTADO && r.fields.ESTADO.name) || r.fields.ESTADO || '').trim();
           const L = filas.filter(r => (r.fields['RELACIÓN - CITA'] || []).length && !/CANCEL|NO ACUD|NO ASIST|NO VINO|REALIZ|LIBRE|BLOQ/i.test(est(r)) && (() => { if (!hd || !hh) return true; const x = p2(r.fields.HORA); if (!x) return false; const dentro = x >= hd && x < hh; return horario ? !dentro : dentro; })())
-            .map(r => ({ fecha: String(r.fields.FECHA || '').slice(0, 10), hora: p2(r.fields.HORA) || String(r.fields.HORA || ''), pacienteId: r.fields['RELACIÓN - CITA'][0] }));
+            .map(r => ({ fecha: String(r.fields.FECHA || '').slice(0, 10), hora: p2(r.fields.HORA) || String(r.fields.HORA || ''), pacienteId: r.fields['RELACIÓN - CITA'][0] }))
+            .filter(x => action !== 'seg-com-mis-citas' || !Array.isArray(a.dias) || !a.dias.length || a.dias.includes(x.fecha));
           const ids = [...new Set(L.map(x => x.pacienteId))], P = {};
           for (let i = 0; i < ids.length; i += 40) (await todosT(PACIENTES, `filterByFormula=${encodeURIComponent('OR(' + ids.slice(i, i + 40).map(id => `RECORD_ID()='${id}'`).join(',') + ')')}&fields[]=${encodeURIComponent('FULL NAME')}&fields[]=WHATSAPP&fields[]=TELF`).catch(() => [])).forEach(r => { P[r.id] = { nombre: r.fields['FULL NAME'] || '—', tel: r.fields.WHATSAPP || r.fields.TELF || '' }; });
           L.forEach(x => Object.assign(x, P[x.pacienteId] || { nombre: '—', tel: '' })); L.sort((x, y) => (x.fecha + x.hora).localeCompare(y.fecha + y.hora));
@@ -4969,7 +4973,9 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
             for (const [d1, d2] of tramos) { const x = await altaAusencia({ ...map, fisio: F.DE, desde: d1, hasta: d2, nota: `Solicitud aprobada por ${yo} (Comunicaciones)` }, eqN, yoRec.fields.Name); if (!x.ok) { r.ok = false; r.error = x.error; break; } r.bloqueados += x.bloqueados; r.conPaciente.push(...x.conPaciente); }
             if (!r.ok) return res.status(400).json({ ok: false, error: r.error || 'No se ha podido apuntar' });
             const fD = f => { const [, m, d] = f.split('-'); return +d + '/' + +m; };
-            texto = `✓ Aprobada por ${yo}${dias.length ? ` (solo ${dias.map(fD).join(', ')})` : ''}.\nApuntada en Administración › Vacaciones y horarios${r.bloqueados ? ` y ${r.bloqueados === 1 ? 'bloqueado 1 hueco' : `bloqueados ${r.bloqueados} huecos`} de la agenda` : ''}.`;
+            const pedidos = Array.isArray(a.dias) && a.dias.length ? a.dias : (() => { const L = []; for (let f = a.desde; f <= hastaA && L.length < 62; f = sig(f)) L.push(f); return L; })();
+            const noAp = dias.length ? pedidos.filter(f => !dias.includes(f)) : [];
+            texto = `✓ Aprobada por ${yo}${dias.length && noAp.length ? `: ${dias.map(fD).join(', ')}` : dias.length ? ` (${dias.map(fD).join(', ')})` : ''}.${noAp.length ? `\n✗ No aprobados: ${noAp.map(fD).join(', ')}.` : ''}\nApuntada en Administración › Vacaciones y horarios${r.bloqueados ? ` y ${r.bloqueados === 1 ? 'bloqueado 1 hueco' : `bloqueados ${r.bloqueados} huecos`} de la agenda` : ''}.`;
             if (r.conPaciente.length) texto += `\n\nOjo: en esas fechas ${r.conPaciente.length === 1 ? 'hay 1 cita' : `hay ${r.conPaciente.length} citas`} con paciente que hay que mover:\n` + r.conPaciente.slice(0, 30).map(c => `• ${fC(c.fecha)} · ${c.hora}`).join('\n');
           } else texto = `✗ Rechazada por ${yo}.`;
           if (coment) texto += `\n\n${coment}`;
