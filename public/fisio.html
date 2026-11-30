@@ -9154,16 +9154,21 @@ async function comHilo(wrap,id){
   ${env&&!(esAus&&h.resolucion!=='Pendiente')?`<button type="button" class="com-cerrar" data-a="estado">${h.abierta?(esAus&&h.resolucion==='Pendiente'?'Retirar la solicitud':'Cerrar esta comunicación'):'Reabrir esta comunicación'}</button>`:''}
   ${esDireccion()?`<button type="button" class="com-cerrar com-borrar" style="color:#b42318">Borrar esta comunicación</button>`:''}`;
  box.querySelector('.com-volver').onclick=volver;
- {const ca=box.querySelector('.com-auscit .cac-l');if(ca)comPost('seg-com-aus-citas',{id:h.id}).then(r=>{if(!r||!r.ok)throw 0;const L=r.citas||[];
+ {const ca=box.querySelector('.com-auscit .cac-l');
+  // Días que pone en el mensaje (p. ej. «18, 21, 28, 29, 30 y 31 de diciembre»): cuentan aunque la solicitud guarde solo un día o un rango
+  const A0=h.ausencia||{},txt=String((h.msgs&&h.msgs[0]&&h.msgs[0].cuerpo)||''),dMsg=[];
+  if(/^\d{4}-\d{2}-\d{2}$/.test(A0.desde||'')){const y0=+A0.desde.slice(0,4),m0=+A0.desde.slice(5,7),d0=+A0.desde.slice(8,10);
+   (txt.replace(/\d{1,2}[:.]\d{2}/g,' ').match(/\b\d{1,2}\b/g)||[]).map(Number).filter(n=>n>=1&&n<=31).forEach(n=>{let y=y0,m=m0;if(n<d0){m++;if(m>12){m=1;y++;}}const f=`${y}-${String(m).padStart(2,'0')}-${String(n).padStart(2,'0')}`;if(!isNaN(Date.parse(f))&&!dMsg.includes(f))dMsg.push(f);});}
+  if(ca)comPost('seg-com-aus-citas',{id:h.id,dias:dMsg}).then(r=>{if(!r||!r.ok)throw 0;const L=r.citas||[];
   const fr=f=>{const[,m,d]=f.split('-');return +d+'/'+ +m;},sig=f=>{const x=new Date(f+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+1);return x.toISOString().slice(0,10);};
-  const R=[];for(let f=r.desde;f<=r.hasta&&R.length<62;f=sig(f))R.push(f);
-  // Días sueltos: si en el mensaje pone los números (p. ej. «18, 21, 28, 29, 30 y 31»), se marcan esos; si no, todos
-  const txt=String((h.msgs&&h.msgs[0]&&h.msgs[0].cuerpo)||''),nums=new Set((txt.match(/\b\d{1,2}\b/g)||[]).map(Number));
-  let sel=new Set(R.filter(f=>nums.has(+f.slice(8))));if(sel.size<2||R.length<2)sel=new Set(R);
+  const R0=[];for(let f=r.desde;f<=r.hasta&&R0.length<62;f=sig(f))R0.push(f);
+  const R=[...new Set([...R0,...dMsg.filter(f=>f<=(r.hastaBusca||r.hasta))])].sort();
+  // Si el mensaje dice qué días, se marcan esos; si no, todos los de la solicitud
+  let sel=new Set(dMsg.filter(f=>R.includes(f)));if(sel.size<1)sel=new Set(R0);
   window.__ausDias=window.__ausDias||{};
   const dia=f=>{const d=new Date(f+'T12:00:00');return d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'numeric'});};
   const pinta=()=>{const V=L.filter(c=>sel.has(c.fecha)),nP=new Set(V.map(c=>c.pacienteId)).size,todos=sel.size===R.length;
-   window.__ausDias[h.id]=todos?null:[...sel].sort();
+   window.__ausDias[h.id]=todos&&R.length===R0.length?null:[...sel].sort();
    ca.innerHTML=(R.length>1?`<div class="cac-dias">${R.map(f=>`<button type="button" class="${sel.has(f)?'on':''}" data-f="${f}">${new Date(f+'T12:00:00').toLocaleDateString('es-ES',{weekday:'narrow'})}<b>${+f.slice(8)}</b></button>`).join('')}</div><p class="cac-v cac-ay">${todos?'Todos los días':'Solo los días marcados'} · toca un día para quitarlo o ponerlo${todos?'':'. Al aprobar, se bloquean solo estos.'}</p>`:'')
     +(V.length?`<p class="cac-v">${V.length} cita${V.length===1?'':'s'} · ${nP} paciente${nP===1?'':'s'}</p>`+V.map(c=>`<div class="cac-it"><span class="cac-f">${escH(dia(c.fecha))} · ${escH(c.hora)}</span><button type="button" class="cac-n" data-id="${c.pacienteId}" data-n="${escH(c.nombre)}">${escH(c.nombre)}</button>${c.tel?`<a class="cac-t" href="tel:${escH(String(c.tel).replace(/\s/g,''))}">${escH(c.tel)}</a>`:''}</div>`).join('')+`<button type="button" class="cac-resp">Responder a ${escH(String(h.de||'').split(' ')[0])} con esta lista</button>`:`<p class="cac-v">No tiene pacientes citados ${sel.size===1?'ese día':'esos días'} ✓</p>`);
    {const br=ca.querySelector('.cac-resp');if(br)br.onclick=()=>{const t=box.querySelector('.com-resp textarea')||box.querySelector('textarea');if(!t){toast('No encuentro dónde responder',false);return;}

@@ -4930,7 +4930,9 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           // Pacientes con cita (pendiente) del fisio en los días que pide en una solicitud de vacaciones / horas
           const root = await buscar(q.id), F = root.fields, a = json(F.AUSENCIA);
           if (nmC(F.TIPO) !== 'Ausencia' || !/^\d{4}-\d{2}-\d{2}$/.test(a.desde || '')) return res.status(400).json({ ok: false, error: 'No es una solicitud de ausencia' });
-          const hasta = /^\d{4}-\d{2}-\d{2}$/.test(a.hasta || '') && a.hasta >= a.desde ? a.hasta : a.desde, quien = String(F.DE || '').trim().split(/\s+/)[0].replace(/'/g, '');
+          const hasta0 = /^\d{4}-\d{2}-\d{2}$/.test(a.hasta || '') && a.hasta >= a.desde ? a.hasta : a.desde;
+          const extra = (Array.isArray(q.dias) ? q.dias : []).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x) && x >= a.desde && (Date.parse(x) - Date.parse(a.desde)) < 70 * 864e5).sort();
+          const hasta = extra.length && extra[extra.length - 1] > hasta0 ? extra[extra.length - 1] : hasta0, quien = String(F.DE || '').trim().split(/\s+/)[0].replace(/'/g, '');
           const p2 = x => { const m = String(x || '').match(/^(\d{1,2}):(\d{2})$/); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
           const hd = p2(a.hd), hh = p2(a.hh), horario = a.que === 'Cambio de horario';
           const filas = await todosT(CIT, `filterByFormula=${encodeURIComponent(`AND(NOT(IS_BEFORE({FECHA},'${a.desde}')),NOT(IS_AFTER({FECHA},'${hasta}')),{PREF.}='${quien}')`)}&fields[]=FECHA&fields[]=HORA&fields[]=ESTADO&fields[]=${encodeURIComponent('RELACIÓN - CITA')}`);
@@ -4940,8 +4942,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           const ids = [...new Set(L.map(x => x.pacienteId))], P = {};
           for (let i = 0; i < ids.length; i += 40) (await todosT(PACIENTES, `filterByFormula=${encodeURIComponent('OR(' + ids.slice(i, i + 40).map(id => `RECORD_ID()='${id}'`).join(',') + ')')}&fields[]=${encodeURIComponent('FULL NAME')}&fields[]=WHATSAPP&fields[]=TELF`).catch(() => [])).forEach(r => { P[r.id] = { nombre: r.fields['FULL NAME'] || '—', tel: r.fields.WHATSAPP || r.fields.TELF || '' }; });
           L.forEach(x => Object.assign(x, P[x.pacienteId] || { nombre: '—', tel: '' })); L.sort((x, y) => (x.fecha + x.hora).localeCompare(y.fecha + y.hora));
-          console.log('[aus-citas]', quien, a.desde, hasta, a.hd || '', a.hh || '', 'filas', filas.length, JSON.stringify(filas.slice(0, 60).map(r => [String(r.fields.FECHA || '').slice(0, 10), r.fields.HORA, est(r), (r.fields['RELACIÓN - CITA'] || []).length])));
-          return res.status(200).json({ ok: true, fisio: quien, desde: a.desde, hasta, citas: L });
+          return res.status(200).json({ ok: true, fisio: quien, desde: a.desde, hasta: hasta0, hastaBusca: hasta, citas: L });
         }
         if (action === 'seg-com-resolver') {
           // Aprobar o rechazar una solicitud de ausencia. Al aprobar: se apunta en Administración y se bloquea la agenda
@@ -4956,7 +4957,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
             if (!map) return res.status(400).json({ ok: false, error: 'La solicitud no tiene datos válidos' });
             // Días sueltos (p. ej. 18, 21 y del 28 al 31): solo esos, en tramos seguidos; si no, el rango entero
             const hastaA = a.hasta && a.hasta >= a.desde ? a.hasta : a.desde;
-            const dias = Array.isArray(q.dias) ? [...new Set(q.dias.filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x) && x >= a.desde && x <= hastaA))].sort() : [];
+            const dias = Array.isArray(q.dias) ? [...new Set(q.dias.filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x) && x >= a.desde && (x <= hastaA || (Date.parse(x) - Date.parse(a.desde)) < 70 * 864e5)))].sort() : [];
             const sig = f => { const x = new Date(f + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); };
             const tramos = []; dias.forEach(f => { const t = tramos[tramos.length - 1]; if (t && sig(t[1]) === f) t[1] = f; else tramos.push([f, f]); });
             if (!tramos.length) tramos.push([a.desde, hastaA]);
