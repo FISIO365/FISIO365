@@ -4953,9 +4953,18 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           if (q.aprobar) {
             const map = { 'Vacaciones': { modo: 'dia', tipo: 'Vacaciones' }, 'Día libre': { modo: 'dia', tipo: 'Día libre' }, 'Horas libres': { modo: 'horas', tipo: 'Menos horas', hd: a.hd, hh: a.hh }, 'Cambio de horario': { modo: 'horario', hd: a.hd, hh: a.hh } }[a.que];
             if (!map) return res.status(400).json({ ok: false, error: 'La solicitud no tiene datos válidos' });
-            const r = await altaAusencia({ ...map, fisio: F.DE, desde: a.desde, hasta: a.hasta, nota: `Solicitud aprobada por ${yo} (Comunicaciones)` }, equipoRecs.filter(x => x.fields.Name && !x.fields['FECHA BAJA']).map(x => x.fields.Name), yoRec.fields.Name);
+            // Días sueltos (p. ej. 18, 21 y del 28 al 31): solo esos, en tramos seguidos; si no, el rango entero
+            const hastaA = a.hasta && a.hasta >= a.desde ? a.hasta : a.desde;
+            const dias = Array.isArray(q.dias) ? [...new Set(q.dias.filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x) && x >= a.desde && x <= hastaA))].sort() : [];
+            const sig = f => { const x = new Date(f + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); };
+            const tramos = []; dias.forEach(f => { const t = tramos[tramos.length - 1]; if (t && sig(t[1]) === f) t[1] = f; else tramos.push([f, f]); });
+            if (!tramos.length) tramos.push([a.desde, hastaA]);
+            const eqN = equipoRecs.filter(x => x.fields.Name && !x.fields['FECHA BAJA']).map(x => x.fields.Name);
+            const r = { ok: true, bloqueados: 0, conPaciente: [] };
+            for (const [d1, d2] of tramos) { const x = await altaAusencia({ ...map, fisio: F.DE, desde: d1, hasta: d2, nota: `Solicitud aprobada por ${yo} (Comunicaciones)` }, eqN, yoRec.fields.Name); if (!x.ok) { r.ok = false; r.error = x.error; break; } r.bloqueados += x.bloqueados; r.conPaciente.push(...x.conPaciente); }
             if (!r.ok) return res.status(400).json({ ok: false, error: r.error || 'No se ha podido apuntar' });
-            texto = `✓ Aprobada por ${yo}.\nApuntada en Administración › Vacaciones y horarios${r.bloqueados ? ` y ${r.bloqueados === 1 ? 'bloqueado 1 hueco' : `bloqueados ${r.bloqueados} huecos`} de la agenda` : ''}.`;
+            const fD = f => { const [, m, d] = f.split('-'); return +d + '/' + +m; };
+            texto = `✓ Aprobada por ${yo}${dias.length ? ` (solo ${dias.map(fD).join(', ')})` : ''}.\nApuntada en Administración › Vacaciones y horarios${r.bloqueados ? ` y ${r.bloqueados === 1 ? 'bloqueado 1 hueco' : `bloqueados ${r.bloqueados} huecos`} de la agenda` : ''}.`;
             if (r.conPaciente.length) texto += `\n\nOjo: en esas fechas ${r.conPaciente.length === 1 ? 'hay 1 cita' : `hay ${r.conPaciente.length} citas`} con paciente que hay que mover:\n` + r.conPaciente.slice(0, 30).map(c => `• ${fC(c.fecha)} · ${c.hora}`).join('\n');
           } else texto = `✗ Rechazada por ${yo}.`;
           if (coment) texto += `\n\n${coment}`;
