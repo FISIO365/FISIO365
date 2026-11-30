@@ -6958,7 +6958,8 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           const campos = { ESTADO: 'PENDIENTE ', 'RELACIÓN - CITA': [pid] };
           if (c['TIPO DE CITA']) campos['TIPO DE CITA'] = c['TIPO DE CITA'];
           if (c['TIPO DE SESIÓN']) campos['TIPO DE SESIÓN'] = nmA(c['TIPO DE SESIÓN']);
-          if (c.NOTAS) campos.NOTAS = c.NOTAS;
+          // La nota se copia, menos las líneas automáticas de cuando se canceló (ya no aplican: tiene cita nueva)
+          { const n = String(c.NOTAS || '').split('\n').filter(l => !/^(Avisará cuando pueda \(tiene pack\)|No hace falta seguimiento:)/.test(l.trim())).join('\n').trim(); if (n) campos.NOTAS = n; }
           if (!q.forzarBomba) { const [nb] = await tiposDe(['NO BOMBA']); if (!(c['TIPO DE CITA'] || []).includes(nb)) { const bl = await bombaLlena(q.fecha, q.hora, q.id); if (bl) return res.status(200).json(bl); } }
           if (!q.forzarDias) { const L = await citasCerca(pid, q.fecha, q.id).catch(() => []); if (L.length) return res.status(200).json(avisoCerca(L, q.fecha)); }
           Object.assign(campos, quienDa(q));
@@ -6978,6 +6979,8 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           await patch(q.id, Object.assign({ ESTADO: q.perdida ? 'CITA PERDIDA' : 'REPROGRAMADA' }, fOrig));
           if (q.liberar) await libreSiHace(String(c.FECHA).slice(0, 10), hh(c.HORA), nmA(c['PREF.']), undefined, q.id);
           for (const f0 of [...new Set([String(c.FECHA).slice(0, 10), q.fecha])]) await ajustarBombaDia(f0).catch(() => 0);
+          // Ya tiene cita: sale de seguimiento y de «Por reagendar», igual que cuando se le da una cita nueva
+          if (madridUTC(q.fecha, q.hora).getTime() > Date.now()) await salirDeSeguimiento(pid, q.quien || '', q.fecha, q.hora, 'Se le movió la cita').catch(() => null);
           return res.status(200).json({ ok: true, id: r.id, debePagar });
         }
         if (action === 'seg-agenda-fisio') { global._sesPac = {}; // pasar la cita a otro fisio, mismo día y hora (sin reprogramar). Si el otro tenía esa hora libre, el hueco pasa al fisio de antes
