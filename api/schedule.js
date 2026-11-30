@@ -8713,8 +8713,11 @@ ${fuera ? `<p style="font-size:13px;color:#9a3d1d">${fuera} facturas de gastos n
           if (!/^[A-Z]{3}$/.test(mo) || mo === 'EUR') return res.status(400).json({ ok: false });
           global._cambio = global._cambio || {}; const k = mo + f; if (global._cambio[k]) return res.status(200).json(global._cambio[k]);
           for (const u of [`https://api.frankfurter.dev/v1/${f}?base=${mo}&symbols=EUR`, `https://api.frankfurter.app/${f}?from=${mo}&to=EUR`]) {
-            try { const d = await (await fetch(u, { signal: AbortSignal.timeout(5000) })).json(); const t = d && d.rates && +d.rates.EUR; if (t > 0) { const out = { ok: true, tasa: t, dia: d.date || f }; global._cambio[k] = out; return res.status(200).json(out); } } catch (e) {}
+            try { const rr = await fetch(u, { signal: AbortSignal.timeout(5000), headers: { 'User-Agent': 'FISIO365', Accept: 'application/json' } }); const tx = await rr.text(); let d = {}; try { d = JSON.parse(tx); } catch (e) {} const t = d && d.rates && +d.rates.EUR; if (t > 0) { const out = { ok: true, tasa: t, dia: d.date || f }; global._cambio[k] = out; return res.status(200).json(out); } console.log('[cambio]', u, rr.status, tx.slice(0, 200)); } catch (e) { console.log('[cambio]', u, e.message); }
           }
+          // Último recurso: la tabla del día del propio BCE (euros por unidad de moneda: se invierte)
+          try { const x = await (await fetch('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml', { signal: AbortSignal.timeout(5000) })).text(); const m = x.match(new RegExp(`currency=['"]${mo}['"]\\s+rate=['"]([\\d.]+)`)), dd = (x.match(/time=['"](\d{4}-\d{2}-\d{2})/) || [])[1];
+            if (m && +m[1] > 0) { const out = { ok: true, tasa: 1 / +m[1], dia: dd || f }; global._cambio[k] = out; return res.status(200).json(out); } console.log('[cambio] bce sin', mo); } catch (e) { console.log('[cambio] bce', e.message); }
           return res.status(200).json({ ok: false });
         }
         if (action === 'fac-gas-prov') return res.status(200).json({ ok: true, proveedores: await GX.proveedores(String(q.actividad || 'principal'), q.q) });

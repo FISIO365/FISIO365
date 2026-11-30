@@ -18541,7 +18541,8 @@ async function fxGasto(g,listo,pre){g=g||{};pre=pre||{};const nuevo=!g.id;await 
  const cambio=()=>{clearTimeout(_cbT);const mo=V('moneda').value,im=fxNum(V('importe_moneda').value),h=$m('.fxg-cbh');
   if(mo==='EUR'||!(im>0)||(fxNum(tot.value)>0&&!totAuto)){if(h&&!totAuto)h.hidden=true;return;}
   _cbT=setTimeout(async()=>{const r=await (await fetch(`/api/schedule?action=fac-cambio&pwd=${encodeURIComponent(apiPwd)}&moneda=${mo}&fecha=${V('fecha').value||''}`)).json().catch(()=>({}));
-   if(!r.ok||V('moneda').value!==mo||fxNum(V('importe_moneda').value)!==im||(fxNum(tot.value)>0&&!totAuto))return;
+   if(!r.ok){if(h){h.textContent='No he podido sacar el cambio del día: pon el total en euros (lo que cobró el banco).';h.hidden=false;}return;}
+   if(V('moneda').value!==mo||fxNum(V('importe_moneda').value)!==im||(fxNum(tot.value)>0&&!totAuto))return;
    tot.value=String(fxR2(im*r.tasa)).replace('.',',');tot.oninput();editaTot=false;totAuto=true;
    if(h){h.textContent=`Calculado con el cambio del ${fxD(r.dia)} (1 ${mo} = ${String(+r.tasa.toFixed(4)).replace('.',',')} €). Si el banco cobró otra cantidad, cámbialo.`;h.hidden=false;}},400);};
  const mon=()=>{const e=V('moneda').value!=='EUR';$m('.fxg-imon').hidden=!e;$m('.fxg-totl').textContent=e?'Total en euros':'Total de la factura';if(!e){const h=$m('.fxg-cbh');if(h)h.hidden=true;}cambio();};V('moneda').onchange=mon;mon();
@@ -18591,7 +18592,13 @@ async function fxGasto(g,listo,pre){g=g||{};pre=pre||{};const nuevo=!g.id;await 
     {const q=p.comun?'comun':p.actividad;if(q&&mm.querySelector(`.fxg-deq [data-q="${q}"]`)){deq=q;mm.querySelectorAll('.fxg-deq button').forEach(x=>x.classList.toggle('on',x.dataset.q===q));}}
     if(!cta&&p.cuenta){cta=p.cuenta;mm.querySelectorAll('.fxg-cta button').forEach(x=>x.classList.toggle('on',x.dataset.c===cta));}cierra();});},250);});}
  const del=$m('.fxg-del');if(del)del.onclick=async()=>{if(!await pregunta(`¿Borrar este gasto de ${g.proveedor.nombre}?${(g.pago||{}).mov?' El movimiento del banco vuelve a quedar por revisar.':''}`,{si:'Borrar',no:'Cancelar',peligro:1}))return;const r=await agPost('fac-gas-borrar',{id:g.id}).catch(()=>({}));if(!r.ok){toast('No se ha podido',false);return;}mm.remove();toast('Gasto borrado',true);listo&&listo();};
- $m('.hz-ok').onclick=async e=>{const b=e.currentTarget,F=filas().filter(x=>x.base||x.cuota);
+ $m('.hz-ok').onclick=async e=>{const b=e.currentTarget;
+  // Otra moneda sin total en euros: se calcula ahora con el cambio del día
+  if(V('moneda').value!=='EUR'&&fxNum(V('importe_moneda').value)>0&&!(fxNum(tot.value)>0)){const mo=V('moneda').value,im=fxNum(V('importe_moneda').value);b.disabled=true;
+   const r=await (await fetch(`/api/schedule?action=fac-cambio&pwd=${encodeURIComponent(apiPwd)}&moneda=${mo}&fecha=${V('fecha').value||''}`)).json().catch(()=>({}));b.disabled=false;
+   if(!r.ok){toast('No he podido sacar el cambio: pon el total en euros',false);tot.focus();return;}
+   tot.value=String(fxR2(im*r.tasa)).replace('.',',');tot.oninput();editaTot=false;totAuto=true;}
+  const F=filas().filter(x=>x.base||x.cuota);
   if(!V('pnom').value.trim()){toast('Pon el proveedor',false);V('pnom').focus();return;}if(!F.length){toast('Pon el importe',false);tot.focus();return;}
   const o={id:g.id||'',actividad:deq==='comun'?'principal':(deq||FX.act),comun:deq==='comun',isp,moneda:V('moneda').value,importe_moneda:fxNum(V('importe_moneda').value)||'',cada:+V('cada').value,proveedor:{nombre:V('pnom').value.trim(),nif:V('pnif').value.trim()},numero:V('numero').value.trim(),fecha:V('fecha').value,categoria:V('categoria').value,concepto:V('concepto').value.trim(),impuestos:F,irpf_tipo:+V('irpf_tipo').value,cuenta:cta,pago:{estado:pago,fecha:pago==='pagado'?((g.pago||{}).fecha||pre.fecha||V('fecha').value):null},archivo:arch,a_nombre:aNom,nota:V('nota').value,quien:miNombreCorto()};
   b.disabled=true;let r=await agPost('fac-gas-guardar',o).catch(()=>({}));
