@@ -317,7 +317,7 @@ ul.tc li.fl b::after{content:' →';color:#c2552e}
 .seg-rap{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.seg-rap button{font-family:var(--font);font-size:12.5px;padding:7px 12px;border-radius:99px;border:1.5px solid var(--border);background:#fff;cursor:pointer;color:var(--black)}.seg-rap button.on{border-color:#c2552e;background:#fdeee4;color:#c2552e;font-weight:600}
 .hz-card input[type=date]{width:100%;max-width:100%;min-width:0;display:block;-webkit-appearance:none;appearance:none;background:#fff;color:var(--black);text-align:left;min-height:42px;box-sizing:border-box;font-family:var(--font);font-size:14px;padding:9px 12px;border:1.5px solid var(--border);border-radius:10px}
 .seg-bres{display:flex;flex-direction:column;margin-top:8px}.seg-bres button{text-align:left;font-family:var(--font);font-size:14px;padding:11px 6px;border:none;border-bottom:1px solid #f1ede9;background:none;cursor:pointer}
-.com-auscit .cac-v{margin:4px 0 6px;font-size:13px;color:#8a7d72}.cac-it{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:9px 0;border-top:1px solid #f0e6dc;font-size:13.5px}.cac-f{color:#8a7d72;min-width:120px;font-variant-numeric:tabular-nums}.cac-n{font:inherit;font-weight:600;color:#2a211b;background:none;border:0;padding:0;cursor:pointer;text-align:left}.cac-n:hover{color:#c2552e}.cac-t{margin-left:auto;color:#c2552e;font-size:12.5px;text-decoration:none}.rn-exp{background:#c2552e!important;color:#fff!important}.rn-seg{font-family:var(--font);font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:99px;border:1.5px solid #c2552e;background:#fff;color:#c2552e;cursor:pointer;white-space:nowrap}
+.com-auscit{padding:14px 16px}.com-auscit .cac-v{margin:6px 0 6px;font-size:13px;color:#8a7d72}.cac-it{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:9px 0;border-top:1px solid #f0e6dc;font-size:13.5px}.cac-f{color:#8a7d72;min-width:120px;font-variant-numeric:tabular-nums}.cac-n{font:inherit;font-weight:600;color:#2a211b;background:none;border:0;padding:0;cursor:pointer;text-align:left}.cac-n:hover{color:#c2552e}.cac-t{margin-left:auto;color:#c2552e;font-size:12.5px;text-decoration:none}.rn-exp{background:#c2552e!important;color:#fff!important}.rn-seg{font-family:var(--font);font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:99px;border:1.5px solid #c2552e;background:#fff;color:#c2552e;cursor:pointer;white-space:nowrap}
 @media(max-width:560px){.seg-it{grid-template-columns:1fr auto;}.seg-f1{grid-column:1/-1}.seg-f1 b{font-size:12px;color:var(--muted)}.seg-f2{grid-column:1}}
 .tar-c{margin-bottom:12px}.tar-h{font-size:11.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin:12px 0 2px}
 .tar-ll{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #f1ede9}.tar-ll .seg-f2{flex:1}
@@ -9103,12 +9103,6 @@ async function comHilo(wrap,id){
  const box=ce('div','com com-hilo');wrap.appendChild(box);
  box.innerHTML='<button type="button" class="com-volver">‹ Volver</button><div class="card"><div class="fac-vacio">Cargando…</div></div>';
  box.querySelector('.com-volver').onclick=volver;
- {const ca=box.querySelector('.com-auscit .cac-l');if(ca)comPost('seg-com-aus-citas',{id:h.id}).then(r=>{if(!r||!r.ok)throw 0;const L=r.citas||[];
-  if(!L.length){ca.innerHTML='<p class="cac-v">No tiene pacientes citados esos días ✓</p>';return;}
-  const nP=new Set(L.map(c=>c.pacienteId)).size,dia=f=>{const d=new Date(f+'T12:00:00');return d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'numeric'});};
-  ca.innerHTML=`<p class="cac-v">${L.length} cita${L.length===1?'':'s'} · ${nP} paciente${nP===1?'':'s'}</p>`+L.map(c=>`<div class="cac-it"><span class="cac-f">${escH(dia(c.fecha))} · ${escH(c.hora)}</span><button type="button" class="cac-n" data-id="${c.pacienteId}" data-n="${escH(c.nombre)}">${escH(c.nombre)}</button>${c.tel?`<a class="cac-t" href="tel:${escH(String(c.tel).replace(/\s/g,''))}">${escH(c.tel)}</a>`:''}</div>`).join('');
-  ca.querySelectorAll('.cac-n').forEach(b=>b.onclick=()=>abrirFichaPaciente(b.dataset.id,b.dataset.n));
- }).catch(()=>{ca.innerHTML='<p class="cac-v">No se han podido cargar las citas</p>';});}
  const r=await comPost('seg-com-hilo',{id}).catch(e=>({ok:false,error:e.message}));if(!box.isConnected)return;
  if(!r.ok){box.innerHTML=`<button type="button" class="com-volver">‹ Volver</button><div class="card"><div class="fac-vacio">${escH(r.error||'No se ha podido abrir')}</div></div>`;box.querySelector('.com-volver').onclick=volver;return;}
  const h=r.hilo,yo=r.yo,env=h.de===yo,esAus=h.tipo==='Ausencia',D=h.datos||{},esp=['Tareas','Incidencia','Ayuda'].includes(h.tipo),miPend=!esAus&&!esp&&h.pendienteMio;
@@ -9160,6 +9154,13 @@ async function comHilo(wrap,id){
   ${env&&!(esAus&&h.resolucion!=='Pendiente')?`<button type="button" class="com-cerrar" data-a="estado">${h.abierta?(esAus&&h.resolucion==='Pendiente'?'Retirar la solicitud':'Cerrar esta comunicación'):'Reabrir esta comunicación'}</button>`:''}
   ${esDireccion()?`<button type="button" class="com-cerrar com-borrar" style="color:#b42318">Borrar esta comunicación</button>`:''}`;
  box.querySelector('.com-volver').onclick=volver;
+ {const ca=box.querySelector('.com-auscit .cac-l');if(ca)comPost('seg-com-aus-citas',{id:h.id}).then(r=>{if(!r||!r.ok)throw 0;const L=r.citas||[];
+  if(!L.length){ca.innerHTML=`<p class="cac-v">No tiene pacientes citados ${r.desde===r.hasta?'ese día':'esos días'} ✓</p>`;return;}
+  const nP=new Set(L.map(c=>c.pacienteId)).size,dia=f=>{const d=new Date(f+'T12:00:00');return d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'numeric'});};
+  const fr=f=>{const[,m,d]=f.split('-');return +d+'/'+ +m;},rg=r.desde===r.hasta?'el '+fr(r.desde):'del '+fr(r.desde)+' al '+fr(r.hasta);
+  ca.innerHTML=`<p class="cac-v">${L.length} cita${L.length===1?'':'s'} · ${nP} paciente${nP===1?'':'s'} · ${rg}</p>`+L.map(c=>`<div class="cac-it"><span class="cac-f">${escH(dia(c.fecha))} · ${escH(c.hora)}</span><button type="button" class="cac-n" data-id="${c.pacienteId}" data-n="${escH(c.nombre)}">${escH(c.nombre)}</button>${c.tel?`<a class="cac-t" href="tel:${escH(String(c.tel).replace(/\s/g,''))}">${escH(c.tel)}</a>`:''}</div>`).join('');
+  ca.querySelectorAll('.cac-n').forEach(b=>b.onclick=()=>abrirFichaPaciente(b.dataset.id,b.dataset.n));
+ }).catch(()=>{ca.innerHTML='<p class="cac-v">No se han podido cargar las citas</p>';});}
  {const bb=box.querySelector('.com-borrar');if(bb)bb.onclick=async()=>{if(!await pregunta('¿Borrar esta comunicación? Desaparece para todos, con sus respuestas. No se puede deshacer.',{si:'Borrar',peligro:1}))return;bb.disabled=true;
   try{const r=await comPost('seg-com-borrar',{id:h.id});if(!r.ok||!r.n)throw new Error(r.error||'No se ha podido borrar');toast('Comunicación borrada',true);COM.d=null;volver();}catch(e){bb.disabled=false;toast(e.message,false);}};}
  const ta=box.querySelector('textarea');
