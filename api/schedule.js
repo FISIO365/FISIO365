@@ -4926,6 +4926,22 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           if (d.error) return res.status(200).json({ ok: false, error: 'No se ha podido enviar' });
           return res.status(200).json({ ok: true, id: d.records[0].id });
         }
+        if (action === 'seg-com-aus-citas') {
+          // Pacientes con cita (pendiente) del fisio en los días que pide en una solicitud de vacaciones / horas
+          const root = await buscar(q.id), F = root.fields, a = json(F.AUSENCIA);
+          if (nmC(F.TIPO) !== 'Ausencia' || !/^\d{4}-\d{2}-\d{2}$/.test(a.desde || '')) return res.status(400).json({ ok: false, error: 'No es una solicitud de ausencia' });
+          const hasta = /^\d{4}-\d{2}-\d{2}$/.test(a.hasta || '') && a.hasta >= a.desde ? a.hasta : a.desde, quien = String(F.DE || '').trim().split(/\s+/)[0].replace(/'/g, '');
+          const p2 = x => { const m = String(x || '').match(/^(\d{1,2}):(\d{2})$/); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
+          const hd = p2(a.hd), hh = p2(a.hh), horario = a.que === 'Cambio de horario';
+          const filas = await todosT(CIT, `filterByFormula=${encodeURIComponent(`AND(NOT(IS_BEFORE({FECHA},'${a.desde}')),NOT(IS_AFTER({FECHA},'${hasta}')),{PREF.}='${quien}')`)}&fields[]=FECHA&fields[]=HORA&fields[]=ESTADO&fields[]=${encodeURIComponent('RELACIÓN - CITA')}`);
+          const est = r => String((r.fields.ESTADO && r.fields.ESTADO.name) || r.fields.ESTADO || '').trim();
+          const L = filas.filter(r => (r.fields['RELACIÓN - CITA'] || []).length && /PENDIENTE/.test(est(r)) && (() => { if (!hd || !hh) return true; const x = p2(r.fields.HORA); if (!x) return false; const dentro = x >= hd && x < hh; return horario ? !dentro : dentro; })())
+            .map(r => ({ fecha: String(r.fields.FECHA || '').slice(0, 10), hora: p2(r.fields.HORA) || String(r.fields.HORA || ''), pacienteId: r.fields['RELACIÓN - CITA'][0] }));
+          const ids = [...new Set(L.map(x => x.pacienteId))], P = {};
+          for (let i = 0; i < ids.length; i += 40) (await todosT(PACIENTES, `filterByFormula=${encodeURIComponent('OR(' + ids.slice(i, i + 40).map(id => `RECORD_ID()='${id}'`).join(',') + ')')}&fields[]=${encodeURIComponent('FULL NAME')}&fields[]=WHATSAPP&fields[]=TELF`).catch(() => [])).forEach(r => { P[r.id] = { nombre: r.fields['FULL NAME'] || '—', tel: r.fields.WHATSAPP || r.fields.TELF || '' }; });
+          L.forEach(x => Object.assign(x, P[x.pacienteId] || { nombre: '—', tel: '' })); L.sort((x, y) => (x.fecha + x.hora).localeCompare(y.fecha + y.hora));
+          return res.status(200).json({ ok: true, fisio: quien, desde: a.desde, hasta, citas: L });
+        }
         if (action === 'seg-com-resolver') {
           // Aprobar o rechazar una solicitud de ausencia. Al aprobar: se apunta en Administración y se bloquea la agenda
           const root = await buscar(q.id), F = root.fields;
