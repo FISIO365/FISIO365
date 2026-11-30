@@ -4935,11 +4935,12 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           const hd = p2(a.hd), hh = p2(a.hh), horario = a.que === 'Cambio de horario';
           const filas = await todosT(CIT, `filterByFormula=${encodeURIComponent(`AND(NOT(IS_BEFORE({FECHA},'${a.desde}')),NOT(IS_AFTER({FECHA},'${hasta}')),{PREF.}='${quien}')`)}&fields[]=FECHA&fields[]=HORA&fields[]=ESTADO&fields[]=${encodeURIComponent('RELACIÓN - CITA')}`);
           const est = r => String((r.fields.ESTADO && r.fields.ESTADO.name) || r.fields.ESTADO || '').trim();
-          const L = filas.filter(r => (r.fields['RELACIÓN - CITA'] || []).length && /PENDIENTE/.test(est(r)) && (() => { if (!hd || !hh) return true; const x = p2(r.fields.HORA); if (!x) return false; const dentro = x >= hd && x < hh; return horario ? !dentro : dentro; })())
+          const L = filas.filter(r => (r.fields['RELACIÓN - CITA'] || []).length && !/CANCEL|NO ACUD|NO ASIST|NO VINO|REALIZ|LIBRE|BLOQ/i.test(est(r)) && (() => { if (!hd || !hh) return true; const x = p2(r.fields.HORA); if (!x) return false; const dentro = x >= hd && x < hh; return horario ? !dentro : dentro; })())
             .map(r => ({ fecha: String(r.fields.FECHA || '').slice(0, 10), hora: p2(r.fields.HORA) || String(r.fields.HORA || ''), pacienteId: r.fields['RELACIÓN - CITA'][0] }));
           const ids = [...new Set(L.map(x => x.pacienteId))], P = {};
           for (let i = 0; i < ids.length; i += 40) (await todosT(PACIENTES, `filterByFormula=${encodeURIComponent('OR(' + ids.slice(i, i + 40).map(id => `RECORD_ID()='${id}'`).join(',') + ')')}&fields[]=${encodeURIComponent('FULL NAME')}&fields[]=WHATSAPP&fields[]=TELF`).catch(() => [])).forEach(r => { P[r.id] = { nombre: r.fields['FULL NAME'] || '—', tel: r.fields.WHATSAPP || r.fields.TELF || '' }; });
           L.forEach(x => Object.assign(x, P[x.pacienteId] || { nombre: '—', tel: '' })); L.sort((x, y) => (x.fecha + x.hora).localeCompare(y.fecha + y.hora));
+          console.log('[aus-citas]', quien, a.desde, hasta, a.hd || '', a.hh || '', 'filas', filas.length, JSON.stringify(filas.slice(0, 60).map(r => [String(r.fields.FECHA || '').slice(0, 10), r.fields.HORA, est(r), (r.fields['RELACIÓN - CITA'] || []).length])));
           return res.status(200).json({ ok: true, fisio: quien, desde: a.desde, hasta, citas: L });
         }
         if (action === 'seg-com-resolver') {
