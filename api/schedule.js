@@ -4843,7 +4843,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
         const ahora = new Date().toISOString();
         const MES_C = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
         const fC = f => { const [y, m, d] = String(f || '').split('-').map(Number); return d ? `${d} ${MES_C[m - 1]}` : ''; };
-        const textoAus = a => { const dias = a.hasta && a.hasta !== a.desde ? `${fC(a.desde)} → ${fC(a.hasta)}` : fC(a.desde);
+        const textoAus = a => { const dias = Array.isArray(a.dias) && a.dias.length > 1 ? a.dias.map(fC).join(', ') : a.hasta && a.hasta !== a.desde ? `${fC(a.desde)} → ${fC(a.hasta)}` : fC(a.desde);
           return a.que === 'Horas libres' ? `${a.que} · ${dias} · de ${a.hd} a ${a.hh}` : a.que === 'Cambio de horario' ? `${a.que} · ${dias} · trabaja de ${a.hd} a ${a.hh}` : `${a.que} · ${dias}`; };
         const json = t => { try { const o = JSON.parse(t || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
         const nmC = v => (v && typeof v === 'object') ? (v.name || '') : (v || '');
@@ -4916,6 +4916,9 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           if (!QUE_AUS.includes(A.que)) return res.status(400).json({ ok: false, error: 'Elige qué pides' });
           if (!okF(A.desde)) return res.status(400).json({ ok: false, error: 'Elige la fecha' });
           const a = { que: A.que, desde: A.desde, hasta: okF(A.hasta) && A.hasta >= A.desde ? A.hasta : A.desde, hd: '', hh: '' };
+          // Días sueltos (vacaciones o días libres que no van seguidos): se guardan todos; desde/hasta = el primero y el último
+          const dS = Array.isArray(A.dias) ? [...new Set(A.dias.filter(okF))].sort().slice(0, 60) : [];
+          if (dS.length && (A.que === 'Vacaciones' || A.que === 'Día libre')) { a.dias = dS; a.desde = dS[0]; a.hasta = dS[dS.length - 1]; }
           if (A.que === 'Horas libres' || A.que === 'Cambio de horario') { if (!okH(A.hd) || !okH(A.hh) || A.hd >= A.hh) return res.status(400).json({ ok: false, error: 'Revisa las horas: «de» tiene que ser antes que «a»' }); a.hd = A.hd; a.hh = A.hh; }
           if (a.hasta < hoyF) return res.status(400).json({ ok: false, error: 'Esas fechas ya han pasado' });
           const para = paraAdmin();
@@ -4931,7 +4934,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           const root = await buscar(q.id), F = root.fields, a = json(F.AUSENCIA);
           if (nmC(F.TIPO) !== 'Ausencia' || !/^\d{4}-\d{2}-\d{2}$/.test(a.desde || '')) return res.status(400).json({ ok: false, error: 'No es una solicitud de ausencia' });
           const hasta0 = /^\d{4}-\d{2}-\d{2}$/.test(a.hasta || '') && a.hasta >= a.desde ? a.hasta : a.desde;
-          const extra = (Array.isArray(q.dias) ? q.dias : []).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x) && x >= a.desde && (Date.parse(x) - Date.parse(a.desde)) < 70 * 864e5).sort();
+          const extra = (Array.isArray(a.dias) && a.dias.length ? a.dias : Array.isArray(q.dias) ? q.dias : []).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x) && x >= a.desde && (Date.parse(x) - Date.parse(a.desde)) < 70 * 864e5).sort();
           const hasta = extra.length && extra[extra.length - 1] > hasta0 ? extra[extra.length - 1] : hasta0, quien = String(F.DE || '').trim().split(/\s+/)[0].replace(/'/g, '');
           const p2 = x => { const m = String(x || '').match(/^(\d{1,2}):(\d{2})$/); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
           const hd = p2(a.hd), hh = p2(a.hh), horario = a.que === 'Cambio de horario';
@@ -4942,7 +4945,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           const ids = [...new Set(L.map(x => x.pacienteId))], P = {};
           for (let i = 0; i < ids.length; i += 40) (await todosT(PACIENTES, `filterByFormula=${encodeURIComponent('OR(' + ids.slice(i, i + 40).map(id => `RECORD_ID()='${id}'`).join(',') + ')')}&fields[]=${encodeURIComponent('FULL NAME')}&fields[]=WHATSAPP&fields[]=TELF`).catch(() => [])).forEach(r => { P[r.id] = { nombre: r.fields['FULL NAME'] || '—', tel: r.fields.WHATSAPP || r.fields.TELF || '' }; });
           L.forEach(x => Object.assign(x, P[x.pacienteId] || { nombre: '—', tel: '' })); L.sort((x, y) => (x.fecha + x.hora).localeCompare(y.fecha + y.hora));
-          return res.status(200).json({ ok: true, fisio: quien, desde: a.desde, hasta: hasta0, hastaBusca: hasta, citas: L });
+          return res.status(200).json({ ok: true, fisio: quien, desde: a.desde, hasta: hasta0, hastaBusca: hasta, dias: Array.isArray(a.dias) ? a.dias : null, citas: L });
         }
         if (action === 'seg-com-resolver') {
           // Aprobar o rechazar una solicitud de ausencia. Al aprobar: se apunta en Administración y se bloquea la agenda
@@ -4957,7 +4960,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
             if (!map) return res.status(400).json({ ok: false, error: 'La solicitud no tiene datos válidos' });
             // Días sueltos (p. ej. 18, 21 y del 28 al 31): solo esos, en tramos seguidos; si no, el rango entero
             const hastaA = a.hasta && a.hasta >= a.desde ? a.hasta : a.desde;
-            const dias = Array.isArray(q.dias) ? [...new Set(q.dias.filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x) && x >= a.desde && (x <= hastaA || (Date.parse(x) - Date.parse(a.desde)) < 70 * 864e5)))].sort() : [];
+            const dias = Array.isArray(q.dias) || Array.isArray(a.dias) ? [...new Set((Array.isArray(q.dias) ? q.dias : a.dias).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x) && x >= a.desde && (x <= hastaA || (Date.parse(x) - Date.parse(a.desde)) < 70 * 864e5)))].sort() : [];
             const sig = f => { const x = new Date(f + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); };
             const tramos = []; dias.forEach(f => { const t = tramos[tramos.length - 1]; if (t && sig(t[1]) === f) t[1] = f; else tramos.push([f, f]); });
             if (!tramos.length) tramos.push([a.desde, hastaA]);
