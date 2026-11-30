@@ -99,7 +99,8 @@ async function filas(tb) {
     const D = db();
     if (!c.hasta || Date.now() - c.t > 6 * 3600000) { // primera carga (o cada 6 h, por seguridad)
       const sn = !global.__PG_TEST__ && await snapLeer(D, tb);
-      if (sn && Date.now() - sn.hasta < 6 * 3600000) { c.rows = new Map(); sn.rows.forEach(x => c.rows.set(x.id, x)); c.hasta = sn.hasta; c.t = Date.now(); c.snapT = Date.now() - 1; c.deSnap = true; }
+      if (sn && Date.now() - sn.hasta < 7 * 86400000) { // «hasta» es el último cambio: de noche no hay cambios y la copia sigue valiendo (lo nuevo y lo borrado llega con la consulta incremental)
+        c.rows = new Map(); sn.rows.forEach(x => c.rows.set(x.id, x)); c.hasta = sn.hasta; c.t = Date.now(); c.snapT = Date.now() - 1; c.deSnap = true; }
       else {
         const r = await D.query('select id, fields, creado, modificado, orden from registros where tabla = $1', [tb]);
         c.rows = new Map(); let mx = 0;
