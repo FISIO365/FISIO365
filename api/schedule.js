@@ -7356,6 +7356,11 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           pendientes: pend.map(r => ({ id: r.id, ult: ultLl[r.id] || null, hist: histLl[r.id] || [], fecha: r.fields['FECHA DE LLAMADA'] || '', nota: r.fields['NOTAS'] || '', responsable: (r.fields['RESPONSABLE'] && r.fields['RESPONSABLE'].name) || r.fields['RESPONSABLE'] || '', ...info((r.fields['PACIENTE'] || [])[0]) })),
           hechas: llam.map(r => { const fx = String(r.fields['FECHA'] || ''); let fecha = fx.slice(0, 10), hora = ''; if (fx.includes('T')) { const dt = new Date(fx); const pz = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(dt).reduce((o, p) => (o[p.type] = p.value, o), {}); fecha = `${pz.year}-${pz.month}-${pz.day}`; hora = `${pz.hour === '24' ? '00' : pz.hour}:${pz.minute}`; } return ({ id: r.id, segId: r.fields['SEG ID'] || '', fecha, hora, quien: (r.fields['QUIEN LLAMA'] && r.fields['QUIEN LLAMA'].name) || r.fields['QUIEN LLAMA'] || '', resultado: String((r.fields['RESULTADO'] && r.fields['RESULTADO'].name) || r.fields['RESULTADO'] || '').trim(), nota: r.fields['NOTAS'] || '', resena: !!r.fields['RESEÑA'] || /rese[ñn]a/i.test(String(r.fields['NOTAS'] || '')), ...info((r.fields['PACIENTE'] || [])[0]) }); }) });
       }
+      if (action === 'seg-resena-marcar') { // Marcar a mano que un paciente ya tiene reseña en Google (p. ej. pacientes antiguos)
+        if (!/^rec[A-Za-z0-9]{14}$/.test(q.pacienteId || '')) return res.status(400).json({ ok: false });
+        await at(`${PACIENTES}/${q.pacienteId}`, { method: 'PATCH', body: JSON.stringify({ fields: { 'RESEÑA GOOGLE': q.on ? new Date().toISOString().slice(0, 10) : null } }) });
+        return res.status(200).json({ ok: true });
+      }
       if (action === 'seg-ficha') {
         if (!/^rec[A-Za-z0-9]{14}$/.test(q.id || '')) return res.status(400).json({ ok: false });
         const pac = await at(`${PACIENTES}/${q.id}`);
@@ -7363,7 +7368,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
         const F = pac.fields || {}, nm = v => (v && typeof v === 'object' && !Array.isArray(v)) ? (v.name || '') : (v || '');
         const llIds = F['LLAMADAS SARA'] || [];
         const [citas, segs, llams, saldo, consent] = await Promise.all([
-          todosT(CIT, `filterByFormula=${encodeURIComponent(`FIND('${q.id}',ARRAYJOIN({PacienteRec}))`)}&fields[]=FECHA&fields[]=HORA&fields[]=ESTADO&fields[]=PREF.&fields[]=NOTAS&sort[0][field]=FECHA&sort[0][direction]=desc`).catch(() => []),
+          todosT(CIT, `filterByFormula=${encodeURIComponent(`FIND('${q.id}',ARRAYJOIN({PacienteRec}))`)}&fields[]=FECHA&fields[]=HORA&fields[]=ESTADO&fields[]=PREF.&fields[]=NOTAS&fields[]=${encodeURIComponent('ENCUESTA IR A RESEÑA')}&sort[0][field]=FECHA&sort[0][direction]=desc`).catch(() => []),
           todosT(SEG, `filterByFormula=${encodeURIComponent(`FIND('${q.id}',ARRAYJOIN({PacRec}))`)}&sort[0][field]=FECHA DE LLAMADA&sort[0][direction]=desc`).catch(() => []),
           llIds.length ? todosT(LLA, `filterByFormula=${encodeURIComponent('OR(' + llIds.slice(0, 60).map(id => `RECORD_ID()='${id}'`).join(',') + ')')}&sort[0][field]=FECHA&sort[0][direction]=desc`).catch(() => []) : [],
           saldoPaciente(q.id).catch(() => ({ activo: false })),
@@ -7400,7 +7405,19 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
         // Facturas que se hicieron sin cobrar (forma de pago «Pendiente de pago»): salen arriba en la ficha
         const pendPago = (await capTodos(FACTURAS_TABLE, `filterByFormula=${encodeURIComponent(`AND({ESTADO}='Emitida',{PacienteId}='${pac.id}',{MODO DE PAGO}='${PEND_PAGO}')`)}`).catch(() => []))
           .map(r => ({ id: r.id, total: Number(r.fields['TOTAL'] || 0), fecha: String(r.fields['FECHA DE COBRO'] || r.fields['FECHA'] || '').slice(0, 10), concepto: nmA(r.fields['CONCEPTO 1']) || '', num: r.fields['Nº FACTURA'] || '' })).sort((a, b) => a.fecha.localeCompare(b.fecha));
-        return res.status(200).json({ ok: true, hoy: hoyF, saldo, consent, referidos, premios, aMedias, pendPago, carpetas,
+        // Reseña en Google: puesta (comprobada en «Reseñas del mes» o marcada a mano), ha ido a Google desde un enlace nuestro, o se le pidió
+        const resena = await (async () => {
+          const d = x => x ? String(x).slice(0, 10) : '';
+          if (F['RESEÑA GOOGLE']) return { estado: 'puesta', fecha: d(F['RESEÑA GOOGLE']), mano: true };
+          const M = []; { const [y, m] = hoyF.slice(0, 7).split('-').map(Number); for (let i = 0; i < 18; i++) M.push(new Date(Date.UTC(y, m - 1 - i, 1)).toISOString().slice(0, 7)); }
+          const V = await Promise.all(M.map(mm => ajuste('resenas-ok-' + mm, {}).catch(() => ({}))));
+          for (let i = 0; i < M.length; i++) { const v = (V[i] || {})[q.id]; if (v && v.ok) return { estado: 'puesta', fecha: d(v.cuando) || M[i] + '-01', mes: M[i] }; }
+          const fue = [F['FIN IR A RESEÑA'], F['MEJORA GOOGLE'], ...citas.map(c => c.fields['ENCUESTA IR A RESEÑA'])].filter(Boolean).map(d).sort().pop();
+          if (fue) return { estado: 'fue', fecha: fue };
+          if (F['MEJORA FECHA']) return { estado: 'pedida', fecha: d(F['MEJORA FECHA']) };
+          return { estado: '' };
+        })().catch(() => ({ estado: '' }));
+        return res.status(200).json({ ok: true, hoy: hoyF, saldo, consent, referidos, premios, aMedias, pendPago, carpetas, resena,
           paciente: { id: pac.id, pin: F['PIN'] || '', nombre: F['FULL NAME'] || '', tel: F['WHATSAPP'] || F['TELF'] || '', telf: F['TELF'] || '', whatsapp: F['WHATSAPP'] || '', pin: F['PIN'] || '', email: F['EMAIL'] || '', dni: F['DNI'] || '', cumple: F['CUMPLE'] || '', cumpleEnlace: enlaceCumple(pac.id, 0), cumpleEnlaceR: enlaceCumple(pac.id, 1), cumpleFel: ((await ajuste('cumples_felicitados', {}).catch(() => ({}))) || {})[pac.id] || null, precioEsp: precioEspDe(F), telDescartado: F['TELF FORM DESCARTADO'] || '', foto: (((F['FOTO PERFIL'] || [])[0] || {}).thumbnails || {}).large ? F['FOTO PERFIL'][0].thumbnails.large.url : (((F['FOTO PERFIL'] || [])[0] || {}).url || ''), ultimoAcceso: F['ÚLTIMO ACCESO APP'] || '', appUsada: !!(F['ÚLTIMO ACCESO APP'] || F['PushSubscription']), appInstalada: !!(F['APP INSTALADA'] || F['PushSubscription']), alta: pac.createdTime || '', estados: F['ESTADO'] || [],
             motivo: F['MOTIVO DE VISITA'] || '', historial: F['HISTORIAL CLÍNICO'] || '', historialMod: F['HISTORIAL ACTUALIZADO'] || '', notas: F['NOTAS'] || '', porQue: F['POR QUÉ NO REAGENDA'] || '', porQueFecha: F['POR QUÉ FECHA'] || '', porQueHist: String(F['POR QUÉ HISTORIAL'] || '').split('\n').map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean), porQueFisio: F['POR QUÉ FISIO'] || '', bonoPrevio: F['SESIONES BONO PREVIO'] || 0, colab: F['COLAB'] || '', resena: !!F['RESEÑA POSITIVA'],
             archivos: (F['DOCUS'] || []).map(a => ({ id: a.id || '', nombre: a.filename || 'archivo', url: a.url, tipo: a.type || '', tam: a.size || 0, mini: (a.thumbnails && ((a.thumbnails.large && a.thumbnails.large.url) || (a.thumbnails.small && a.thumbnails.small.url))) || '' })) },
