@@ -18849,11 +18849,13 @@ async function fxGestoria(c){const hoy=fxHoy();if(FX.gtodo==null)FX.gtodo=1;
   const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});fxBajar(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),nomA+'.xlsx');b.disabled=false;};
  c.querySelector('.fxs-zip').onclick=async e=>{const b=e.currentTarget,t0=b.textContent;b.disabled=true;
   try{if(!window.JSZip)await new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc);});}catch(_){toast('No se ha podido preparar el ZIP. Revisa la conexión.',false);b.disabled=false;return;}
+  try{
   const z=new JSZip(),G=r.gastos.filter(g=>g.archivo),usados={};let k=0,mal=0;
   for(const g of G){b.textContent=`Preparando ${++k} de ${G.length}…`;try{const x=await fetch(g.archivo.url);if(!x.ok)throw 0;const bl=await x.blob(),ext=/pdf/.test(bl.type)?'pdf':/png/.test(bl.type)?'png':'jpg';
     let nm=`${g.fecha} ${g.proveedor.nombre}${g.numero?' '+g.numero:''}`.replace(/[\\/:*?"<>|]+/g,'-').slice(0,90);if(usados[nm])nm+=' ('+(++usados[nm])+')';else usados[nm]=1;z.file(nm+'.'+ext,bl);}catch(_){mal++;}}
   try{const p=await fetch(pdfU.replace('&pdf=1',''));if(p.ok)z.file(nomA+'_resumen.pdf',await p.blob());}catch(_){}
-  const out=await z.generateAsync({type:'blob'});fxBajar(out,nomA+'_gastos.zip');b.textContent=t0;b.disabled=false;if(mal)toast(`${mal} archivo${mal>1?'s':''} no se ha${mal>1?'n':''} podido añadir`,false);};}
+  const out=await z.generateAsync({type:'blob'});fxBajar(out,nomA+'_gastos.zip');b.textContent=t0;b.disabled=false;if(mal)toast(`${mal} archivo${mal>1?'s':''} no se ha${mal>1?'n':''} podido añadir`,false);else toast(`ZIP listo: ${G.length-mal} factura${G.length-mal===1?'':'s'} y el resumen`,true);}
+  catch(err){console.error('zip gestoría',err);b.textContent=t0;b.disabled=false;toast('No se ha podido hacer el ZIP: '+((err&&err.message)||err),false);}};}
 // ── Traer de Holded lo de antes (ventas, compras y clientes): para que el año salga entero en Gestoría, Resultados y el 347 ──
 function fxHoldedCard(A){const w=ce('div','card fxs-c fxh');const hoy=fxHoy();
  w.innerHTML=`<h3 class="fx-h">Traer lo de Holded</h3><p class="fx-p">Las ventas, las compras y los clientes que tenéis en Holded, para que Gestoría, Resultados y el 347 salgan con el año entero.</p>
