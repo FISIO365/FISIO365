@@ -622,7 +622,7 @@ button.ses-vid{display:block;width:100%;border:none;padding:0;cursor:pointer}
 .vg-caja iframe{position:absolute;inset:0;width:100%;height:100%;border:none}
 .vg-x{position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px;width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .vg-x svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}
-.vg-pie{color:rgba(255,255,255,.5);font-size:12.5px;margin-top:16px}
+.vg-pie{color:rgba(255,255,255,.5);font-size:12.5px;margin-top:16px}.vg-yt{display:inline-block;margin-top:14px;padding:9px 16px;border-radius:99px;border:1.5px solid rgba(255,255,255,.35);color:#fff;font-size:13px;font-weight:600;text-decoration:none}
 @media (orientation:landscape) and (max-height:500px){.vg-caja{height:calc(100vh - 40px);width:auto;max-width:none}.vg-pie{display:none}}
 
 .pl-ind{margin:-2px 14px 12px;padding:9px 12px;background:#fbf3ee;border-radius:12px;font-size:12.5px;line-height:1.45;color:#4a453f;overflow-wrap:anywhere;word-break:break-word}
@@ -1343,7 +1343,7 @@ function ejKey(e,i){return e.id||('i'+i);}
 // Texto de la explicación del ejercicio (de la biblioteca): seguro y con sus saltos de línea
 function ejTxt(t){return String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/\n/g,'<br>');}
 function verVideoGrande(id){let v=document.getElementById('vidGrande');if(!v){v=document.createElement('div');v.id='vidGrande';v.onclick=e=>{if(e.target===v)cerrarVideoGrande();};document.body.appendChild(v);}
-  v.innerHTML=`<button class="vg-x" onclick="cerrarVideoGrande()" aria-label="Cerrar vídeo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="vg-caja"><iframe src="https://www.youtube.com/embed/${id}?rel=0&modestbranding=1&autoplay=1&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div><div class="vg-pie">Toca fuera del vídeo o la X para volver</div>`;
+  v.innerHTML=`<button class="vg-x" onclick="cerrarVideoGrande()" aria-label="Cerrar vídeo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="vg-caja"><iframe src="https://www.youtube.com/embed/${id}?rel=0&modestbranding=1&autoplay=1&playsinline=1&origin=${encodeURIComponent(location.origin)}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div><a class="vg-yt" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">¿No se ve? Ábrelo en YouTube</a><div class="vg-pie">Toca fuera del vídeo o la X para volver</div>`;
   v.classList.add('on');}
 function cerrarVideoGrande(){const v=document.getElementById('vidGrande');if(v){v.classList.remove('on');v.innerHTML='';}}
 function toggleEj(i){const k=ejKey(ejercicios[i],i);hechos.has(k)?hechos.delete(k):hechos.add(k);guardarHechos();renderEjercicios();}

@@ -2655,6 +2655,7 @@
 "Toca el botó",
 "Tap the button"
 ],
+"¿No se ve? Ábrelo en YouTube": ["No es veu? Obre'l a YouTube", "Not showing? Open it on YouTube"],
 "Toca fuera del vídeo o la X para volver": [
 "Toca fora del vídeo o la X per tornar",
 "Tap outside the video or the X to go back"
