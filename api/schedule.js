@@ -7708,9 +7708,12 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
         const prev = String((pac.fields || {})['HISTORIAL CLÍNICO'] || '').replace(/\s+$/, '');
         const [y, m, dd] = (/^\d{4}-\d{2}-\d{2}$/.test(q.fecha || '') ? q.fecha : hoyF).split('-');
         const cab = `**Sesión ${+dd}/${+m}/${y}${q.fisio ? ' · ' + String(q.fisio).slice(0, 40) : ''}**`;
-        const nuevo = (prev ? prev + '\n\n' : '') + cab + '\n' + String(q.texto).trim();
+        const bloque = cab + '\n' + String(q.texto).trim();
+        // «Guardar y seguir»: la segunda vez sustituye el trozo que se guardó antes (si sigue siendo lo último), en vez de repetirlo
+        const ant = String(q.reemplaza || '').trim(), base = ant && prev.endsWith(ant) ? prev.slice(0, prev.length - ant.length).replace(/\s+$/, '') : prev;
+        const nuevo = (base ? base + '\n\n' : '') + bloque;
         const d = await at(`${PACIENTES}/${q.id}`, { method: 'PATCH', body: JSON.stringify({ fields: { 'HISTORIAL CLÍNICO': nuevo } }) });
-        return res.status(200).json({ ok: !d.error, historial: nuevo, error: d.error && (d.error.message || d.error.type) });
+        return res.status(200).json({ ok: !d.error, historial: nuevo, bloque, error: d.error && (d.error.message || d.error.type) });
       }
       // Borrar la ficha de un paciente (solo dirección). paso 'info' → qué tiene; paso 'borrar' → la borra
       if (action === 'seg-paciente-borrar') {
