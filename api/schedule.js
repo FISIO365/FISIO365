@@ -4758,10 +4758,11 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
         const vista = r => { const F = r.fields || {}, c = (F.CAPTURA || [])[0];
           return { id: r.id, texto: F.TEXTO || '', origen: nm(F.ORIGEN) || 'Equipo', apartado: nm(F.APARTADO) || 'General', tipo: nm(F.TIPO), de: F['ANÓNIMA'] ? 'Anónimo' : (F.DE || ''), anonima: !!F['ANÓNIMA'], paciente: F['ANÓNIMA'] ? '' : (F.PACIENTE || ''),
             captura: c ? { url: c.url, mini: (c.thumbnails && c.thumbnails.large && c.thumbnails.large.url) || c.url } : null, adjuntos: verAdj(F.CAPTURA), estado: nm(F.ESTADO) === 'Vista' ? 'Nueva' : (nm(F.ESTADO) || 'Nueva'), respuesta: F.NOTA || '', respondidoPor: F['CAMBIADO POR'] || '',
-            respuestaVista: !!F['RESPUESTA VISTA'], respAdjuntos: verAdj(F['ADJUNTOS RESPUESTA']), fecha: F.FECHA || r.createdTime || '' }; };
+            respuestaVista: !!F['RESPUESTA VISTA'], respAdjuntos: verAdj(F['ADJUNTOS RESPUESTA']), fecha: F.FECHA || r.createdTime || '',
+            hilo: (() => { try { const h = JSON.parse(F.HILO || '[]'); return Array.isArray(h) ? h : []; } catch (e) { return []; } })(), hiloPend: !!F['HILO PENDIENTE'] }; };
         if (action === 'seg-sug-contar') {
           const [nuevas, resp] = await Promise.all([
-            lector ? todosT(SUG, `fields[]=RESUMEN&filterByFormula=${encodeURIComponent(veApp ? "OR({ESTADO}='Nueva',{ESTADO}='Vista',{ESTADO}='')" : `AND(OR({ESTADO}='Nueva',{ESTADO}='Vista',{ESTADO}=''),${sinApp})`)}`) : [],
+            lector ? todosT(SUG, `fields[]=RESUMEN&filterByFormula=${encodeURIComponent(veApp ? "OR({ESTADO}='Nueva',{ESTADO}='Vista',{ESTADO}='',{HILO PENDIENTE})" : `AND(OR({ESTADO}='Nueva',{ESTADO}='Vista',{ESTADO}='',{HILO PENDIENTE}),${sinApp})`)}`) : [],
             todosT(SUG, `fields[]=RESUMEN&filterByFormula=${encodeURIComponent(`AND(${mias},${RESPONDIDA},NOT({RESPUESTA VISTA}))`)}`)]);
           return res.status(200).json({ ok: true, lector, nuevas: nuevas.length, respuestas: resp.length });
         }
@@ -4811,11 +4812,24 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           await at(`${SUG}/${q.id}`, { method: 'PATCH', body: JSON.stringify({ fields: { 'CAMBIADO POR': yo, 'RESPUESTA VISTA': false } }) });
           const r1 = await at(`${SUG}/${q.id}`); return res.status(200).json({ ok: true, sugerencia: vista(r1) });
         }
+        if (action === 'seg-sug-hilo') { // seguir la conversación en la misma sugerencia (quien la envió o quien lee el buzón)
+          if (!okId(q.id)) return res.status(400).json({ ok: false });
+          const texto = String(q.texto || '').trim().slice(0, 1500); if (!texto) return res.status(400).json({ ok: false, error: 'Escribe algo' });
+          const r0 = await at(`${SUG}/${q.id}`); if (r0.error) return res.status(404).json({ ok: false }); const F0 = r0.fields || {};
+          const autor = nm(F0.ORIGEN) !== 'Paciente' && pila(F0.DE) === yo, esLector = lector && (veApp || nm(F0.APARTADO) !== 'App');
+          if (!autor && !esLector) return res.status(403).json({ ok: false, error: 'No puedes escribir aquí' });
+          let h = []; try { h = JSON.parse(F0.HILO || '[]'); if (!Array.isArray(h)) h = []; } catch (e) { h = []; }
+          h.push({ de: yo, t: texto, f: new Date().toISOString() }); if (h.length > 60) h = h.slice(-60);
+          // Si escribe quien la envió, le sale a quien lee el buzón; si contesta quien lee el buzón, le sale como respuesta nueva a quien la envió
+          const fields = { HILO: JSON.stringify(h) }; if (autor && !esLector) fields['HILO PENDIENTE'] = true; else { fields['HILO PENDIENTE'] = false; fields['RESPUESTA VISTA'] = false; fields['CAMBIADO POR'] = yo; }
+          const d = await at(`${SUG}/${q.id}`, { method: 'PATCH', body: JSON.stringify({ fields }) });
+          return res.status(200).json({ ok: !d.error, sugerencia: d.error ? null : vista(d) });
+        }
         if (action === 'seg-sug-estado') { // responder: Aceptada · Hecha · No se hará (Descartada), con respuesta opcional
           if (!lector) return res.status(403).json({ ok: false, error: 'No tienes acceso al buzón de sugerencias' });
           if (!okId(q.id)) return res.status(400).json({ ok: false });
           if (!veApp) { const r0 = await at(`${SUG}/${q.id}`); if (nm((r0.fields || {}).APARTADO) === 'App') return res.status(403).json({ ok: false, error: 'Esta sugerencia es solo para Nora' }); }
-          const fields = { 'CAMBIADO POR': yo, 'RESPUESTA VISTA': false };
+          const fields = { 'CAMBIADO POR': yo, 'RESPUESTA VISTA': false, 'HILO PENDIENTE': false };
           if (q.estado !== undefined) { if (!ESTADOS_S.includes(q.estado)) return res.status(400).json({ ok: false }); fields.ESTADO = q.estado; }
           if (q.respuesta !== undefined) fields.NOTA = String(q.respuesta || '').trim().slice(0, 1500);
           const d = await at(`${SUG}/${q.id}`, { method: 'PATCH', body: JSON.stringify({ fields, typecast: true }) });
