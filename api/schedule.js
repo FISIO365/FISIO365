@@ -6934,25 +6934,38 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           const pf = await at(`${PACIENTES}/${q.pacienteId}`).catch(() => ({})), debePagar = (pf.fields || {})['PAGO ADELANTADO'] ? (pf.fields['PAGO ADELANTADO MOTIVO'] || 'Tiene que pagar por adelantado') : '';
           return res.status(200).json({ ok: true, id: r.id, reprogramadas: rep, seguimiento: seg, etapa: et && et.etapa, espera: esp, noCitados: noCit, debePagar, regaloCumple: rgC ? rgC.hasta : '' });
         }
-        if (action === 'seg-agenda-huecos') { // abrir varias horas de golpe (libres o bloqueadas), sin pisar lo que ya hay
-          const fechas = (q.fechas || []).filter(okF).slice(0, 60), horas = (q.horas || []).map(hh).filter(okH).slice(0, 24);
-          if (!q.fisio || !fechas.length || !horas.length || !/^(CITA LIBRE|LIBRE - SIN BOMBA|CITA BLOQUEADA|DIA BLOQUEADO|FRANJA BLOQUEADA)$/.test(q.estado || '')) return res.status(400).json({ ok: false, error: 'Faltan datos' });
-          const nuevos = []; let saltadas = 0, ausentes = 0;
-          const libre = /LIBRE/.test(q.estado), ausL = libre ? await ausenciasEn(fechas.slice().sort()[0], fechas.slice().sort().slice(-1)[0]).catch(() => []) : [];
-          const p2h = x => { const m = String(x || '').match(/^(\d{1,2}):(\d{2})$/); return m ? m[1].padStart(2, '0') + ':' + m[2] : x; };
-          for (const f of fechas) {
-            const ausF = ausL.filter(a => a.desde <= f && a.hasta >= f && (a.fisio === 'Toda la clínica' || a.fisio.toLowerCase() === String(q.fisio).toLowerCase()));
-            const rows = await delDia(f);
-            for (const h of horas) {
-              if (ausF.some(a => { if (!a.hd) return true; const dentro = p2h(h) >= a.hd && p2h(h) < a.hh; return a.tipo === 'Cambio de horario' ? !dentro : dentro; })) { ausentes++; continue; }
-              const ya = enHora(rows, h, q.fisio).some(r => !/CANCELADA|REPROGRAMADA|CITA PERDIDA/.test(String(nmA(r.fields['ESTADO']))));
-              if (ya) { saltadas++; continue; }
-              nuevos.push({ fields: { FECHA: f, HORA: h, 'PREF.': q.fisio, ESTADO: q.estado, ...(q.notas ? { NOTAS: String(q.notas) } : {}) } });
+        if (action === 'seg-agenda-huecos') { // abrir varias horas de golpe (libres o bloqueadas), sin pisar lo que ya hay. Acepta un fisio o varios (lotes)
+          if (!/^(CITA LIBRE|LIBRE - SIN BOMBA|CITA BLOQUEADA|DIA BLOQUEADO|FRANJA BLOQUEADA)$/.test(q.estado || '')) return res.status(400).json({ ok: false, error: 'Elige qué abrir' });
+          const lotes = (Array.isArray(q.lotes) ? q.lotes : [{ fisio: q.fisio, fechas: q.fechas, horas: q.horas }]).slice(0, 20)
+            .map(l => ({ fisio: String(l.fisio || '').trim(), fechas: (l.fechas || []).filter(okF).slice(0, 60), horas: [...new Set((l.horas || []).map(hh).filter(okH))].slice(0, 48) }))
+            .filter(l => l.fisio && l.fechas.length && l.horas.length);
+          if (!lotes.length) return res.status(400).json({ ok: false, error: 'No hay horas marcadas' });
+          try {
+            const todas = [...new Set(lotes.flatMap(l => l.fechas))].sort();
+            const libre = /LIBRE/.test(q.estado), ausL = libre ? await ausenciasEn(todas[0], todas[todas.length - 1]).catch(() => []) : [];
+            const p2h = x => { const m = String(x || '').match(/^(\d{1,2}):(\d{2})$/); return m ? m[1].padStart(2, '0') + ':' + m[2] : x; };
+            const dia = {}; for (const f of todas) dia[f] = await delDia(f);
+            const nuevos = [], cambios = [], porFisio = {}; let saltadas = 0, ausentes = 0;
+            for (const l of lotes) { const pf = porFisio[l.fisio] = { creadas: 0, saltadas: 0, ausentes: 0 };
+              for (const f of l.fechas) {
+                const ausF = ausL.filter(a => a.desde <= f && a.hasta >= f && (a.fisio === 'Toda la clínica' || String(a.fisio || '').toLowerCase() === l.fisio.toLowerCase()));
+                for (const h of l.horas) {
+                  if (ausF.some(a => { if (!a.hd) return true; const dentro = p2h(h) >= a.hd && p2h(h) < a.hh; return a.tipo === 'Cambio de horario' ? !dentro : dentro; })) { ausentes++; pf.ausentes++; continue; }
+                  const vivas = enHora(dia[f], h, l.fisio).filter(r => !/CANCELADA|REPROGRAMADA|CITA PERDIDA/.test(String(nmA(r.fields['ESTADO']))));
+                  if (vivas.length) { // un hueco libre o bloqueado sin paciente se cambia al estado nuevo (como pintar en Excel); con paciente o vacaciones no se toca
+                    const v = vivas[0], est = String(nmA(v.fields['ESTADO'])).trim();
+                    if (vivas.length === 1 && /^(CITA LIBRE|LIBRE - SIN BOMBA|CITA BLOQUEADA)$/.test(est) && !(v.fields['RELACIÓN - CITA'] || []).length && est !== q.estado) { cambios.push({ id: v.id, fields: { ESTADO: q.estado } }); pf.creadas++; continue; }
+                    saltadas++; pf.saltadas++; continue; }
+                  pf.creadas++; nuevos.push({ fields: { FECHA: f, HORA: h, 'PREF.': l.fisio, ESTADO: q.estado, ...(q.notas ? { NOTAS: String(q.notas) } : {}) } });
+                }
+              }
             }
-          }
-          for (let i = 0; i < nuevos.length; i += 10) { const d = await at(CIT, { method: 'POST', body: JSON.stringify({ records: nuevos.slice(i, i + 10), typecast: true }) }); if (d.error) throw new Error(d.error.message || 'No se han podido crear'); }
-          if (q.estado === 'CITA LIBRE') for (const f of [...new Set(nuevos.map(x => x.fields.FECHA))]) await ajustarBombaDia(f).catch(() => 0);
-          return res.status(200).json({ ok: true, creadas: nuevos.length, saltadas, ausentes });
+            let creadas = 0;
+            for (let i = 0; i < nuevos.length; i += 10) { const d = await at(CIT, { method: 'POST', body: JSON.stringify({ records: nuevos.slice(i, i + 10), typecast: true }) }); if (d.error) throw new Error((d.error.message || d.error) + (creadas ? ` (se han abierto ${creadas} antes del fallo)` : '')); creadas += (d.records || []).length || Math.min(10, nuevos.length - i); }
+            for (let i = 0; i < cambios.length; i += 10) { const d = await at(CIT, { method: 'PATCH', body: JSON.stringify({ records: cambios.slice(i, i + 10), typecast: true }) }); if (d.error) throw new Error((d.error.message || d.error) + (creadas ? ` (se han abierto ${creadas} antes del fallo)` : '')); creadas += Math.min(10, cambios.length - i); }
+            if (q.estado === 'CITA LIBRE') for (const f of todas) await ajustarBombaDia(f).catch(() => 0);
+            return res.status(200).json({ ok: true, creadas, saltadas, ausentes, porFisio });
+          } catch (e) { console.error('seg-agenda-huecos', e && e.stack || e); return res.status(200).json({ ok: false, error: 'No se han podido abrir: ' + String(e && e.message || e).slice(0, 160) }); }
         }
         if (action === 'seg-agenda-hueco') { // dejar una hora libre (para la app), bloqueada, etc.
           if (!okF(q.fecha) || !okH(q.hora) || !q.fisio || !/^(CITA LIBRE|LIBRE - SIN BOMBA|CITA BLOQUEADA|FRANJA BLOQUEADA|DIA BLOQUEADO|CALL-IN|COMIDA|VIDEOS)$/.test(q.estado || '')) return res.status(400).json({ ok: false, error: 'Datos no válidos' });
