@@ -3141,13 +3141,17 @@ async function fisioDelPaciente(pacId, quien, elegido) {
 
 // Packs pagados en partes que aún no están pagados enteros
 async function packAMedias(pac) {
-  const fs = await capTodos(FACTURAS_TABLE, `filterByFormula=${encodeURIComponent(`AND({ESTADO}='Emitida',{PacienteId}='${pac}',{PACK GRUPO}!='')`)}`).catch(() => []);
-  const G = {}; fs.forEach(r => { const F = r.fields, g = String(F['PACK GRUPO'] || ''); (G[g] = G[g] || []).push(r); });
+  const fs = await capTodos(FACTURAS_TABLE, `filterByFormula=${encodeURIComponent(`AND({ESTADO}='Emitida',{PacienteId}='${pac}',OR({PACK GRUPO}!='',{EN PACK}))`)}`).catch(() => []);
+  const G = {}, sueltas = []; fs.forEach(r => { const F = r.fields, g = String(F['PACK GRUPO'] || ''); if (g) (G[g] = G[g] || []).push(r); else if (F['EN PACK'] && !F['POR SESION']) sueltas.push(r); });
   const nm = v => (v && typeof v === 'object' ? v.name : v) || '';
-  return Object.entries(G).map(([g, L]) => { const pri = L.find(r => r.id === g); if (!pri) return null; const P = pri.fields;
+  const out = Object.entries(G).map(([g, L]) => { const pri = L.find(r => r.id === g); if (!pri) return null; const P = pri.fields;
     const total = Number(P['PACK TOTAL'] || 0), antes = Number(P['PACK ANTES'] || 0), pagado = Math.round((antes + L.reduce((t, r) => t + Number(r.fields['TOTAL'] || 0), 0)) * 100) / 100;
     return { grupo: g, concepto: nm(P['CONCEPTO 1']), sesiones: Number(P['Nº SESIONES 1'] || 0), total, antes, pagado, falta: Math.max(0, Math.round((total - pagado) * 100) / 100), fecha: String(P['FECHA DE COBRO'] || P['FECHA'] || '').slice(0, 10), pagos: L.length }; })
-    .filter(x => x && x.falta > 0.009).sort((a, b) => b.fecha.localeCompare(a.fecha));
+    .filter(Boolean);
+  // Cobros marcados «Va dentro de un pack» sin pack asignado (p. ej. la primera sesión que luego pasó a ser parte del pack): cuentan como pagado del pack que le falta, del más antiguo al más nuevo
+  sueltas.sort((a, b) => String(a.fields['FECHA DE COBRO'] || '').localeCompare(String(b.fields['FECHA DE COBRO'] || ''))).forEach(r => { let imp = Number(r.fields['TOTAL'] || 0);
+    for (const x of out.slice().sort((a, b) => a.fecha.localeCompare(b.fecha))) { if (imp <= 0.009) break; if (x.falta <= 0.009) continue; const q2 = Math.min(imp, x.falta); x.pagado = Math.round((x.pagado + q2) * 100) / 100; x.falta = Math.round((x.falta - q2) * 100) / 100; x.pagos++; imp -= q2; } });
+  return out.filter(x => x.falta > 0.009).sort((a, b) => b.fecha.localeCompare(a.fecha));
 }
 // Pack cobrado entero que se factura sesión a sesión: emite el ticket de la siguiente sesión (precio del pack ÷ sesiones; la última ajusta los céntimos)
 // Facturas con sesiones de un paciente en un día (emitidas o haciéndose). Para no facturar dos veces la misma sesión.
@@ -8927,7 +8931,10 @@ ${fuera ? `<p style="font-size:13px;color:#9a3d1d">${fuera} facturas de gastos n
     if (q.enPack !== undefined) { // «Va dentro de un pack»: ese cobro ya lo cubre un pack, sus sesiones no cuentan aparte
       if (!/^rec[A-Za-z0-9]{14}$/.test(q.facturaId || '')) return res.status(400).json({ ok: false });
       const x = await at(`${FACTURAS_TABLE}/${q.facturaId}`); if (x.error || (x.fields || {})['PacienteId'] !== pac) return res.status(404).json({ ok: false });
-      const d = await at(`${FACTURAS_TABLE}/${q.facturaId}`, { method: 'PATCH', body: JSON.stringify({ fields: { 'EN PACK': !!q.enPack } }) }); global._sesPac = {};
+      const campos = { 'EN PACK': !!q.enPack };
+      // Si tiene un solo pack pagado a medias, ese cobro pasa a ser un pago más de ese pack (y deja de salir «faltan…»)
+      if (q.enPack && !(x.fields || {})['PACK GRUPO']) { const am = await packAMedias(pac).catch(() => []); if (am.length === 1 && am[0].grupo !== q.facturaId) campos['PACK GRUPO'] = am[0].grupo; }
+      const d = await at(`${FACTURAS_TABLE}/${q.facturaId}`, { method: 'PATCH', body: JSON.stringify({ fields: campos }) }); global._sesPac = {};
       return res.status(200).json({ ok: !d.error }); }
     if (!HOLDED_KEY && !(await FACX.modo().catch(() => ({}))).propio) return res.status(200).json({ ok: false, error: 'Holded todavía no está conectado (falta la clave en Vercel).' });
     let lineas = (Array.isArray(q.lineas) ? q.lineas : []).slice(0, 2);
