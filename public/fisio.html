@@ -1842,7 +1842,7 @@ button.fp-chip{border:none;font-family:var(--font);cursor:pointer}
 .ag-ic{display:flex;gap:4px;flex-wrap:wrap}.ag-ic i{font-style:normal;font-size:10.5px;font-weight:700;border-radius:99px;padding:1px 6px;background:#fff}.ag-ok{color:#16803c}.ag-app{color:#c2552e}.ag-not{color:#7d6a60}.ag-est{color:#5f554e}
 .ag-x{font-family:var(--font);font-size:11px;color:#a39890;text-decoration:line-through;background:none;border:none;text-align:left;padding:0 4px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ag-vac{font-family:var(--font);border:1.5px dashed #e4ddd6;background:none;border-radius:10px;color:#c9bcb2;font-size:16px;padding:6px;cursor:pointer}
-.ag-vac:hover{border-color:#c2552e;color:#c2552e}.ag-vac.ag-sel{background:#fbe9e1;border-color:#c2552e;border-style:solid;color:#c2552e}body.ag-arr{user-select:none;cursor:crosshair}
+.ag-vac:hover{border-color:#c2552e;color:#c2552e}.ag-vac.ag-mk{background:#fbe9e1;border-color:#c2552e;border-style:solid;color:#c2552e}body.ag-arr{user-select:none;cursor:crosshair}
 .ag-pac{font:inherit;background:none;border:none;padding:0;color:inherit;cursor:pointer;text-align:left}
 .ag-in{width:100%;box-sizing:border-box;font-family:var(--font);font-size:15px;padding:10px 12px;border:1.5px solid var(--border);border-radius:12px;background:#fff}
 .ag-lib[hidden]{display:none!important}.ag-lib{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:6px 0 4px}.ag-lib input{width:18px;height:18px;accent-color:#c2552e}
@@ -8153,16 +8153,19 @@ function agHorasLista(desde,hasta,cada){const out=[];const a=t=>{const [h,m]=t.s
 // Abrir varios huecos de golpe: pulsa en un «+» vacío y arrastra (como en Excel) hacia abajo o hacia los lados.
 // Se marcan las horas vacías del rectángulo y al soltar se elige qué abrir (libre, sin bomba o bloqueado)
 function agArrastre(grid,onDone){
- let ini=null,sel=[];const celdas=()=>[...grid.querySelectorAll('.ag-vac')];
- const col=b=>b.dataset.f+'|'+b.dataset.d,cols=[...new Set(celdas().map(col))],horas=[...new Set(celdas().map(b=>b.dataset.h))].sort();
+ // La rejilla se reutiliza en cada recarga: los escuchas se ponen UNA vez y leen las celdas del momento
+ grid.__arrDone=onDone;if(grid.__arrOn)return;grid.__arrOn=1;
+ let ini=null,sel=[],cols=[],horas=[];const celdas=()=>[...grid.querySelectorAll('.ag-vac')];
+ const col=b=>b.dataset.f+'|'+b.dataset.d;
  const marca=fin=>{const c1=cols.indexOf(col(ini)),c2=cols.indexOf(col(fin)),h1=horas.indexOf(ini.dataset.h),h2=horas.indexOf(fin.dataset.h);
   const [ca,cb]=[Math.min(c1,c2),Math.max(c1,c2)],[ha,hb]=[Math.min(h1,h2),Math.max(h1,h2)];
   sel=celdas().filter(b=>{const c=cols.indexOf(col(b)),h=horas.indexOf(b.dataset.h);return c>=ca&&c<=cb&&h>=ha&&h<=hb;});
-  celdas().forEach(b=>b.classList.toggle('ag-sel',sel.includes(b)));};
- grid.addEventListener('pointerdown',e=>{const b=e.target.closest('.ag-vac');if(!b||e.button!==0||e.pointerType==='touch')return;ini=b;sel=[b];grid.__arr=false;document.addEventListener('pointerup',fin,{once:true});});
+  celdas().forEach(b=>b.classList.toggle('ag-mk',sel.includes(b)));};
+ grid.addEventListener('pointerdown',e=>{const b=e.target.closest('.ag-vac');if(!b||e.button!==0||e.pointerType==='touch'||document.querySelector('.ag-arrm'))return;
+  const cs=celdas();cols=[...new Set(cs.map(col))];horas=[...new Set(cs.map(x=>x.dataset.h))].sort();ini=b;sel=[b];grid.__arr=false;document.addEventListener('pointerup',fin,{once:true});});
  grid.addEventListener('pointermove',e=>{if(!ini)return;const b=document.elementFromPoint(e.clientX,e.clientY);const v=b&&b.closest&&b.closest('.ag-vac');if(!v||!grid.contains(v))return;if(v!==ini||sel.length>1){grid.__arr=true;document.body.classList.add('ag-arr');marca(v);e.preventDefault();}});
- const fin=async()=>{if(!ini)return;const L=sel.slice();ini=null;document.body.classList.remove('ag-arr');
-  if(!grid.__arr||L.length<2){celdas().forEach(b=>b.classList.remove('ag-sel'));setTimeout(()=>{grid.__arr=false;},0);return;}
+ const fin=async()=>{if(!ini)return;const L=sel.slice();ini=null;document.body.classList.remove('ag-arr');const onDone=grid.__arrDone;
+  if(!grid.__arr||L.length<2){celdas().forEach(b=>b.classList.remove('ag-mk'));setTimeout(()=>{grid.__arr=false;},0);return;}
   setTimeout(()=>{grid.__arr=false;},0);
   // Agrupa por fisio: cada fisio, sus días y sus horas
   const G={};L.forEach(b=>{const g=G[b.dataset.f]=G[b.dataset.f]||{f:new Set(),h:new Set()};g.f.add(b.dataset.d);g.h.add(b.dataset.h);});
@@ -8173,7 +8176,7 @@ function agArrastre(grid,onDone){
    <div class="ag-ops"><button type="button" data-a="CITA LIBRE"><b>Libres</b><small>Aparecen libres en la agenda y en la app</small></button>
    <button type="button" data-a="LIBRE - SIN BOMBA"><b>Libres sin bomba</b><small>Libres, pero sin bomba diamagnética</small></button>
    <button type="button" data-a="CITA BLOQUEADA"><b>Bloquear</b><small>Nadie puede reservar esas horas</small></button></div>`);
-  const cerrar=()=>{m.remove();celdas().forEach(b=>b.classList.remove('ag-sel'));};m.querySelector('.hz-x').onclick=cerrar;
+  m.classList.add('ag-arrm');const cerrar=()=>{m.remove();celdas().forEach(b=>b.classList.remove('ag-mk'));};m.querySelector('.hz-x').onclick=cerrar;m.onclick=e=>{if(e.target===m)cerrar();};
   m.querySelectorAll('.ag-ops button').forEach(bt=>bt.onclick=async()=>{m.querySelectorAll('.ag-ops button').forEach(x=>x.disabled=true);bt.querySelector('small').textContent='Abriendo…';
    // Una sola petición con todo: cada fisio con sus días y sus horas marcadas (en la vista de semana puede no ser un rectángulo completo)
    const lotes=[];Object.keys(G).forEach(f=>{const porDia={};L.filter(b=>b.dataset.f===f).forEach(b=>{(porDia[b.dataset.d]=porDia[b.dataset.d]||[]).push(b.dataset.h);});
@@ -14968,6 +14971,7 @@ async function cursoEquipoUno(box,CID){const R=WIKI_RUTAS.find(x=>x.id===CID);if
 // ── School: «Enséñamelo» (lleva a la pantalla real y señala dónde tocar) y Novedades ──
 // NOVEDADES: cada cambio de la app que note el equipo se apunta aquí (lo más nuevo arriba). Ver CLAUDE.md del proyecto.
 const NOVEDADES=[
+{f:'2026-12-02',t:'Agenda: al arrastrar para abrir huecos ya sale una sola ventana (antes se podían abrir varias una encima de otra y se veía todo negro), y se cierra con la ✕ o pulsando fuera.',ver:{sec:'agenda'}},
 {f:'2026-12-02',t:'Agenda, arrastrar para abrir huecos: si arrastras sobre horas que ya estaban libres o bloqueadas, cambian a lo que elijas (las que tienen paciente o vacaciones no se tocan), y al acabar te dice cuántas se han abierto y cuántas estaban ocupadas.',ver:{sec:'agenda'}},
 {f:'2026-12-02',aviso:1,t:'Agenda: para abrir varios huecos de golpe, pulsa en un «+» vacío y arrastra hacia abajo (y hacia los lados para varios fisios o días), como en Excel. Al soltar eliges libres, sin bomba o bloquear.',ver:{sec:'agenda'}},
 {f:'2026-12-02',dir:1,t:'Vacaciones y días libres aprobados: ahora se bloquea el día entero en la agenda del fisio (o las horas que pidió), aunque todavía no hubiera huecos abiertos. Las citas con paciente no se tocan.',ver:{sec:'agenda'}},
