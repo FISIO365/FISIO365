@@ -361,6 +361,33 @@ async function ponerEtapa(pid, evento) {
 }
 // Repaso: solo los que seguramente están mal (etapas antiguas o varias a la vez, Activo/Nuevo sin cita,
 // sin cita pero con una cita dada, o con cita estos días). Para a los ~40 s para no pasarse del tiempo de Vercel.
+// Ausencia aprobada (vacaciones, día libre, horas…): bloquea en la agenda del fisio el día entero (o las horas de la ausencia)
+// aunque todavía no haya huecos abiertos. No toca las citas con paciente. Se puede repetir sin duplicar (salta las horas ocupadas).
+async function bloquearAusencia(a) {
+  const CITT = 'tblTPlcuiSjQngkaD', ok = x => /^\d{4}-\d{2}-\d{2}$/.test(x || ''); if (!ok(a.desde)) return 0;
+  const fisio = String(a.fisio || '').trim().split(/\s+/)[0]; if (!fisio || /^toda/i.test(a.fisio || '')) return 0;
+  const hasta = ok(a.hasta) && a.hasta >= a.desde ? a.hasta : a.desde, hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
+  const p2 = x => { const m = String(x || '').match(/^(\d{1,2}):(\d{2})$/); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
+  const hd = p2(a.hd), hh = p2(a.hh), horario = a.tipo === 'Cambio de horario', diaEntero = !hd || !hh;
+  const H = []; for (let h = 7; h < 21; h++) H.push(String(h).padStart(2, '0') + ':00');
+  const toca = h => diaEntero ? true : horario ? !(h >= hd && h < hh) : (h >= hd && h < hh) || (h < hd && h.slice(0, 2) === hd.slice(0, 2));
+  const dias = []; for (let f = a.desde > hoy ? a.desde : hoy; f <= hasta && dias.length < 92;) { if (Array.isArray(a.dias) && a.dias.length && !a.dias.includes(f)) { const x = new Date(f + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + 1); f = x.toISOString().slice(0, 10); continue; }
+    if (new Date(f + 'T12:00:00Z').getUTCDay() !== 0) dias.push(f); const x = new Date(f + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + 1); f = x.toISOString().slice(0, 10); }
+  if (!dias.length) return 0;
+  const filas = await capTodos(CITT, `filterByFormula=${encodeURIComponent(`AND(NOT(IS_BEFORE({FECHA},'${dias[0]}')),NOT(IS_AFTER({FECHA},'${dias[dias.length - 1]}')),{PREF.}='${fisio.replace(/'/g, '')}')`)}&fields[]=FECHA&fields[]=HORA&fields[]=ESTADO`).catch(() => []);
+  const est = r => String((r.fields.ESTADO && r.fields.ESTADO.name) || r.fields.ESTADO || '').trim();
+  const ocup = new Set(filas.filter(r => !/CANCELADA|REPROGRAMADA|CITA PERDIDA/.test(est(r))).map(r => String(r.fields.FECHA || '').slice(0, 10) + '|' + p2(r.fields.HORA).slice(0, 2)));
+  const nuevos = []; dias.forEach(f => H.filter(toca).forEach(h => { if (!ocup.has(f + '|' + h.slice(0, 2))) nuevos.push({ fields: { FECHA: f, HORA: h, 'PREF.': fisio, ESTADO: diaEntero ? 'DIA BLOQUEADO' : 'FRANJA BLOQUEADA', NOTAS: a.tipo || 'Ausencia' } }); }));
+  for (let i = 0; i < nuevos.length; i += 10) await at(CITT, { method: 'POST', body: JSON.stringify({ records: nuevos.slice(i, i + 10), typecast: true }) });
+  return nuevos.length;
+}
+// Repaso (cron): las ausencias que vienen, por si se aprobaron antes de existir esto o se abrieron huecos después
+async function bloquearAusenciasFuturas() {
+  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
+  const L = await ausenciasEn(hoy, '2099-12-31').catch(() => []); let n = 0;
+  for (const a of L) n += await bloquearAusencia({ fisio: a.fisio, desde: a.desde, hasta: a.hasta, hd: a.hd, hh: a.hh, tipo: a.tipo }).catch(() => 0);
+  return n;
+}
 async function repasoEtapas(segundos) {
   const t0 = Date.now(), lim = (segundos || 40) * 1000;
   const todo = async (t, query) => { let recs = [], off = ''; do { const d = await at(`${t}?${query}&pageSize=100${off ? '&offset=' + off : ''}`); if (d.error) throw new Error(d.error.message || 'Airtable'); recs = recs.concat(d.records || []); off = d.offset || ''; } while (off); return recs; };
@@ -4718,8 +4745,9 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
       filas.splice(0, filas.length, ...filas.filter(enHoras));
       const libres = filas.filter(r => /^(CITA LIBRE|LIBRE - SIN BOMBA)$/.test(est(r)) && !(r.fields['RELACIÓN - CITA'] || []).length);
       for (let i = 0; i < libres.length; i += 10) await at(CIT, { method: 'PATCH', body: JSON.stringify({ records: libres.slice(i, i + 10).map(r => ({ id: r.id, fields: { ESTADO: 'CITA BLOQUEADA', NOTAS: tipo } })), typecast: true }) });
+      const nBloq = await bloquearAusencia({ fisio: quien, desde: a.desde, hasta, hd, hh: hh2, tipo }).catch(() => 0);
       const conPac = filas.filter(r => (r.fields['RELACIÓN - CITA'] || []).length && /PENDIENTE/.test(est(r))).map(r => ({ fecha: String(r.fields.FECHA || '').slice(0, 10), hora: r.fields.HORA || '', fisio: (r.fields['PREF.'] && r.fields['PREF.'].name) || r.fields['PREF.'] || '' })).sort((x, y) => (x.fecha + x.hora).localeCompare(y.fecha + y.hora));
-      return { ok: true, bloqueados: libres.length, conPaciente: conPac, id: d.records[0].id };
+      return { ok: true, bloqueados: libres.length + nBloq, conPaciente: conPac, id: d.records[0].id };
     };
     try {
       // Importe de una sesión puesto a mano (informe de horas). Vacío = vuelve al cálculo automático
@@ -5162,6 +5190,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
         const ausencias = async () => (await todosT(AUS, `filterByFormula=${encodeURIComponent(`NOT(IS_BEFORE({HASTA},DATEADD(TODAY(),-60,'days')))`)}&sort[0][field]=DESDE&sort[0][direction]=asc`)).map(r => ({ id: r.id, fisio: r.fields.FISIO || '', desde: r.fields.DESDE || '', hasta: r.fields.HASTA || r.fields.DESDE || '', tipo: (r.fields.TIPO && r.fields.TIPO.name) || r.fields.TIPO || '', nota: r.fields.NOTA || '', por: r.fields['CREADO POR'] || '', hd: r.fields['HORA DESDE'] || '', hh: r.fields['HORA HASTA'] || '' }));
         if (action === 'seg-adm-equipo') {
           const eq = full.filter(r => r.fields && r.fields.Name).map(vista).sort((a, b) => !!a.baja - !!b.baja || (a.role === 'admin') - (b.role === 'admin') || a.nombre.localeCompare(b.nombre));
+          if (!global._ausBlq || Date.now() - global._ausBlq > 3600e3) { global._ausBlq = Date.now(); await bloquearAusenciasFuturas().catch(() => 0); } // vacaciones ya aprobadas: día bloqueado aunque no hubiera huecos
           return res.status(200).json({ ok: true, equipo: eq, ausencias: await ausencias().catch(() => []), dias: DIAS, accesos: ACC });
         }
         // Documentos del fisio (contratos, confidencialidad…): subir o borrar
@@ -9342,6 +9371,7 @@ module.exports.valesDelDia = valesDelDia;
 module.exports.avisosReservarDelDia = avisosReservarDelDia;
 module.exports.emailsResumen = emailsResumen;
 module.exports.repasoEtapas = repasoEtapas;
+module.exports.bloquearAusenciasFuturas = bloquearAusenciasFuturas;
 module.exports.ponerEtapa = ponerEtapa;
 module.exports.importeDoc = d => importeDoc(d);
 module.exports.ajuste = (...a) => ajuste(...a);
