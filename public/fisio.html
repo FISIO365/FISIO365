@@ -1842,7 +1842,7 @@ button.fp-chip{border:none;font-family:var(--font);cursor:pointer}
 .ag-ic{display:flex;gap:4px;flex-wrap:wrap}.ag-ic i{font-style:normal;font-size:10.5px;font-weight:700;border-radius:99px;padding:1px 6px;background:#fff}.ag-ok{color:#16803c}.ag-app{color:#c2552e}.ag-not{color:#7d6a60}.ag-est{color:#5f554e}
 .ag-x{font-family:var(--font);font-size:11px;color:#a39890;text-decoration:line-through;background:none;border:none;text-align:left;padding:0 4px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ag-vac{font-family:var(--font);border:1.5px dashed #e4ddd6;background:none;border-radius:10px;color:#c9bcb2;font-size:16px;padding:6px;cursor:pointer}
-.ag-vac:hover{border-color:#c2552e;color:#c2552e}
+.ag-vac:hover{border-color:#c2552e;color:#c2552e}.ag-vac.ag-sel{background:#fbe9e1;border-color:#c2552e;border-style:solid;color:#c2552e}body.ag-arr{user-select:none;cursor:crosshair}
 .ag-pac{font:inherit;background:none;border:none;padding:0;color:inherit;cursor:pointer;text-align:left}
 .ag-in{width:100%;box-sizing:border-box;font-family:var(--font);font-size:15px;padding:10px 12px;border:1.5px solid var(--border);border-radius:12px;background:#fff}
 .ag-lib[hidden]{display:none!important}.ag-lib{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:6px 0 4px}.ag-lib input{width:18px;height:18px;accent-color:#c2552e}
@@ -8135,7 +8135,7 @@ function renderAgenda(wrap){
    grid.innerHTML=`<div class="ag-tb ag-sem" style="--n:${dias.length}"><div class="ag-hd"><div class="ag-h0"></div>${dias.map(d=>`<button type="button" class="ag-hf ag-hdia${d===agHoyIso()?' hoy':''}" data-d="${d}">${DN[new Date(d+'T12:00:00').getDay()]} ${+d.slice(8)}</button>`).join('')}</div>${[...horas].sort().map(h=>`<div class="ag-row"><div class="ag-h"><span class="ag-hp">${h}</span></div>${dias.map(d=>{const rs=C.filter(c=>c.fecha===d&&c.hora===h);const pr=rs.filter(c=>!agEsFuera(c.estado)),fu=rs.filter(c=>agEsFuera(c.estado));
     return `<div class="ag-cell">${pr.map(c=>tarjeta(c,!AG.fisio)).join('')}${fu.map(fuera).join('')}${!pr.length&&AG.fisio?`<button type="button" class="ag-vac" data-f="${escH(AG.fisio)}" data-h="${h}" data-d="${d}" aria-label="Hora vacía">＋</button>`:''}</div>`;}).join('')}</div>`).join('')}</div>`;
    grid.querySelectorAll('.ag-hdia').forEach(b=>b.onclick=()=>{AG.fecha=b.dataset.d;AG.vista='dia';cargar();});
-   grid.querySelectorAll('.ag-vac').forEach(b=>b.onclick=()=>agVacio({fecha:b.dataset.d,hora:b.dataset.h,fisio:b.dataset.f},cargar));abrir();return;}
+   grid.querySelectorAll('.ag-vac').forEach(b=>b.onclick=()=>{if(grid.__arr)return;agVacio({fecha:b.dataset.d,hora:b.dataset.h,fisio:b.dataset.f},cargar);});agArrastre(grid,cargar);abrir();return;}
   // Día
   const horas=new Set();for(let h=agDesde();h<=agHasta();h++)horas.add(String(h).padStart(2,'0')+':00');C.forEach(c=>{if(/^\d{2}:\d{2}$/.test(c.hora))horas.add(c.hora);});
   const ahora=AG.fecha===agHoyIso()?new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',hour12:false}).format(new Date())+':00':'';
@@ -8144,12 +8144,43 @@ function renderAgenda(wrap){
   const sinF=todas.filter(c=>!c.fisio&&c.pacienteId&&!agEsFuera(c.estado));
   const ausH=((AG.dia&&AG.dia.aus)||[]).map(a=>`<span class="ag-aus"><b>${escH(a.fisio)}</b> · ${a.tipo==='Cambio de horario'?`hoy trabaja de ${escH(a.hd)} a ${escH(a.hh)}`:escH(a.tipo||'Ausencia')+(a.hd?` de ${escH(a.hd)} a ${escH(a.hh)}`:'')}${a.hasta&&a.hasta!==a.desde?` hasta el ${+a.hasta.slice(8)}/${+a.hasta.slice(5,7)}`:''}${a.nota?` · ${escH(a.nota)}`:''}</span>`).join('');
   grid.innerHTML=(ausH?`<div class="ag-ausb">${ausH}</div>`:'')+(sinF.length?`<div class="ag-sinf"><b>Sin fisio asignado</b><small>Toca la cita y «Cambiar cita» para darle fisio</small>${sinF.map(c=>`<div class="ag-li"><span class="ag-lh">${escH(c.hora)}</span>${tarjeta(c,false)}</div>`).join('')}</div>`:'')+`<div class="ag-tb" style="--n:${ver.length}"><div class="ag-hd"><div class="ag-h0"></div>${ver.map(f=>`<div class="ag-hf">${escH(agNom(f))}</div>`).join('')}</div>${[...horas].sort().map(h=>`<div class="ag-row${h===ahora?' now':''}"><div class="ag-h"><span class="ag-hp">${h}</span></div>${ver.map(f=>`<div class="ag-cell">${celda(f,h)}</div>`).join('')}</div>`).join('')}</div>`;
-  grid.querySelectorAll('.ag-vac').forEach(b=>b.onclick=()=>agVacio({fecha:AG.fecha,hora:b.dataset.h,fisio:b.dataset.f},cargar));abrir();
+  grid.querySelectorAll('.ag-vac').forEach(b=>{b.dataset.d=AG.fecha;b.onclick=()=>{if(grid.__arr)return;agVacio({fecha:AG.fecha,hora:b.dataset.h,fisio:b.dataset.f},cargar);};});agArrastre(grid,cargar);abrir();
  }
  card._recargar=cargar;cargar();
 }
 
 function agHorasLista(desde,hasta,cada){const out=[];const a=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;};for(let x=a(desde);x<a(hasta);x+=cada)out.push(String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0'));return out;}
+// Abrir varios huecos de golpe: pulsa en un «+» vacío y arrastra (como en Excel) hacia abajo o hacia los lados.
+// Se marcan las horas vacías del rectángulo y al soltar se elige qué abrir (libre, sin bomba o bloqueado)
+function agArrastre(grid,onDone){
+ let ini=null,sel=[];const celdas=()=>[...grid.querySelectorAll('.ag-vac')];
+ const col=b=>b.dataset.f+'|'+b.dataset.d,cols=[...new Set(celdas().map(col))],horas=[...new Set(celdas().map(b=>b.dataset.h))].sort();
+ const marca=fin=>{const c1=cols.indexOf(col(ini)),c2=cols.indexOf(col(fin)),h1=horas.indexOf(ini.dataset.h),h2=horas.indexOf(fin.dataset.h);
+  const [ca,cb]=[Math.min(c1,c2),Math.max(c1,c2)],[ha,hb]=[Math.min(h1,h2),Math.max(h1,h2)];
+  sel=celdas().filter(b=>{const c=cols.indexOf(col(b)),h=horas.indexOf(b.dataset.h);return c>=ca&&c<=cb&&h>=ha&&h<=hb;});
+  celdas().forEach(b=>b.classList.toggle('ag-sel',sel.includes(b)));};
+ grid.addEventListener('pointerdown',e=>{const b=e.target.closest('.ag-vac');if(!b||e.button!==0||e.pointerType==='touch')return;ini=b;sel=[b];grid.__arr=false;document.addEventListener('pointerup',fin,{once:true});});
+ grid.addEventListener('pointermove',e=>{if(!ini)return;const b=document.elementFromPoint(e.clientX,e.clientY);const v=b&&b.closest&&b.closest('.ag-vac');if(!v||!grid.contains(v))return;if(v!==ini||sel.length>1){grid.__arr=true;document.body.classList.add('ag-arr');marca(v);e.preventDefault();}});
+ const fin=async()=>{if(!ini)return;const L=sel.slice();ini=null;document.body.classList.remove('ag-arr');
+  if(!grid.__arr||L.length<2){celdas().forEach(b=>b.classList.remove('ag-sel'));setTimeout(()=>{grid.__arr=false;},0);return;}
+  setTimeout(()=>{grid.__arr=false;},0);
+  // Agrupa por fisio: cada fisio, sus días y sus horas
+  const G={};L.forEach(b=>{const g=G[b.dataset.f]=G[b.dataset.f]||{f:new Set(),h:new Set()};g.f.add(b.dataset.d);g.h.add(b.dataset.h);});
+  const nF=Object.keys(G).length,hs=[...new Set(L.map(b=>b.dataset.h))].sort(),ds=[...new Set(L.map(b=>b.dataset.d))].sort();
+  const fD=d=>{const x=new Date(d+'T12:00:00');return ['dom','lun','mar','mié','jue','vie','sáb'][x.getDay()]+' '+x.getDate()+'/'+(x.getMonth()+1);};
+  const m=hzModal(`<div class="hz-top"><div><small>${escH(Object.keys(G).join(', '))} · ${ds.length===1?fD(ds[0]):fD(ds[0])+' – '+fD(ds[ds.length-1])}</small><b>Abrir ${L.length} huecos</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
+   <p class="fp-mu" style="margin:0 0 10px">De ${escH(hs[0])} a ${escH(String(+hs[hs.length-1].slice(0,2)+1).padStart(2,'0')+':00')}${nF>1?` · ${nF} fisios`:''}</p>
+   <div class="ag-ops"><button type="button" data-a="CITA LIBRE"><b>Libres</b><small>Aparecen libres en la agenda y en la app</small></button>
+   <button type="button" data-a="LIBRE - SIN BOMBA"><b>Libres sin bomba</b><small>Libres, pero sin bomba diamagnética</small></button>
+   <button type="button" data-a="CITA BLOQUEADA"><b>Bloquear</b><small>Nadie puede reservar esas horas</small></button></div>`);
+  const cerrar=()=>{m.remove();celdas().forEach(b=>b.classList.remove('ag-sel'));};m.querySelector('.hz-x').onclick=cerrar;
+  m.querySelectorAll('.ag-ops button').forEach(bt=>bt.onclick=async()=>{m.querySelectorAll('.ag-ops button').forEach(x=>x.disabled=true);bt.querySelector('small').textContent='Abriendo…';
+   let n=0,aus=0,err='';for(const [f,g] of Object.entries(G)){
+    // Solo las horas que de verdad se han marcado de ese fisio (en la vista de semana puede no ser un rectángulo completo por las citas)
+    const porDia={};L.filter(b=>b.dataset.f===f).forEach(b=>{(porDia[b.dataset.d]=porDia[b.dataset.d]||[]).push(b.dataset.h);});
+    for(const [d,hh] of Object.entries(porDia)){try{const r=await agPost('seg-agenda-huecos',{fisio:f,fechas:[d],horas:hh,estado:bt.dataset.a});if(!r.ok)throw new Error(r.error||'');n+=r.creadas||0;aus+=r.ausentes||0;}catch(e){err=e.message||'No se han podido abrir';}}}
+   cerrar();toast(err?err:`${n} hueco${n===1?'':'s'} ${bt.dataset.a==='CITA BLOQUEADA'?'bloqueado':'abierto'}${n===1?'':'s'}${aus?` · ${aus} no (vacaciones)`:''}`,!err);onDone&&onDone();});};
+}
 function agVacio({fecha,hora,fisio},onDone){
  const m=hzModal(`<div class="hz-top"><div><small>${escH(agCab(fecha,hora,fisio))}</small><b>Hora vacía</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
   <div class="hz-lab">Hora</div><input type="time" class="ag-in ag-hv" value="${hora}" step="300">
@@ -14932,6 +14963,7 @@ async function cursoEquipoUno(box,CID){const R=WIKI_RUTAS.find(x=>x.id===CID);if
 // ── School: «Enséñamelo» (lleva a la pantalla real y señala dónde tocar) y Novedades ──
 // NOVEDADES: cada cambio de la app que note el equipo se apunta aquí (lo más nuevo arriba). Ver CLAUDE.md del proyecto.
 const NOVEDADES=[
+{f:'2026-12-02',aviso:1,t:'Agenda: para abrir varios huecos de golpe, pulsa en un «+» vacío y arrastra hacia abajo (y hacia los lados para varios fisios o días), como en Excel. Al soltar eliges libres, sin bomba o bloquear.',ver:{sec:'agenda'}},
 {f:'2026-12-02',dir:1,t:'Vacaciones y días libres aprobados: ahora se bloquea el día entero en la agenda del fisio (o las horas que pidió), aunque todavía no hubiera huecos abiertos. Las citas con paciente no se tocan.',ver:{sec:'agenda'}},
 {f:'2026-12-02',aviso:1,t:'Sugerencias: cuando una sugerencia ya tiene respuesta, los dos podéis seguir escribiendo en la misma, como una conversación. Así queda todo junto.',ver:{sec:'sug'}},
 {f:'2026-12-02',t:'Ficha › Facturación: si un cobro está marcado «Va dentro de un pack», ahora cuenta como pagado del pack a medias (ya no sale «faltan…» de más).'},
@@ -17285,6 +17317,7 @@ function renderFormacion(wrap, ruta){
 
  {t:'Huecos libres y lista de espera',sub:'Hay huecos sin llenar: cómo llenarlos',
  cards:[
+ {ti:'Abrir varios huecos de golpe',body:`En la <b>Agenda</b> (día, o semana de un fisio), pulsa en un <b>+</b> vacío y, sin soltar, <b>arrastra hacia abajo</b> (y hacia los lados para más fisios o días), como en Excel. Al soltar, elige <b>Libres</b>, <b>Libres sin bomba</b> o <b>Bloquear</b>. Los días de vacaciones se saltan solos.`,ver:{sec:'agenda'}},
  {ti:'Te quedan huecos libres',shot:'/img/school/panel-a-06-huecos.jpg',body:`<b>Cuándo:</b> ves huecos sin llenar en los próximos días.<br><br><b>Qué haces:</b> <b>Enviar huecos</b>. Elige los días, el fisio y si <b>paga al reservar</b>. <b>Mandar por WhatsApp</b>: tú eliges a quién.<br><br><b>Para qué:</b> el paciente toca la hora que le va bien y queda reservada sola.`,ver:{sec:'agenda',pasos:[{el:'.ag-pdfb',txt:'Toca Enviar huecos…'},{el:'.hz-modal .hl-dias',txt:'…elige los días…',click:['.ag-pdfb']},{el:'.hz-modal .hl-pago',txt:'…si paga al reservar…',click:['.ag-pdfb']},{el:'.hz-modal .hl-link',txt:'…y mándalo.',click:['.ag-pdfb']}]}},
  {ti:'Cuando reserva por el enlace',body:`Pone su nombre, teléfono y motivo y <b>queda en la agenda</b>. Os llega un aviso.<br><br>Si es nuevo, se le crea la ficha. Y pasa lo mismo que si le das cita tú: sale de Por llamar y de la lista de espera.`},
  {ti:'Quiere hora y no hay',shot:'/img/school/panel-a-07-espera.jpg',body:`<b>Cuándo:</b> alguien quiere venir en unos días u horas concretos y está todo lleno.<br><br><b>Qué haces:</b> <b>Captación › En espera › + Añadir</b>, con sus <b>franjas</b> (días, mañanas, tardes…) y fisio si tiene preferencia.<br><br><b>Para qué:</b> cuando se libera un hueco que le encaja, el panel te lo dice.`,ver:{sec:'cap',pasos:[{el:'.cap-tabs',txt:'En espera, No citados y Negocios.'},{el:'.cap-add',txt:'Aquí le añades.'}]}},
