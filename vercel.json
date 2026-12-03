@@ -48,6 +48,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "public/comunidad-ui.js",
+      "use": "@vercel/static"
+    },
+    {
       "src": "public/visor.js",
       "use": "@vercel/static"
     },
@@ -301,6 +305,10 @@
     {
       "src": "/chat-ui.js",
       "dest": "/public/chat-ui.js"
+    },
+    {
+      "src": "/comunidad-ui.js",
+      "dest": "/public/comunidad-ui.js"
     },
     {
       "src": "/visor.js",

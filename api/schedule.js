@@ -4731,6 +4731,10 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
   }
 
   // ── ASISTENTE DE LLAMADAS (ElevenLabs): ver api/_voz.js ──
+  if (action === 'com') { // Comunidades desde la app del paciente (api/_comunidad.js)
+    const q = Object.assign({}, req.query || {}, req.method === 'POST' ? (req.body || {}) : {});
+    try { return res.status(200).json(await require('./_comunidad').paciente(q, { at, PACIENTES })); } catch (e) { return res.status(200).json({ ok: false, error: 'No se ha podido: ' + e.message }); }
+  }
   if (/^voz-/.test(action || '')) return require('./_voz').manejar(req, res, { at, ajuste: async (k, def) => { try { const d = await at(`${AJ_T}?filterByFormula=${encodeURIComponent(`{CLAVE}='${k}'`)}`); const L = (d.records || []).sort((a, b) => String(b.createdTime || '').localeCompare(String(a.createdTime || ''))); const v = L.length ? JSON.parse(L[0].fields.VALOR || 'null') : null; return v != null ? v : def; } catch (e) { return ajuste(k, def); } }, guardarAjuste, conf, avisar: pagoAvisar }); // lee los ajustes del asistente sin la caché de 60 s (encender/apagar vale al momento)
   // ── PANEL: SEGUIMIENTO (lista de pacientes a llamar) y LLAMADAS ──
   if (action && action.startsWith('seg-')) {
@@ -7636,6 +7640,9 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
         const todosEq = q.todos ? (q.fisio ? await cierreDia(fecha, '') : todos) : null; // dirección: todos los fisios (no solo quien mira)
         const resumen = q.todos ? { fisios: Object.entries(todosEq).map(([f, x]) => ({ fisio: f, citas: x.citas, pendientes: x.pendientes })), enviados: await cierresEnviados(fecha) } : null;
         return res.status(200).json({ ok: true, fecha, fisio: k || q.fisio || '', items: await checklistItems(), dia: todos[k] || { citas: 0, hechas: 0, checks: [], pendientes: 0 }, enviado: env, resumen });
+      }
+      if (action === 'seg-com') { // Comunidades: grupos y canales de pacientes (api/_comunidad.js)
+        try { return res.status(200).json(await require('./_comunidad').equipo(q, { at })); } catch (e) { return res.status(200).json({ ok: false, error: 'No se ha podido: ' + e.message }); }
       }
       if (action === 'seg-docs') { // Mis documentos y bloc de notas (api/_docs.js)
         try { return res.status(200).json(await require('./_docs').hacer(q)); } catch (e) { return res.status(200).json({ ok: false, error: 'No se ha podido: ' + e.message }); }

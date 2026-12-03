@@ -314,6 +314,25 @@ body{background:var(--cream);-webkit-font-smoothing:antialiased}
 .cl-n{font-style:normal;margin-left:auto;min-width:20px;height:20px;border-radius:99px;background:#c2552e;color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px;flex:none}
 .cl-it.nuevo .cl-ult span{color:var(--black);font-weight:500}
 
+.chat-cab-tx{flex:1;min-width:0}.chat-info{border:none;background:#fff;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}.chat-info svg{width:20px;height:20px;fill:none;stroke:#1a1a1a;stroke-width:1.8;stroke-linecap:round}
+.chat-av.cm-av{width:46px;height:46px;border-radius:14px}.chat-av.cm-av svg{width:21px;height:21px}
+.cm-tit{font-size:13px;font-weight:600;color:var(--muted);margin:22px 4px 8px;display:flex;align-items:center;gap:8px}
+.cm-av{width:50px;height:50px;border-radius:16px;display:flex;align-items:center;justify-content:center;flex:none}.cm-av svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.cm-c-coral{background:#fbeee7;color:#c2552e}.cm-c-verde{background:#e7f1e8;color:#3d7a46}.cm-c-azul{background:#e5eef7;color:#3a6a9a}.cm-c-lila{background:#efe9f6;color:#6f53a0}.cm-c-arena{background:#f3ece0;color:#8a6a3a}
+.cm-card{background:#fff;border-radius:22px;box-shadow:var(--sombra);padding:16px;margin-top:10px;display:flex;gap:12px;align-items:flex-start}
+.cm-card .cm-tx{flex:1;min-width:0}.cm-card b{display:block;font-size:15px;font-weight:600}.cm-card p{margin:3px 0 0;font-size:13px;color:var(--muted);line-height:1.45}
+.cm-card small{display:block;font-size:11.5px;color:#c2552e;font-weight:600;margin-bottom:2px}
+.cm-bts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.cm-bts button{font:600 13px var(--font);border-radius:99px;padding:9px 16px;cursor:pointer;border:1.5px solid #ece3da;background:#fff;color:var(--black)}.cm-bts .si{background:#c2552e;border-color:#c2552e;color:#fff}
+.cm-hoja-f{position:fixed;inset:0;z-index:9000;background:rgba(26,26,26,.35);display:flex;align-items:flex-end;justify-content:center}
+.cm-hoja{background:#f5f2ee;border-radius:26px 26px 0 0;width:100%;max-width:520px;max-height:86vh;overflow:auto;padding:22px 20px calc(22px + env(safe-area-inset-bottom))}
+.cm-hoja h3{margin:12px 0 4px;font-size:19px}.cm-hoja>p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.5}
+.cm-hoja .cm-sec{background:#fff;border-radius:18px;padding:14px 16px;margin-top:14px;font-size:13.5px}
+.cm-hoja .cm-sec b{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:8px}
+.cm-noms{display:flex;flex-wrap:wrap;gap:6px}.cm-noms span{background:#f5f2ee;border-radius:99px;padding:4px 10px;font-size:12.5px}
+.cm-fila{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:none;background:none;font:500 14px var(--font);color:var(--black);padding:6px 0;cursor:pointer;text-align:left}
+.cm-sw{width:44px;height:26px;border-radius:99px;background:#e4ddd5;position:relative;flex:none;transition:background .2s}.cm-sw::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}.cm-sw.on{background:#c2552e}.cm-sw.on::after{transform:translateX(18px)}
+.cm-salir{color:#c33!important}
+.cm-priv{font-size:12px;color:var(--muted);line-height:1.5;margin-top:12px}
 .chat-nom{font-size:16px;font-weight:700;line-height:1.2}
 .chat-sub{font-size:12px;color:var(--muted)}
 .en-chat.en-conv .container{padding-bottom:0}
@@ -1047,9 +1066,10 @@ body.solo-equipo #tabbar,body.solo-equipo #notifBtn,body.solo-equipo .nm-head sp
  <div id="chatListaWrap">
   <div class="date-h" style="margin-top:4px;"><div class="date-today" style="font-size:20px;">Chat</div><div class="date-sub">Escribe a tu fisio o a cualquiera del equipo</div></div>
   <div id="chatLista" class="cl-lista"></div>
+  <div id="comLista"></div>
  </div>
  <div id="chatConvWrap" style="display:none;">
-  <div class="chat-cab"><button type="button" class="chat-back" onclick="volverChats()" aria-label="Volver a los chats"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="chat-av" id="chatAv">F</div><div><div class="chat-nom" id="chatNom">Equipo FISIO365</div><div class="chat-sub" id="chatSub">Fotos, PDFs y dudas sobre tus ejercicios</div></div></div>
+  <div class="chat-cab"><button type="button" class="chat-back" onclick="volverChats()" aria-label="Volver a los chats"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="chat-av" id="chatAv">F</div><div class="chat-cab-tx" id="chatCabTx"><div class="chat-nom" id="chatNom">Equipo FISIO365</div><div class="chat-sub" id="chatSub">Fotos, PDFs y dudas sobre tus ejercicios</div></div><button type="button" class="chat-info" id="chatInfo" hidden aria-label="Información de la comunidad"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button></div>
   <div id="chatBox" class="chat-box"></div>
  </div>
  </div>
@@ -1531,7 +1551,7 @@ function selFisioMsg(id,nombre,btn){document.getElementById('msgNuevoFisioId').v
 async function enviarMsgNuevoPaciente(btn){const fisioId=document.getElementById('msgNuevoFisioId')?.value||'';const fisioNombre=document.getElementById('msgNuevoFisioNombre')?.value||'';const texto=document.getElementById('msgNuevoTexto')?.value?.trim()||'';if(!fisioId){toast('Selecciona un fisio',false);return;}if(!texto){toast('Escribe un mensaje',false);return;}btn.disabled=true;btn.textContent='Enviando...';try{await fetch('/api/diario',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({patientId:patient.id,pacienteNombre:patient.nombre,comentario:texto,enviarFisio:true,fisioDestinatarioId:fisioId,fisioDestinatarioNombre:fisioNombre})});toast('Mensaje enviado ✓',true);document.getElementById('msgNuevoTexto').value='';document.getElementById('msgNuevoFisioId').value='';document.getElementById('msgNuevoFisioNombre').value='';setTimeout(()=>loadMensajes('enviados'),500);}catch(e){toast('Error al enviar',false);}btn.disabled=false;btn.textContent='Enviar mensaje';}
 async function responderAlFisio(mensajeId,fisioId,btn){const ta=document.getElementById(`preply_${mensajeId}`);const texto=ta?.value?.trim();if(!texto){toast('Escribe una respuesta',false);return;}btn.disabled=true;btn.textContent='...';try{const res=await fetch('/api/diario',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'responder-al-fisio',mensajeId,respuesta:texto,pacienteId:patient.id})});const d=await res.json();if(d.ok){toast('Respuesta enviada ✓',true);loadMensajes('recibidos');}else{toast('Error al enviar',false);btn.disabled=false;btn.textContent='Enviar';}}catch(e){toast('Error',false);btn.disabled=false;btn.textContent='Enviar';}}
 async function marcarRespuestasLeidas(){if(!patient)return;try{await fetch(`/api/pacientes?action=marcar-respuesta-leida&pacienteId=${encodeURIComponent(patient.id)}`);}catch(e){}}
-async function checkMensajesNoLeidos(){if(!patient||!window.FisioChat)return;const n=await FisioChat.sinLeer(patient.id);const hay=n>0&&!document.body.classList.contains('en-chat');['navMensajesDot','tabChatDot'].forEach(id=>{const d=document.getElementById(id);if(d)d.classList.toggle('show',hay);});}
+async function checkMensajesNoLeidos(){if(!patient||!window.FisioChat)return;let n=await FisioChat.sinLeer(patient.id);try{const c=await (await fetch('/api/schedule?action=com&op=contar&patientId='+encodeURIComponent(patient.id))).json();n+=(c&&c.n)||0;}catch(e){}const hay=n>0&&!document.body.classList.contains('en-chat');['navMensajesDot','tabChatDot'].forEach(id=>{const d=document.getElementById(id);if(d)d.classList.toggle('show',hay);});}
 // CHAT con el fisio (fotos, PDFs y texto) — ver /chat-ui.js
 let chatCtl=null;
 function pintarCabChat(f){if(!f)return;const av=document.getElementById('chatAv');document.getElementById('chatNom').textContent=f.nombre||'Tu fisio';if(f.foto)av.innerHTML=`<img src="${f.foto}" alt="">`;else av.textContent=(f.nombre||'F').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();}
@@ -1545,8 +1565,9 @@ const escC=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let chatsCache=[];
 async function volverChats(){
   if(chatCtl){chatCtl.parar();chatCtl=null;document.getElementById('chatBox').innerHTML='';}
+  if(comCtl){comCtl.parar();comCtl=null;document.getElementById('chatBox').innerHTML='';}
   document.getElementById('chatConvWrap').style.display='none';document.getElementById('chatListaWrap').style.display='';
-  document.body.classList.remove('en-conv');
+  document.body.classList.remove('en-conv');document.getElementById('chatInfo').hidden=true;cargarComunidades();
   const lista=document.getElementById('chatLista');
   if(!chatsCache.length)lista.innerHTML='<div class="loading"><div class="spinner"></div></div>';
   try{
@@ -1561,16 +1582,58 @@ async function volverChats(){
   }catch(e){if(!chatsCache.length)lista.innerHTML='<div class="loading">No se han podido cargar los chats. Revisa tu conexión.</div>';}
 }
 function abrirConv(c){
-  if(!c)return;
+  if(!c)return;if(comCtl){comCtl.parar();comCtl=null;}document.getElementById('chatInfo').hidden=true;
   const f={id:c.id,nombre:c.nombre,foto:c.foto||(c.tuyo&&window.fisioPlan&&window.fisioPlan.foto)||''};
   document.getElementById('chatListaWrap').style.display='none';document.getElementById('chatConvWrap').style.display='';
   document.body.classList.add('en-conv');
-  const av=document.getElementById('chatAv');document.getElementById('chatNom').textContent=f.nombre;
+  const av=document.getElementById('chatAv');av.className='chat-av';document.getElementById('chatNom').classList.remove('no-tr');document.getElementById('chatNom').textContent=f.nombre;
   if(f.foto)av.innerHTML=`<img src="${escC(f.foto)}" alt="">`;else av.textContent=iniciales(f.nombre);
   document.getElementById('chatSub').textContent=c.tuyo?'Tu fisio · fotos, PDFs y dudas':c.admin?'Administración · citas, pagos y dudas':'Fotos, PDFs y dudas';
   if(chatCtl){chatCtl.parar();chatCtl=null;}
   chatCtl=FisioChat.montar(document.getElementById('chatBox'),{rol:'paciente',pacienteId:patient.id,pacienteNombre:patient.nombre,fisio:f,sinFisio:!!c.tuyo,onLeido:()=>checkMensajesNoLeidos(),onEnviado:m=>{const txt=m.texto||(m.adjuntos&&m.adjuntos[0]?(/^image\//.test(m.adjuntos[0].tipo)?'Te ha enviado una foto':'Te ha enviado un PDF'):'');fetch('/api/notificar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fisioId:f.id,pacienteId:patient.id,pacienteNombre:patient.nombre,message:txt})}).catch(()=>{});}});
 }
+
+// ── COMUNIDADES: grupos y canales de pacientes (ver /comunidad-ui.js y api/_comunidad.js) ──
+let comCtl=null,comCache={grupos:[],abiertos:[]};
+const COM_IC={grupo:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.3c1.6.7 2.6 2.2 3 4.7"/></svg>',canal:'<svg viewBox="0 0 24 24"><path d="M4 10v4a1 1 0 0 0 1 1h2l6 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>'};
+const comApi=async(op,datos)=>{const r=await fetch('/api/schedule?action=com&patientId='+encodeURIComponent(patient.id),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({op},datos||{}))});return r.json();};
+const comAv=g=>`<div class="cm-av cm-c-${escC(g.color||'coral')}">${COM_IC[g.tipo]||COM_IC.grupo}</div>`;
+async function cargarComunidades(){const box=document.getElementById('comLista');if(!box||!patient)return;
+ let d;try{d=await comApi('mis');}catch(e){return;}if(!d||!d.ok)return;comCache=d;
+ const inv=d.grupos.filter(g=>g.estado==='invitado'),dentro=d.grupos.filter(g=>g.estado==='dentro');
+ let h='';
+ if(inv.length)h+=inv.map(g=>`<div class="cm-card">${comAv(g)}<div class="cm-tx"><small>Te invitan a una comunidad</small><b class="no-tr">${escC(g.nombre)}</b>${g.descr?`<p class="no-tr">${escC(g.descr)}</p>`:''}<div class="cm-bts"><button type="button" class="si" data-u="${g.id}">Unirme</button><button type="button" data-r="${g.id}">No, gracias</button></div></div></div>`).join('');
+ if(dentro.length)h+=`<div class="cm-tit">Comunidades</div><div class="cl-lista">${dentro.map(g=>`<button type="button" class="cl-it${g.sinLeer?' nuevo':''}" data-g="${g.id}">${comAv(g)}<div class="cl-tx"><div class="cl-top"><b class="no-tr">${escC(g.nombre)}</b>${g.tipo==='canal'?'<span class="cl-tuyo">Canal</span>':''}<span class="cl-hora">${g.ult?horaChat(g.ult.fecha):''}</span></div><div class="cl-ult"><span class="no-tr">${g.ult?escC((g.tipo==='grupo'&&g.ult.nombre?g.ult.nombre+': ':'')+g.ult.texto):escC(g.descr||'')}</span>${g.sinLeer?`<i class="cl-n">${g.sinLeer}</i>`:''}</div></div></button>`).join('')}</div>`;
+ if(d.abiertos.length)h+=`<div class="cm-tit">Descubre comunidades</div>`+d.abiertos.map(g=>`<div class="cm-card">${comAv(g)}<div class="cm-tx"><b class="no-tr">${escC(g.nombre)}</b>${g.descr?`<p class="no-tr">${escC(g.descr)}</p>`:''}<p>${g.tipo==='canal'?'Canal del equipo':'Grupo'}${g.dentro?' · '+g.dentro+(g.dentro===1?' persona':' personas'):''}</p><div class="cm-bts"><button type="button" class="si" data-u="${g.id}">Unirme</button></div></div></div>`).join('');
+ box.innerHTML=h;
+ box.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>abrirComunidad(b.dataset.g));
+ box.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>comUnirse(b.dataset.u));
+ box.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{b.disabled=true;await comApi('rechazar',{grupo:b.dataset.r}).catch(()=>{});cargarComunidades();checkMensajesNoLeidos();});}
+// Antes de entrar: qué es y qué verán los demás (solo su nombre de pila)
+function comUnirse(id){const g=comCache.grupos.concat(comCache.abiertos).find(x=>x.id===id);if(!g)return;
+ const f=document.createElement('div');f.className='cm-hoja-f';
+ f.innerHTML=`<div class="cm-hoja">${comAv(g)}<h3 class="no-tr">${escC(g.nombre)}</h3>${g.descr?`<p class="no-tr">${escC(g.descr)}</p>`:''}
+  <div class="cm-sec"><b>${g.tipo==='canal'?'Cómo funciona este canal':'Cómo funciona este grupo'}</b>${g.tipo==='canal'?'El equipo publica aquí material, consejos y novedades. Tú lo lees y puedes reaccionar.':'Podéis escribiros entre todos y con el equipo, como en un grupo de mensajes.'}</div>
+  <p class="cm-priv">${g.tipo==='canal'?'Nadie más del canal verá tu nombre.':'Los demás solo verán tu nombre de pila. Nunca tu teléfono ni tus apellidos.'} Puedes salir cuando quieras.</p>
+  <div class="cm-bts"><button type="button" class="si cm-ok">Unirme</button><button type="button" class="cm-no">Ahora no</button></div></div>`;
+ document.body.appendChild(f);const cierra=()=>f.remove();f.onclick=e=>{if(e.target===f)cierra();};f.querySelector('.cm-no').onclick=cierra;
+ f.querySelector('.cm-ok').onclick=async e=>{e.target.disabled=true;const d=await comApi('unirse',{grupo:id}).catch(()=>({}));cierra();if(!d.ok){toast(d.error||'No se ha podido',false);return;}toast('¡Ya estás dentro!',true);await cargarComunidades();abrirComunidad(id);};}
+function abrirComunidad(id){const g=comCache.grupos.find(x=>x.id===id&&x.estado==='dentro');if(!g){const x=comCache.grupos.concat(comCache.abiertos).find(x=>x.id===id);if(x)comUnirse(id);return;}
+ document.getElementById('chatListaWrap').style.display='none';document.getElementById('chatConvWrap').style.display='';document.body.classList.add('en-conv');
+ const av=document.getElementById('chatAv');av.innerHTML=COM_IC[g.tipo]||COM_IC.grupo;av.className='chat-av cm-av cm-c-'+(g.color||'coral');
+ const nom=document.getElementById('chatNom');nom.textContent=g.nombre;nom.classList.add('no-tr');document.getElementById('chatSub').textContent=g.tipo==='canal'?'Canal del equipo':'Grupo · toca ⓘ para ver quién está';
+ const inf=document.getElementById('chatInfo');inf.hidden=false;inf.onclick=()=>comInfo(g);
+ if(chatCtl){chatCtl.parar();chatCtl=null;}if(comCtl){comCtl.parar();comCtl=null;}
+ comCtl=ComChat.montar(document.getElementById('chatBox'),{rol:'paciente',grupo:g,api:comApi,aviso:t=>toast(t,false),onLeido:()=>checkMensajesNoLeidos()});}
+async function comInfo(g){const d=await comApi('info',{grupo:g.id}).catch(()=>({}));if(!d.ok)return;
+ const f=document.createElement('div');f.className='cm-hoja-f';let sil=!!d.silencio;
+ f.innerHTML=`<div class="cm-hoja">${comAv(g)}<h3 class="no-tr">${escC(g.nombre)}</h3>${g.descr?`<p class="no-tr">${escC(g.descr)}</p>`:''}
+  ${d.nombres.length?`<div class="cm-sec"><b>${d.nombres.length} ${d.nombres.length===1?'persona':'personas'}</b><div class="cm-noms no-tr">${d.nombres.map(n=>`<span>${escC(n)}</span>`).join('')}</div></div>`:`<div class="cm-sec"><b>${d.grupo.dentro} ${d.grupo.dentro===1?'persona':'personas'}</b>Solo el equipo publica en este canal.</div>`}
+  <div class="cm-sec"><button type="button" class="cm-fila cm-sil">Silenciar avisos<span class="cm-sw${sil?' on':''}"></span></button><button type="button" class="cm-fila cm-salir">Salir de la comunidad</button></div>
+  <p class="cm-priv">Los demás solo ven tu nombre de pila. El equipo de la clínica modera la comunidad.</p></div>`;
+ document.body.appendChild(f);f.onclick=e=>{if(e.target===f)f.remove();};
+ f.querySelector('.cm-sil').onclick=async()=>{sil=!sil;f.querySelector('.cm-sw').classList.toggle('on',sil);await comApi('silencio',{grupo:g.id,on:sil}).catch(()=>{});};
+ f.querySelector('.cm-salir').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Toca otra vez para salir';return;}await comApi('salir',{grupo:g.id}).catch(()=>{});f.remove();toast('Has salido de la comunidad',true);volverChats();};}
 
 // MI CUENTA (foto de perfil y PIN)
 function inicialesPac(){return String((patient&&patient.nombre)||'').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();}
@@ -1743,7 +1806,7 @@ function showOS(os){document.getElementById('pasosIOS').style.display=os==='ios'
 
 
 // Abrir la sección que indica el aviso (?s=mensajes|citas|hoy…)
-function abrirDesdeAviso(url){try{const u=new URL(url,location.origin);const sec=u.searchParams.get('s');if(!sec||!patient)return;const m={mensajes:'mensajes',chat:'mensajes',citas:'citas',hoy:'hoy',racha:'progreso',informes:'informes',miclub:'miclub',talleres:'talleres',miequipo:'miequipo'}[sec];if(sec==='miequipo'&&u.searchParams.get('p'))EQA.abrirJugador(u.searchParams.get('p'),u.searchParams.get('chat')==='1');if(m)showSection(m);if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({type:'CLEAR_BADGE'});history.replaceState(null,'',location.pathname);}catch(e){}}
+function abrirDesdeAviso(url){try{const u=new URL(url,location.origin);const sec=u.searchParams.get('s');if(!sec||!patient)return;const m={mensajes:'mensajes',chat:'mensajes',citas:'citas',hoy:'hoy',racha:'progreso',informes:'informes',miclub:'miclub',talleres:'talleres',miequipo:'miequipo'}[sec];if(sec==='miequipo'&&u.searchParams.get('p'))EQA.abrirJugador(u.searchParams.get('p'),u.searchParams.get('chat')==='1');if(m)showSection(m);if(sec==='mensajes'&&u.searchParams.get('g')){const gid=u.searchParams.get('g');setTimeout(async()=>{await cargarComunidades();abrirComunidad(gid);},300);}if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({type:'CLEAR_BADGE'});history.replaceState(null,'',location.pathname);}catch(e){}}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='ABRIR')abrirDesdeAviso(e.data.url);});
 // ── Promociones ───────────────────────────────────────────────
 // Para añadir una promo: copia un bloque, cambia los textos y sube los cambios.
@@ -1949,6 +2012,7 @@ async function loadPuntos(){
 <script src="/consent-pdf.js"></script>
 <script src="/avisos.js"></script>
 <script src="/chat-ui.js?v=3"></script>
+<script src="/comunidad-ui.js?v=1"></script>
 <script src="/racha-ui.js?v=4"></script>
 <script src="/equipo.js?v=7"></script>
 

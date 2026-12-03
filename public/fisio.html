@@ -988,6 +988,20 @@ button.fp-mas{background:none;border:none;font-family:var(--font);cursor:pointer
 .msg-with-toolbar { border-radius:0 0 8px 8px !important; border-top:none !important; }
 
 /* Chat del panel */
+.chatp-seg{display:flex;background:#f3efea;border-radius:99px;padding:3px;gap:2px}.chatp-seg button{font:600 12.5px var(--font);border:none;background:none;border-radius:99px;padding:7px 12px;cursor:pointer;color:#6b625b}.chatp-seg button.on{background:#fff;color:#1a1a1a;box-shadow:0 1px 3px rgba(26,26,26,.08)}
+.cmp-av{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;flex:none}.cmp-av svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.cmp-c-coral{background:#fbeee7;color:#c2552e}.cmp-c-verde{background:#e7f1e8;color:#3d7a46}.cmp-c-azul{background:#e5eef7;color:#3a6a9a}.cmp-c-lila{background:#efe9f6;color:#6f53a0}.cmp-c-arena{background:#f3ece0;color:#8a6a3a}
+.cmp-tag{font-size:10px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#c2552e;background:#fbeee7;border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+.cmp-cab-bts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.cmp-cab-bts button{font:600 12px var(--font);border:1.5px solid #ece3da;background:#fff;border-radius:99px;padding:7px 12px;cursor:pointer;color:#1a1a1a}
+.cmp-arch{display:block;margin:10px auto 4px;font:600 12px var(--font);border:none;background:none;color:#8a857e;cursor:pointer;text-decoration:underline}
+.cmp-ops{display:flex;gap:6px;flex-wrap:wrap}.cmp-ops button{font:600 13px var(--font);border:1.5px solid #ece3da;background:#fff;border-radius:99px;padding:8px 14px;cursor:pointer;color:#1a1a1a;display:flex;align-items:center;gap:7px}.cmp-ops button.on{border-color:#c2552e;background:#fbeee7;color:#c2552e}
+.cmp-dot{width:16px;height:16px;border-radius:50%}
+.cmp-tog{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;border:none;background:#f7f5f2;border-radius:14px;padding:12px 14px;margin-top:14px;font:500 13.5px var(--font);color:#1a1a1a;cursor:pointer;text-align:left}.cmp-tog small{display:block;color:#8a857e;font-size:12px;margin-top:2px}
+.cmp-sw{width:44px;height:26px;border-radius:99px;background:#e4ddd5;position:relative;flex:none;transition:background .2s}.cmp-sw::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}.cmp-sw.on{background:#c2552e}.cmp-sw.on::after{transform:translateX(18px)}
+.cmp-sel{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}.cmp-sel span{background:#fbeee7;color:#c2552e;border-radius:99px;padding:4px 6px 4px 11px;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:4px}.cmp-sel span button{border:none;background:none;color:#c2552e;cursor:pointer;font-size:14px;line-height:1}
+.cmp-res{max-height:240px;overflow:auto;margin-top:8px}.cmp-res button{display:flex;align-items:center;justify-content:space-between;width:100%;border:none;background:none;border-bottom:1px solid var(--border);padding:10px 4px;font:600 13px var(--font);cursor:pointer;text-align:left;color:#1a1a1a}.cmp-res button span{font-weight:400;font-size:11.5px;color:#8a857e}.cmp-res button.ya{opacity:.45;cursor:default}
+.cmp-mi{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--border);font-size:13.5px}.cmp-mi b{flex:1;font-weight:600}.cmp-mi i{font-style:normal;font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;background:#f3efea;color:#6b625b}.cmp-mi i.dentro{background:#e7f1e8;color:#3d7a46}.cmp-mi button{font:600 12px var(--font);border:none;background:none;color:#c33;cursor:pointer}
+.cmp-priv{font-size:12px;color:#8a857e;line-height:1.5;margin-top:12px}
 .chatp{display:grid;grid-template-columns:320px minmax(0,1fr);gap:14px;height:calc(100vh - 130px);min-height:520px}
 .chatp-lista{background:#fff;border-radius:20px;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--border)}
 .chatp-top{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 10px}
@@ -15166,6 +15180,7 @@ async function cursoEquipoUno(box,CID){const R=WIKI_RUTAS.find(x=>x.id===CID);if
 // ── School: «Enséñamelo» (lleva a la pantalla real y señala dónde tocar) y Novedades ──
 // NOVEDADES: cada cambio de la app que note el equipo se apunta aquí (lo más nuevo arriba). Ver CLAUDE.md del proyecto.
 const NOVEDADES=[
+{f:'2026-12-03',aviso:1,t:'Comunidades en el chat: crea grupos de pacientes (como un grupo de WhatsApp) o canales para mandarles material. Chat › Comunidades › ＋ Nueva.',ver:{sec:'msg',pasos:[{el:'.chatp-seg',txt:'Toca Comunidades.'},{el:'.chatp-nuevo',txt:'Crea la primera.'}]}},
 {f:'2026-12-03',dir:1,t:'Asistente: ahora sabe lo que explican los cursos de School (bomba diamagnética, ondas de choque, radiofrecuencia, Medkey, suelo pélvico). Se cargan solos al abrir Asistente.'},
 {f:'2026-12-03',t:'Los tickets devueltos en Holded (con «Devolución» por todo el importe) salen como Anulada en la ficha y ya no cuentan sesiones ni ingresos.'},
 {f:'2026-12-03',t:'Informes y justificantes › Listado de sesiones: ahora puedes incluir también las sesiones agendadas que aún no ha hecho; salen aparte como «Sesiones agendadas (por realizar)».'},
@@ -17678,7 +17693,8 @@ function renderFormacion(wrap, ruta){
  {ti:'Te escribe un paciente',shot:'/img/school/panel-b-chat.jpg',body:`Te llega un aviso y lo ves en <b>Chat</b>: la última conversación arriba, con los mensajes sin leer.<br><br>¿Quieres escribirle tú? <b>＋ Nuevo</b> y busca al paciente.`,ver:{sec:'msg',pasos:[{el:'.chatp-items || .chatp-nuevo',txt:'Tus conversaciones.'},{el:'.chatp-nuevo',txt:'Para escribir a un paciente.'}]}},
  {ti:'Te manda una prueba',shot:'/img/school/panel-b-hilo.jpg',body:`<b>Cuándo:</b> te manda una foto o un PDF (una resonancia, un informe…).<br><br><b>Qué haces:</b> toca <b>Guardar en su ficha</b> y elige la <b>carpeta</b> (una de las suyas, sin carpeta o una nueva).<br><br><b>Para qué:</b> así queda en sus archivos, ordenado, y lo ve todo el equipo.`},
  {ti:'Mandarle algo tú',body:`Con el <b>clip</b> mandas fotos o PDF (hasta 2,5 MB).<br><br>Desde la conversación, <b>Ver ficha</b> te lleva a su ficha.`},
- {ti:'¿Lo ha leído?',body:`Un tic gris: enviado. Doble tic verde: visto.<br><br>Cada fisio ve sus conversaciones. El paciente elige a quién escribe: a su fisio o a administración.`}
+ {ti:'¿Lo ha leído?',body:`Un tic gris: enviado. Doble tic verde: visto.<br><br>Cada fisio ve sus conversaciones. El paciente elige a quién escribe: a su fisio o a administración.`},
+ {ti:'Comunidades: grupos y canales',body:`En <b>Chat › Comunidades</b> creas mini comunidades de pacientes (<b>＋ Nueva</b>):<br><br>• <b>Grupo</b>: hablan entre ellos y con vosotros, como un grupo de WhatsApp (gente que quiere quedar para correr, suelo pélvico…).<br>• <b>Canal</b>: solo publicáis vosotros (material, consejos, vídeos cortos); ellos leen y reaccionan.<br><br>Con <b>Invitar</b> eliges pacientes: les llega un aviso y deciden si entran. Si la marcas como <b>Abierta</b>, sale en su app para apuntarse solos.<br><br><b>Privacidad:</b> entre pacientes solo se ve el nombre de pila, nunca el teléfono. Vosotros podéis borrar mensajes (tócalo) y quitar a alguien en <b>Personas</b>.`,ver:{sec:'msg',pasos:[{el:'.chatp-seg',txt:'Pacientes o Comunidades.'},{el:'.chatp-nuevo',txt:'En Comunidades, para crear una nueva.'}]}}
  ],
  qs:[
  {q:'Un paciente te manda por el chat la foto de su resonancia. ¿Qué haces?',opts:['La miro y ya','La miro y toco «Guardar en su ficha»','Le pido que la traiga'],ok:1,fb:['Mejor guardarla en su ficha.','¡Bien!','No hace falta.']},
@@ -17943,7 +17959,8 @@ function renderFormacion(wrap, ruta){
  {t:'Chat',sub:'Hablar con vosotros',
  cards:[
  {ti:'El chat',shot:'/img/school/app-07-chat.jpg',body:`Desde <b>Chat</b> os escribe a su fisio o a cualquiera del equipo, y puede mandar <b>fotos y PDF</b> (una prueba, un informe de su médico…). Tú le contestas desde el Chat del panel y le llega un aviso.`},
- {ti:'Horario',body:`Abajo le recuerda que contestáis en horario de la clínica. Si es algo urgente de su cita, mejor que llame.`}
+ {ti:'Horario',body:`Abajo le recuerda que contestáis en horario de la clínica. Si es algo urgente de su cita, mejor que llame.`},
+ {ti:'Comunidades',body:`Debajo de sus chats salen sus <b>comunidades</b>: los grupos y canales en los que está, las <b>invitaciones</b> (con «Unirme» o «No, gracias») y, en <b>Descubre comunidades</b>, las abiertas para apuntarse.<br><br>Antes de entrar le explicamos que los demás solo verán su <b>nombre de pila</b>. Dentro, con la ⓘ de arriba ve quién está, puede <b>silenciar</b> los avisos o <b>salir</b>.`}
  ],
  qs:[
  {q:'Un paciente te manda por el chat la foto de su resonancia. ¿Dónde la ves?',opts:['En el Chat del panel','En su email','No se puede mandar'],ok:0,fb:['¡Eso es!','No, llega al chat.','Sí se puede: fotos y PDF.'],ver:{sec:'msg',pasos:[{el:'.chatp-items || .chatp-nuevo',txt:'Aquí están las conversaciones con los pacientes.'}]}}
@@ -19702,7 +19719,7 @@ async function chatEqSinLeer(wrap){const box=wrap.querySelector('.chatp-eq');if(
 async function renderMensajes(wrap, abrirPacId){
  wrap.innerHTML=`<div class="chatp">
   <div class="chatp-lista">
-   <div class="chatp-top"><div style="font-size:18px;font-weight:800;letter-spacing:-.3px">Conversaciones</div><button class="chatp-nuevo" type="button">+ Nuevo</button></div>
+   <div class="chatp-top"><div class="chatp-seg"><button type="button" data-m="pac">Pacientes</button><button type="button" data-m="com">Comunidades</button></div><button class="chatp-nuevo" type="button">+ Nuevo</button></div>
    <div class="chatp-eq"></div>
    <div class="chatp-buscar" hidden><input type="search" placeholder="Busca un paciente…"><div class="chatp-res"></div></div>
    <div class="chatp-items"><div class="chatp-vacio">Cargando…</div></div>
@@ -19735,12 +19752,74 @@ async function renderMensajes(wrap, abrirPacId){
    wrap.querySelectorAll('.chatp-item').forEach(b=>b.onclick=()=>abrir(b.dataset.id,b.dataset.n));
   }catch(e){q('.chatp-items').innerHTML='<div class="chatp-vacio">No se han podido cargar los mensajes.</div>';}
  }
- q('.chatp-nuevo').onclick=()=>{const b=q('.chatp-buscar');b.hidden=!b.hidden;if(!b.hidden)b.querySelector('input').focus();};
+ q('.chatp-nuevo').onclick=()=>{if(modo==='com'){comEditar(null);return;}const b=q('.chatp-buscar');b.hidden=!b.hidden;if(!b.hidden)b.querySelector('input').focus();};
+ // ── Comunidades: grupos y canales de pacientes (api/_comunidad.js, /comunidad-ui.js) ──
+ let modo='pac',verArch=false,comGrupos=[];try{modo=sessionStorage.getItem('f365_chatmodo')||'pac';}catch(e){}
+ const COMI={grupo:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.3c1.6.7 2.6 2.2 3 4.7"/></svg>',canal:'<svg viewBox="0 0 24 24"><path d="M4 10v4a1 1 0 0 0 1 1h2l6 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>'};
+ const COLS={coral:'#c2552e',verde:'#3d7a46',azul:'#3a6a9a',lila:'#6f53a0',arena:'#8a6a3a'};
+ const cAv=g=>`<div class="cmp-av cmp-c-${escH(g.color||'coral')}">${COMI[g.tipo]||COMI.grupo}</div>`;
+ const cApi=(op,d)=>agPost('seg-com',Object.assign({op,quien:(fisioActual&&fisioActual.nombre)||''},d||{}));
+ const vacioHilo=()=>{q('.chatp-hilo').innerHTML=modo==='com'?'<div class="chatp-vacio" style="margin:auto">Crea grupos para que tus pacientes hablen entre ellos (deporte, suelo pélvico…) o canales para mandarles material.<br>Pulsa <b>+ Nueva</b>.</div>':'<div class="chatp-vacio" style="margin:auto">Elige una conversación o pulsa <b>+ Nuevo</b> para escribir a un paciente.</div>';};
+ function ponModo(m){modo=m;try{sessionStorage.setItem('f365_chatmodo',m);}catch(e){}if(ctl){ctl.parar();ctl=null;}actual=null;wrap.querySelector('.chatp').classList.remove('abierto');
+  wrap.querySelectorAll('.chatp-seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));q('.chatp-nuevo').textContent=m==='com'?'+ Nueva':'+ Nuevo';q('.chatp-buscar').hidden=true;q('.chatp-eq').hidden=m==='com';vacioHilo();
+  q('.chatp-items').innerHTML='<div class="chatp-vacio">Cargando…</div>';m==='com'?cargarCom():cargarLista();}
+ wrap.querySelectorAll('.chatp-seg button').forEach(b=>b.onclick=()=>{if(b.dataset.m!==modo)ponModo(b.dataset.m);});
+ async function cargarCom(){const d=await cApi('lista',{archivados:verArch}).catch(()=>({}));if(modo!=='com')return;
+  if(!d.ok){q('.chatp-items').innerHTML='<div class="chatp-vacio">No se han podido cargar las comunidades.</div>';return;}comGrupos=d.grupos;
+  const L=d.grupos.filter(g=>verArch?g.archivado:!g.archivado);
+  q('.chatp-items').innerHTML=(L.length?L.map(g=>`<button type="button" class="chatp-item${g.id===actual?' on':''}" data-g="${g.id}">${cAv(g)}<div class="chatp-txt"><div><b>${escH(g.nombre)}${g.tipo==='canal'?'<span class="cmp-tag">Canal</span>':''}</b><span>${g.ult?hora(g.ult.fecha):''}</span></div><p>${g.ult?escH((g.ult.nombre?g.ult.nombre+': ':'')+g.ult.texto):`${g.dentro} dentro${g.invitados?' · '+g.invitados+' invitados':''}`}</p></div></button>`).join(''):`<div class="chatp-vacio">${verArch?'No hay comunidades archivadas.':'Todavía no hay comunidades.<br>Pulsa <b>+ Nueva</b> para crear la primera.'}</div>`)
+   +`<button type="button" class="cmp-arch">${verArch?'Volver a las activas':'Ver archivadas'}</button>`;
+  q('.chatp-items').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>abrirCom(comGrupos.find(x=>x.id===b.dataset.g)));
+  q('.cmp-arch').onclick=()=>{verArch=!verArch;cargarCom();};}
+ function abrirCom(g){if(!g)return;actual=g.id;if(ctl)ctl.parar();wrap.querySelector('.chatp').classList.add('abierto');
+  wrap.querySelectorAll('.chatp-item').forEach(x=>x.classList.toggle('on',x.dataset.g===g.id));
+  const h=q('.chatp-hilo');
+  h.innerHTML=`<div class="chatp-cab"><button class="chatp-volver" type="button" aria-label="Volver">‹</button>${cAv(g)}<div style="min-width:0"><b>${escH(g.nombre)}</b><span>${g.tipo==='canal'?'Canal · solo publica el equipo':'Grupo'} · ${g.dentro} dentro${g.invitados?' · '+g.invitados+' invitados':''}${g.abierto?' · abierta':''}</span></div><div class="cmp-cab-bts"><button type="button" class="cmp-inv">Invitar</button><button type="button" class="cmp-per">Personas</button><button type="button" class="cmp-edi">Editar</button></div></div><div class="chatp-caja"></div>`;
+  h.querySelector('.chatp-volver').onclick=()=>{wrap.querySelector('.chatp').classList.remove('abierto');if(ctl)ctl.parar();ctl=null;actual=null;cargarCom();};
+  h.querySelector('.cmp-inv').onclick=()=>comInvitar(g);h.querySelector('.cmp-per').onclick=()=>comPersonas(g);h.querySelector('.cmp-edi').onclick=()=>comEditar(g);
+  ctl=ComChat.montar(h.querySelector('.chatp-caja'),{rol:'equipo',grupo:g,api:cApi,aviso:t=>toast(t,false)});}
+ function comEditar(g){const x=g||{tipo:'grupo',nombre:'',descr:'',color:'coral',abierto:false};let tipo=x.tipo,color=x.color,abierto=!!x.abierto;
+  const m=hzModal(`<div class="hz-top"><div><small>Comunidades</small><b>${g?'Editar comunidad':'Nueva comunidad'}</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
+   ${g?'':`<div class="hz-lab">Tipo</div><div class="cmp-ops cmp-tipo"><button type="button" data-v="grupo">Grupo · hablan entre ellos</button><button type="button" data-v="canal">Canal · solo publicáis vosotros</button></div>`}
+   <div class="hz-lab">Nombre</div><input class="ag-in cmp-n" maxlength="60" value="${escH(x.nombre)}" placeholder="Corredores FISIO365">
+   <div class="hz-lab">De qué va <span>(lo ven antes de unirse)</span></div><textarea class="seg-n cmp-d" rows="3" maxlength="400" placeholder="Para quedar a correr los domingos y compartir dudas de entreno.">${escH(x.descr)}</textarea>
+   <div class="hz-lab">Color</div><div class="cmp-ops cmp-col">${Object.entries(COLS).map(([k,v])=>`<button type="button" data-v="${k}" aria-label="${k}"><span class="cmp-dot" style="background:${v}"></span></button>`).join('')}</div>
+   <button type="button" class="cmp-tog"><div>Abierta<small>Sale en la app en «Descubre comunidades» y cualquier paciente se puede apuntar. Si no, solo entra quien invitéis.</small></div><span class="cmp-sw${abierto?' on':''}"></span></button>
+   <div class="sev-bts" style="margin-top:16px">${g?`<button type="button" class="sev-b cmp-ar">${g.archivado?'Recuperar':'Archivar'}</button>`:'<button type="button" class="sev-b cmp-no">Cancelar</button>'}<button type="button" class="sev-b ok cmp-ok">${g?'Guardar':'Crear'}</button></div>`);
+  const cer=()=>m.remove();m.querySelector('.hz-x').onclick=cer;const no=m.querySelector('.cmp-no');if(no)no.onclick=cer;
+  const marca=()=>{m.querySelectorAll('.cmp-tipo button').forEach(b=>b.classList.toggle('on',b.dataset.v===tipo));m.querySelectorAll('.cmp-col button').forEach(b=>b.classList.toggle('on',b.dataset.v===color));m.querySelector('.cmp-sw').classList.toggle('on',abierto);};marca();
+  m.querySelectorAll('.cmp-tipo button').forEach(b=>b.onclick=()=>{tipo=b.dataset.v;marca();});m.querySelectorAll('.cmp-col button').forEach(b=>b.onclick=()=>{color=b.dataset.v;marca();});
+  m.querySelector('.cmp-tog').onclick=()=>{abierto=!abierto;marca();};
+  const ar=m.querySelector('.cmp-ar');if(ar)ar.onclick=async()=>{if(!g.archivado&&!await pregunta('¿Archivar esta comunidad? Desaparece de la app de los pacientes (se puede recuperar).',{si:'Archivar'}))return;const d=await cApi('archivar',{id:g.id}).catch(()=>({}));if(d.ok){cer();toast(d.archivado?'Comunidad archivada':'Comunidad recuperada',true);ponModo('com');}};
+  m.querySelector('.cmp-ok').onclick=async e=>{const nombre=m.querySelector('.cmp-n').value.trim();if(!nombre){toast('Ponle un nombre',false);return;}e.currentTarget.disabled=true;
+   const d=await cApi(g?'editar':'crear',{id:g&&g.id,nombre,descr:m.querySelector('.cmp-d').value.trim(),tipo,color,abierto}).catch(()=>({}));e.currentTarget.disabled=false;
+   if(!d.ok){toast(d.error||'No se ha podido guardar',false);return;}cer();toast(g?'Guardado':'Comunidad creada',true);await cargarCom();const ng=comGrupos.find(x=>x.id===d.grupo.id);if(ng){abrirCom(ng);if(!g)comInvitar(ng);}};}
+ async function comInvitar(g){const mi=await cApi('miembros',{id:g.id}).catch(()=>({}));const ya=new Set(((mi&&mi.miembros)||[]).map(x=>x.id));const sel=new Map();
+  const m=hzModal(`<div class="hz-top"><div><small>${escH(g.nombre)}</small><b>Invitar pacientes</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
+   <input class="ag-in cmp-q" placeholder="Busca por nombre…" autocomplete="off"><div class="cmp-sel"></div><div class="cmp-res"></div>
+   <p class="cmp-priv">Les llega un aviso y deciden si entran. Dentro, los demás solo ven su nombre de pila.</p>
+   <div class="sev-bts"><button type="button" class="sev-b cmp-no">Cancelar</button><button type="button" class="sev-b ok cmp-ok" disabled>Invitar</button></div>`);
+  const cer=()=>m.remove();m.querySelector('.hz-x').onclick=cer;m.querySelector('.cmp-no').onclick=cer;const inp=m.querySelector('.cmp-q');
+  const pintaSel=()=>{m.querySelector('.cmp-sel').innerHTML=[...sel.values()].map(p=>`<span>${escH(p.nombre)}<button type="button" data-q="${p.id}" aria-label="Quitar">×</button></span>`).join('');
+   m.querySelectorAll('.cmp-sel [data-q]').forEach(b=>b.onclick=()=>{sel.delete(b.dataset.q);pintaSel();busca();});const ok=m.querySelector('.cmp-ok');ok.disabled=!sel.size;ok.textContent=sel.size?`Invitar (${sel.size})`:'Invitar';};
+  const busca=()=>{const t=inp.value.trim().toLowerCase();const r=t?(pacs||[]).filter(p=>(p.nombre||'').toLowerCase().includes(t)).slice(0,30):[];
+   m.querySelector('.cmp-res').innerHTML=r.map(p=>`<button type="button" data-id="${escH(p.id)}" class="${ya.has(p.id)?'ya':''}">${escH(p.nombre)}<span>${ya.has(p.id)?'ya está':sel.has(p.id)?'✓ elegido':''}</span></button>`).join('')||(t?'<div class="chatp-vacio">No hay nadie con ese nombre.</div>':'');
+   m.querySelectorAll('.cmp-res [data-id]').forEach(b=>b.onclick=()=>{if(ya.has(b.dataset.id))return;const p=(pacs||[]).find(x=>x.id===b.dataset.id);if(!p)return;sel.has(p.id)?sel.delete(p.id):sel.set(p.id,{id:p.id,nombre:p.nombre});pintaSel();busca();});};
+  inp.oninput=busca;setTimeout(()=>inp.focus(),50);
+  m.querySelector('.cmp-ok').onclick=async e=>{e.currentTarget.disabled=true;const d=await cApi('invitar',{id:g.id,pacientes:[...sel.values()]}).catch(()=>({}));
+   if(!d.ok){toast(d.error||'No se ha podido invitar',false);e.currentTarget.disabled=false;return;}cer();toast(d.invitados===1?'Invitación enviada':`${d.invitados} invitaciones enviadas`,true);g.invitados=(g.invitados||0)+d.invitados;if(actual===g.id)abrirCom(g);};}
+ async function comPersonas(g){const d=await cApi('miembros',{id:g.id}).catch(()=>({}));if(!d.ok){toast('No se han podido cargar',false);return;}
+  const m=hzModal(`<div class="hz-top"><div><small>${escH(g.nombre)}</small><b>Personas</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
+   <div class="cmp-lm">${d.miembros.length?d.miembros.map(x=>`<div class="cmp-mi"><b>${escH(x.nombre)}</b><i class="${x.estado}">${x.estado==='dentro'?'Dentro':'Invitado'}</i><button type="button" data-q="${escH(x.id)}">Quitar</button></div>`).join(''):'<div class="chatp-vacio">Todavía no hay nadie. Pulsa «Invitar».</div>'}</div>
+   <p class="cmp-priv">Vosotros veis el nombre completo; entre pacientes solo se ve el nombre de pila.</p>`);
+  m.querySelector('.hz-x').onclick=()=>m.remove();
+  m.querySelectorAll('[data-q]').forEach(b=>b.onclick=async()=>{if(!await pregunta('¿Quitarle de la comunidad? Dejará de verla.',{si:'Quitar'}))return;const r=await cApi('quitar',{id:g.id,paciente:b.dataset.q}).catch(()=>({}));if(r.ok){b.closest('.cmp-mi').remove();toast('Quitado',true);}});}
  q('.chatp-buscar input').oninput=e=>{const t=e.target.value.trim().toLowerCase();const r=t?(pacs||[]).filter(p=>p.nombre.toLowerCase().includes(t)||(p.email||'').toLowerCase().includes(t)).slice(0,8):[];
   q('.chatp-res').innerHTML=r.map(p=>`<button type="button" data-id="${escH(p.id)}" data-n="${escH(p.nombre)}">${escH(p.nombre)}<span>${escH(p.email||'')}</span></button>`).join('');
   q('.chatp-res').querySelectorAll('button').forEach(b=>b.onclick=()=>{q('.chatp-buscar').hidden=true;e.target.value='';q('.chatp-res').innerHTML='';abrir(b.dataset.id,b.dataset.n);});};
- await cargarLista();
- if(abrirPacId){const p=(pacs||[]).find(x=>x.id===abrirPacId);abrir(abrirPacId,p?p.nombre:'Paciente');}
+ if(abrirPacId)modo='pac';
+ ponModo(modo);
+ if(abrirPacId){await cargarLista();const p=(pacs||[]).find(x=>x.id===abrirPacId);abrir(abrirPacId,p?p.nombre:'Paciente');}
 }
 
 async function enviarMensajeNuevo(btn){
@@ -20085,6 +20164,7 @@ function cerrarLightbox(){
 })();
 </script>
 <script src="/chat-ui.js?v=3"></script>
+<script src="/comunidad-ui.js?v=1"></script>
 <script src="/racha-ui.js?v=4"></script>
 <script>window.MARCA_TEXTOS=1;</script><script src="/marca.js?v=4"></script>
 <script>

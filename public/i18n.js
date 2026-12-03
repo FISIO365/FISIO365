@@ -4,6 +4,154 @@
 // Para añadir un texto nuevo: ponlo en D con su traducción [catalán, inglés]. «{}» = un trozo que cambia (nombre, número…).
 (function () {
   var D = {
+"Te invitan a una comunidad": [
+"Et conviden a una comunitat",
+"You're invited to a community"
+],
+"Unirme": [
+"Unir-me",
+"Join"
+],
+"No, gracias": [
+"No, gràcies",
+"No, thanks"
+],
+"Comunidades": [
+"Comunitats",
+"Communities"
+],
+"Canal": [
+"Canal",
+"Channel"
+],
+"Descubre comunidades": [
+"Descobreix comunitats",
+"Discover communities"
+],
+"Canal del equipo": [
+"Canal de l'equip",
+"Team channel"
+],
+"Grupo": [
+"Grup",
+"Group"
+],
+"Canal del equipo · {} persona": [
+"Canal de l'equip · {} persona",
+"Team channel · {} person"
+],
+"Canal del equipo · {} personas": [
+"Canal de l'equip · {} persones",
+"Team channel · {} people"
+],
+"Grupo · {} persona": [
+"Grup · {} persona",
+"Group · {} person"
+],
+"Grupo · {} personas": [
+"Grup · {} persones",
+"Group · {} people"
+],
+"{} persona": [
+"{} persona",
+"{} person"
+],
+"{} personas": [
+"{} persones",
+"{} people"
+],
+"Cómo funciona este canal": [
+"Com funciona aquest canal",
+"How this channel works"
+],
+"Cómo funciona este grupo": [
+"Com funciona aquest grup",
+"How this group works"
+],
+"El equipo publica aquí material, consejos y novedades. Tú lo lees y puedes reaccionar.": [
+"L'equip publica aquí material, consells i novetats. Tu ho llegeixes i hi pots reaccionar.",
+"The team posts material, tips and news here. You read it and can react."
+],
+"Podéis escribiros entre todos y con el equipo, como en un grupo de mensajes.": [
+"Podeu escriure-us entre tots i amb l'equip, com en un grup de missatges.",
+"You can all write to each other and to the team, like in a group chat."
+],
+"Nadie más del canal verá tu nombre. Puedes salir cuando quieras.": [
+"Ningú més del canal veurà el teu nom. Pots sortir quan vulguis.",
+"No one else in the channel will see your name. You can leave whenever you want."
+],
+"Los demás solo verán tu nombre de pila. Nunca tu teléfono ni tus apellidos. Puedes salir cuando quieras.": [
+"Els altres només veuran el teu nom de pila. Mai el teu telèfon ni els teus cognoms. Pots sortir quan vulguis.",
+"Others will only see your first name. Never your phone number or surname. You can leave whenever you want."
+],
+"¡Ya estás dentro!": [
+"Ja hi ets!",
+"You're in!"
+],
+"Grupo · toca ⓘ para ver quién está": [
+"Grup · toca ⓘ per veure qui hi és",
+"Group · tap ⓘ to see who's in"
+],
+"Silenciar avisos": [
+"Silenciar avisos",
+"Mute notifications"
+],
+"Salir de la comunidad": [
+"Sortir de la comunitat",
+"Leave the community"
+],
+"Toca otra vez para salir": [
+"Toca un altre cop per sortir",
+"Tap again to leave"
+],
+"Has salido de la comunidad": [
+"Has sortit de la comunitat",
+"You've left the community"
+],
+"Los demás solo ven tu nombre de pila. El equipo de la clínica modera la comunidad.": [
+"Els altres només veuen el teu nom de pila. L'equip de la clínica modera la comunitat.",
+"Others only see your first name. The clinic team moderates the community."
+],
+"Solo el equipo publica en este canal.": [
+"Només l'equip publica en aquest canal.",
+"Only the team posts in this channel."
+],
+"Solo el equipo publica en este canal. Puedes reaccionar a los mensajes.": [
+"Només l'equip publica en aquest canal. Pots reaccionar als missatges.",
+"Only the team posts in this channel. You can react to messages."
+],
+"Escribe al grupo…": [
+"Escriu al grup…",
+"Write to the group…"
+],
+"Todavía no hay mensajes.": [
+"Encara no hi ha missatges.",
+"No messages yet."
+],
+"Toca para abrir": [
+"Toca per obrir",
+"Tap to open"
+],
+"El archivo es demasiado grande (máx. 3 MB). Para vídeos largos, pega el enlace": [
+"L'arxiu és massa gran (màx. 3 MB). Per a vídeos llargs, enganxa l'enllaç",
+"The file is too large (max. 3 MB). For long videos, paste the link"
+],
+"Sin conexión": [
+"Sense connexió",
+"No connection"
+],
+"Esta comunidad es solo por invitación": [
+"Aquesta comunitat és només per invitació",
+"This community is invitation only"
+],
+"Esta comunidad ya no existe": [
+"Aquesta comunitat ja no existeix",
+"This community no longer exists"
+],
+"Información de la comunidad": [
+"Informació de la comunitat",
+"Community info"
+],
 "¿Se te olvidó marcar un día? Tócalo en el calendario (hasta 7 días atrás).": [
 "Se t'ha oblidat marcar un dia? Toca'l al calendari (fins a 7 dies enrere).",
 "Forgot to mark a day? Tap it on the calendar (up to 7 days back)."
