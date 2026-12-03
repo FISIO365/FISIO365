@@ -24,3 +24,6 @@ No hace falta para arreglos internos que nadie nota.
 - La app del paciente (`public/index.html` y sus .js) se escribe en castellano y `public/i18n.js` la traduce en pantalla a catalán e inglés.
 - Cada texto nuevo que vea el paciente se añade al diccionario `D` de `public/i18n.js` con su traducción `[catalán, inglés]` (`{}` = trozo que cambia: nombre, número…). Si no está, sale en castellano.
 - Lo que escribe la gente (chat, notas, ejercicios del fisio) no se traduce.
+
+## Asistente de llamadas (ElevenLabs)
+- Backend en `api/_voz.js`. Sabe los cursos técnicos de School por `api/_voz_cursos.json`: si cambian los cursos de bomba, ondas, Medkey o suelo pélvico, rehazlo con `node scripts/voz-cursos.mjs` (y en el panel sale «Hay cursos nuevos: dale a Actualizar»).

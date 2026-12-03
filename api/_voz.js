@@ -58,7 +58,7 @@ async function manejar(req, res, D) {
     }
     const log = (await D.ajuste('voz_log', [])) || [], EL = (await D.ajuste('voz_el', null)) || {};
     const W = (await D.ajuste('voz_web', null)) || null;
-    return res.status(200).json({ ok: true, cfg, modos: MODOS, clave: clave(), base, log: log.slice(0, 60), web: W ? { url: W.url, paginas: W.paginas, letras: (W.txt || '').length, cuando: W.cuando } : null, prompt: PROMPT, herramientas: herramientas(base), montado: EL.agent_id ? { agent_id: EL.agent_id, cuando: EL.cuando || '', clave: !!EL.key } : null });
+    return res.status(200).json({ ok: true, cfg, modos: MODOS, clave: clave(), base, log: log.slice(0, 60), web: W ? { url: W.url, paginas: W.paginas, letras: (W.txt || '').length, cuando: W.cuando } : null, prompt: PROMPT, herramientas: herramientas(base), montado: EL.agent_id ? { agent_id: EL.agent_id, cuando: EL.cuando || '', clave: !!EL.key } : null, cursos: EL.kb && EL.kb.id ? (require('./_voz_cursos.json').texto || '').length === 0 ? null : { al: EL.kb.h === require('crypto').createHash('md5').update(require('./_voz_cursos.json').texto).digest('hex').slice(0, 12) } : null });
   }
 
   // El resto lo llama ElevenLabs: con la clave del asistente
@@ -196,13 +196,19 @@ async function montar(q, res, D, base) {
     }
     pasos.push('Herramientas creadas: ' + Object.keys(viejos).join(', '));
     const C = await D.conf().catch(() => ({})), marca = ((C.clinica || {}).marca) || 'FISIO365';
+    // Los cursos técnicos de School (bomba, ondas, radiofrecuencia, Medkey, suelo pélvico) como base de conocimiento: el asistente busca ahí lo que le pregunten
+    let kb = prev.kb || null;
+    try { const T = require('./_voz_cursos.json').texto || '', h = require('crypto').createHash('md5').update(T).digest('hex').slice(0, 12);
+      if (T && (!kb || kb.h !== h)) { const d = await api('/v1/convai/knowledge-base/text', 'POST', { text: T, name: `Cursos School ${marca}` }); kb = { id: d.id, h, viejo: kb && kb.id }; }
+      if (kb) pasos.push('Cursos de School cargados (bomba, ondas, radiofrecuencia, Medkey, suelo pélvico)');
+    } catch (e) { pasos.push('Ojo: los cursos de School no se han podido cargar (' + String(e.message).slice(0, 160) + ')'); kb = prev.kb || null; }
     const conversation_config = { agent: { first_message: '{{saludo}}', language: 'es',
-        prompt: { prompt: PROMPT, tool_ids, built_in_tools: { end_call: { name: 'end_call', description: 'Termina la llamada cuando la persona se ha despedido o ya no necesita nada más (y, en modo apagado, justo después del saludo).', params: { system_tool_type: 'end_call' } } } },
+        prompt: { prompt: PROMPT, tool_ids, ...(kb ? { knowledge_base: [{ type: 'text', id: kb.id, name: `Cursos School ${marca}`, usage_mode: 'auto' }], rag: { enabled: true } } : {}), built_in_tools: { end_call: { name: 'end_call', description: 'Termina la llamada cuando la persona se ha despedido o ya no necesita nada más (y, en modo apagado, justo después del saludo).', params: { system_tool_type: 'end_call' } } } },
         dynamic_variables: { dynamic_variable_placeholders: { modo: 'activo', saludo: `Hola, has llamado a ${marca}. Soy el asistente automático de la clínica. ¿En qué te puedo ayudar?`, clinica: marca, hoy: `${fLarga(hoyM())} de ${hoyM().slice(0, 4)}`, telefono: '', es_paciente: 'no', nombre_paciente: '', proximas_citas: 'ninguna', politica_horas: String(Number((C.cancelacion || {}).horas) || 24), info_clinica: await infoClinica(D, C, Object.assign({}, CFG_DEF, (await D.ajuste('voz', null)) || {}), marca) } } },
       tts: { model_id: 'eleven_flash_v2_5' } };
     const platform_settings = { overrides: { enable_conversation_initiation_client_data_from_webhook: true } };
-    let agent_id = prev.agent_id;
-    if (agent_id) { try { await api(`/v1/convai/agents/${agent_id}`, 'PATCH', { name: `Recepción ${marca}`, conversation_config, platform_settings }); } catch (e) { if (/404/.test(e.message)) agent_id = null; else throw e; } }
+    let agent_id = prev.agent_id; // en un agente ya hecho no se toca la voz ni su modelo: se eligen en ElevenLabs
+    if (agent_id) { try { const cc = Object.assign({}, conversation_config); delete cc.tts; await api(`/v1/convai/agents/${agent_id}`, 'PATCH', { name: `Recepción ${marca}`, conversation_config: cc, platform_settings }); } catch (e) { if (/404/.test(e.message)) agent_id = null; else throw e; } }
     if (!agent_id) agent_id = (await api('/v1/convai/agents/create', 'POST', { name: `Recepción ${marca}`, conversation_config, platform_settings })).agent_id;
     pasos.push('Agente listo: Recepción ' + marca);
     await api('/v1/convai/settings', 'PATCH', { conversation_initiation_client_data_webhook: { url: `${base}/api/schedule?action=voz-inicio`, request_headers: { 'x-voz-key': K } } });
@@ -213,7 +219,8 @@ async function montar(q, res, D, base) {
       if (!wid) { const w = await api('/v1/workspace/webhooks', 'POST', { settings: { auth_type: 'hmac', name: 'Panel FISIO365 · llamadas', webhook_url: `${base}/api/schedule?action=voz-fin&k=${K}` } }); wid = w.webhook_id || w.id; }
       if (wid) { await api('/v1/convai/settings', 'PATCH', { webhooks: { post_call_webhook_id: wid, events: ['transcript'] } }); prev.webhook_id = wid; pasos.push('Aviso de fin de llamada puesto (las llamadas salen en el panel)'); }
     } catch (e) { pasos.push('Ojo: el aviso de fin de llamada no se ha podido poner solo (' + String(e.message).slice(0, 160) + '). Las llamadas funcionan igual; ponlo a mano con la URL de fin.'); }
-    await D.guardarAjuste('voz_el', { key, agent_id, tool_ids: viejos, webhook_id: prev.webhook_id || '', cuando: new Date().toISOString() }, 'panel');
+    if (kb && kb.viejo) { await api(`/v1/convai/knowledge-base/${kb.viejo}?force=true`, 'DELETE').catch(() => {}); delete kb.viejo; }
+    await D.guardarAjuste('voz_el', { key, agent_id, tool_ids: viejos, kb, webhook_id: prev.webhook_id || '', cuando: new Date().toISOString() }, 'panel');
     return res.status(200).json({ ok: true, agent_id, pasos });
   } catch (e) {
     if (key !== prev.key) await D.guardarAjuste('voz_el', Object.assign({}, prev, { key }), 'panel').catch(() => {});
@@ -239,6 +246,11 @@ MODO ACTUAL: {{modo}}
 
 LO QUE SABES DE LA CLÍNICA (tu única fuente; no inventes nada):
 {{info_clinica}}
+
+TRATAMIENTOS Y APARATOS (bomba diamagnética, ondas de choque, radiofrecuencia/diatermia, Medkey, suelo pélvico…)
+- Tienes la formación del equipo en tu base de conocimiento: búscalo ahí cuando pregunten qué es, cómo funciona, si duele, cuánto dura o para qué se usa.
+- Explícalo como a un paciente: sencillo, en dos o tres frases, sin tecnicismos ni cifras raras, sin prometer resultados. Puedes usar las analogías para pacientes.
+- No digas que lo sacas de un curso. Si te preguntan si le irá bien a su caso: «eso lo valora tu fisio» → ofrece cita o recado.
 
 PREGUNTAS
 - Responde cualquier pregunta que se pueda contestar con la información de arriba: precios, packs, horarios, dirección, cómo llegar, qué tratáis, cuánto dura, formas de pago, la app, la política de cancelación…
