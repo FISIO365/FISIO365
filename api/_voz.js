@@ -179,7 +179,7 @@ async function montar(q, res, D, base) {
   try {
     const K = clave(), tool_ids = [], viejos = prev.tool_ids || {};
     for (const h of herramientas(base)) {
-      const props = {}; h.params.forEach(([n, d]) => { props[n] = n === 'telefono' && h.nombre !== 'voz_recado' ? { type: 'string', description: 'Teléfono de quien llama', dynamic_variable: 'system__caller_id' } : n === 'telefono' ? { type: 'string', description: 'Teléfono de contacto. Si no da otro, usa el de quien llama: {{telefono}}' } : { type: 'string', description: d }; });
+      const props = {}; h.params.forEach(([n, d]) => { props[n] = n === 'telefono' && h.nombre !== 'voz_recado' ? { type: 'string', dynamic_variable: 'system__caller_id' } : n === 'telefono' ? { type: 'string', description: 'Teléfono de contacto. Si no da otro, usa el de quien llama: {{telefono}}' } : { type: 'string', description: d }; });
       const req = h.params.filter(([n, d]) => !/opcional/i.test(d) && n !== 'nombre').map(([n]) => n);
       const cfgT = { type: 'webhook', name: h.nombre, description: h.desc, response_timeout_secs: 20,
         api_schema: { url: h.url, method: 'POST', request_headers: { 'x-voz-key': K }, request_body_schema: { type: 'object', description: h.desc, properties: props, required: req } } };
