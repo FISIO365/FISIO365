@@ -3773,6 +3773,9 @@ module.exports = async function handler(req, res) {
     const PG = require('./_pg'); if (!PG.ACTIVO) return res.status(404).end();
     const A = await PG.archivo(String(req.query.id || ''), String(req.query.k || '')); if (!A) return res.status(404).end();
     const dl = !!req.query.dl, nomA = String(A.nombre || 'archivo'); // dl=1: descargar con su nombre (si no, se abre en el navegador)
+    if (A.redirigir && req.query.raw) { // raw=1: el archivo desde nuestro dominio (para bajarlo en el móvil con «Guardar»/«Compartir»)
+      const r = await fetch(A.redirigir).catch(() => null); if (!r || !r.ok) return res.status(502).end();
+      A.datos = Buffer.from(await r.arrayBuffer()); delete A.redirigir; }
     if (A.redirigir) { res.setHeader('Cache-Control', 'private, max-age=1800'); res.setHeader('Location', dl ? A.redirigir + (A.redirigir.includes('?') ? '&' : '?') + 'download=' + encodeURIComponent(nomA) : A.redirigir); return res.status(302).end(); }
     res.setHeader('Content-Type', A.tipo || 'application/octet-stream'); res.setHeader('Cache-Control', 'private, max-age=86400');
     res.setHeader('Content-Disposition', `${dl ? 'attachment' : 'inline'}; filename="${nomA.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.\- ]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(nomA)}`);
