@@ -3415,7 +3415,7 @@ async function listarFacturas(ids, conBorradores) {
     const docs = await holdedTodos('/' + docTipo(tipoDoc) + '?limit=100&contact_id=' + encodeURIComponent(cid), 5).catch(e => { if (tipoDoc === 'salesreceipt') throw e; return []; });
     docs.forEach(d => {
       if (d.contact_id !== cid || (!d.document_number && !conBorradores) || anuladoH(d)) return; // solo suyos y ya aprobados (el panel ve también los borradores)
-      if (d.document_number === '01714') console.log('HOLDED 01714 pagos', JSON.stringify(Object.fromEntries(Object.entries(d).filter(([k]) => /pay|refund|status|total/i.test(k)))).slice(0, 900));
+      if (/1714/.test(String(d.document_number || ''))) console.log('HOLDED 1714', String(d.document_number), Object.keys(d).join(','), JSON.stringify(Object.fromEntries(Object.entries(d).filter(([k]) => /pay|refund|status|total|devol|paid|pend/i.test(k)))).slice(0, 1500));
       facturas.push({ ...(devueltoH(d) ? { anulada: true, devuelta: true } : {}), id: d.id, tipo: tipoDoc, numero: d.document_number || '', borrador: !d.document_number, fecha: d.date ? Math.floor(Date.parse(String(d.date).slice(0, 10) + 'T12:00:00Z') / 1000) : 0, total: importeDoc(d), pagada: d.status === 'completed', concepto: ((d.lines || [])[0] || {}).name || d.description || '' });
     });
   }
