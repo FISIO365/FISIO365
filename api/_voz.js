@@ -22,7 +22,7 @@ const horasHasta = (f, h) => { const [y, m, d] = String(f).slice(0, 10).split('-
     return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - guess; })();
   return (guess - off - Date.now()) / 36e5; };
 
-const CFG_DEF = { modo: 'activo', mensaje: '', extra: '' };
+const CFG_DEF = { modo: 'activo', mensaje: '', extra: '', faq: [] };
 const MODOS = { activo: 'Encendido: informa, reserva y anula', recados: 'Solo informa y toma recados', apagado: 'Apagado: dice un mensaje corto y cuelga' };
 
 async function manejar(req, res, D) {
@@ -35,13 +35,28 @@ async function manejar(req, res, D) {
   if (action === 'voz-panel') {
     if (!process.env.FISIO_PASSWORD || String(q.pwd || '').trim() !== process.env.FISIO_PASSWORD.trim()) return res.status(401).json({ ok: false, error: 'No autorizado' });
     if (q.op === 'guardar') {
-      const v = q.cfg || {}, nuevo = { modo: MODOS[v.modo] ? v.modo : cfg.modo, mensaje: String(v.mensaje == null ? cfg.mensaje : v.mensaje).trim().slice(0, 600), extra: String(v.extra == null ? cfg.extra : v.extra).trim().slice(0, 4000) };
+      const v = q.cfg || {}, nuevo = { modo: MODOS[v.modo] ? v.modo : cfg.modo, mensaje: String(v.mensaje == null ? cfg.mensaje : v.mensaje).trim().slice(0, 600), extra: String(v.extra == null ? cfg.extra : v.extra).trim().slice(0, 6000),
+        faq: Array.isArray(v.faq) ? v.faq.map(x => ({ p: String((x && x.p) || '').trim().slice(0, 300), r: String((x && x.r) || '').trim().slice(0, 1500), f: String((x && x.f) || '').slice(0, 30) })).filter(x => x.p && x.r).slice(0, 200) : (cfg.faq || []) };
       await D.guardarAjuste('voz', nuevo, String(q.quien || 'panel').slice(0, 60));
       return res.status(200).json({ ok: true, cfg: nuevo });
     }
     if (q.op === 'montar') return montar(q, res, D, base);
+    if (q.op === 'web') { // leer la web de la clínica (portada y hasta 10 páginas suyas) para que el asistente la conozca
+      const C = await D.conf().catch(() => ({})); let w = String(q.url || ((C.clinica || {}).web) || '').trim(); if (!w) return res.status(200).json({ ok: false, error: 'Pon la web de la clínica en Ajustes › Datos de la clínica' });
+      if (!/^https?:\/\//.test(w)) w = 'https://' + w; let raiz; try { raiz = new URL(w); } catch (e) { return res.status(200).json({ ok: false, error: 'La web no es válida' }); }
+      const limpia = h => String(h).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<nav[\s\S]*?<\/nav>|<footer[\s\S]*?<\/footer>|<header[\s\S]*?<\/header>/gi, ' ').replace(/<\/(p|h\d|li|div|br)>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#8217;|&rsquo;/g, "'").replace(/&#\d+;|&[a-z]+;/g, ' ').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+      const trae = async u => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), 8000); try { const r = await fetch(u, { signal: ac.signal, headers: { 'User-Agent': 'Mozilla/5.0 FISIO365-asistente' } }); return r.ok ? await r.text() : ''; } catch (e) { return ''; } finally { clearTimeout(t); } };
+      const h0 = await trae(raiz.href); if (!h0) return res.status(200).json({ ok: false, error: 'No se ha podido abrir la web' });
+      const links = [...new Set([...h0.matchAll(/href=["']([^"'#?]+)["']/gi)].map(m => { try { return new URL(m[1], raiz).href; } catch (e) { return ''; } }).filter(u => u && new URL(u).host === raiz.host && !/\.(jpe?g|png|gif|webp|pdf|svg|css|js|xml)$/i.test(u) && !/wp-(admin|json|content|includes)|feed|tag\/|author\/|login|carrito|cart|checkout|legal|privacidad|cookies/i.test(u)))].filter(u => u !== raiz.href).slice(0, 10);
+      const pags = [{ u: raiz.href, h: h0 }]; for (const u of links) { const h = await trae(u); if (h) pags.push({ u, h }); }
+      const vistos = new Set(), partes = pags.map(x => { const tit = (x.h.match(/<title>([^<]*)/i) || [])[1] || x.u; const lin = limpia(x.h).split('\n').map(l => l.trim()).filter(l => l.length > 25 && !vistos.has(l) && (vistos.add(l), true)); return lin.length ? `## ${limpia(tit).slice(0, 80)}\n${lin.join('\n')}` : ''; }).filter(Boolean);
+      const txt = partes.join('\n\n').slice(0, 14000);
+      await D.guardarAjuste('voz_web', { url: raiz.href, txt, paginas: pags.length, cuando: new Date().toISOString() }, String(q.quien || 'panel').slice(0, 60));
+      return res.status(200).json({ ok: true, paginas: pags.length, letras: txt.length });
+    }
     const log = (await D.ajuste('voz_log', [])) || [], EL = (await D.ajuste('voz_el', null)) || {};
-    return res.status(200).json({ ok: true, cfg, modos: MODOS, clave: clave(), base, log: log.slice(0, 60), prompt: PROMPT, herramientas: herramientas(base), montado: EL.agent_id ? { agent_id: EL.agent_id, cuando: EL.cuando || '', clave: !!EL.key } : null });
+    const W = (await D.ajuste('voz_web', null)) || null;
+    return res.status(200).json({ ok: true, cfg, modos: MODOS, clave: clave(), base, log: log.slice(0, 60), web: W ? { url: W.url, paginas: W.paginas, letras: (W.txt || '').length, cuando: W.cuando } : null, prompt: PROMPT, herramientas: herramientas(base), montado: EL.agent_id ? { agent_id: EL.agent_id, cuando: EL.cuando || '', clave: !!EL.key } : null });
   }
 
   // El resto lo llama ElevenLabs: con la clave del asistente
@@ -77,11 +92,13 @@ async function manejar(req, res, D) {
         `Las sesiones duran ${((C.reservas || {}).dura) || 'aproximadamente una hora'}${((C.reservas || {}).duraTxt) ? ' (' + C.reservas.duraTxt + ')' : ''}. La primera visita cuesta como una sesión normal, incluye la valoración y ya se empieza el tratamiento.`,
         ((C.reservas || {}).pago) ? `Formas de pago: ${C.reservas.pago}${C.reservas.pagoTxt ? ' (' + C.reservas.pagoTxt + ')' : ''}.` : '',
         `Los pacientes tienen una app de la clínica donde ven sus citas, sus ejercicios y pueden reservar.`,
-        (C.cancelacion || {}).texto ? `Política de cancelación: ${C.cancelacion.texto}` : '', cfg.extra ? `Más información de la clínica: ${cfg.extra}` : ''].filter(Boolean).join('\n');
+        (C.cancelacion || {}).texto ? `Política de cancelación: ${C.cancelacion.texto}` : '', cfg.extra ? `Más información de la clínica: ${cfg.extra}` : '',
+        (cfg.faq || []).length ? 'PREGUNTAS FRECUENTES (respóndelas así, con tus palabras):\n' + cfg.faq.map(x => `P: ${x.p}\nR: ${x.r}`).join('\n') : ''].filter(Boolean).join('\n');
+      const W = (await D.ajuste('voz_web', null).catch(() => null)) || null, infoW = W && W.txt ? `${info}\n\nDE LA WEB DE LA CLÍNICA (úsalo si no está arriba; lo de arriba manda):\n${W.txt}` : info;
       return res.status(200).json({ type: 'conversation_initiation_client_data', dynamic_variables: {
         modo: cfg.modo, saludo, clinica: marca, hoy: `${fLarga(hoyM())} de ${hoyM().slice(0, 4)}`, telefono: String(t || ''),
         es_paciente: p ? 'sí' : 'no', nombre_paciente: p ? p.nombre : '', proximas_citas: px.length ? px.map(c => `${cuando(c.fecha, c.hora)} con ${c.fisio}`).join('; ') : 'ninguna',
-        politica_horas: String(pol), info_clinica: info } });
+        politica_horas: String(pol), info_clinica: infoW } });
     }
 
     if (action === 'voz-huecos') { // huecos libres: { desde?, hasta?, franja?: mañana|tarde, fisio? }
@@ -140,8 +157,9 @@ async function manejar(req, res, D) {
       const d = (q.data || {}), an = d.analysis || {}, me = d.metadata || {}, pc = me.phone_call || {}, dv = ((d.conversation_initiation_client_data || {}).dynamic_variables) || {};
       if (q.type && q.type !== 'post_call_transcription') return res.status(200).json({ ok: true });
       const e = { f: new Date().toISOString(), id: String(d.conversation_id || '').slice(0, 60), tel: String(pc.external_number || dv.telefono || dv.system__caller_id || '').slice(0, 30), nombre: String(dv.nombre_paciente || '').slice(0, 80),
-        dur: Number(me.call_duration_secs) || 0, resumen: String(an.transcript_summary || '').slice(0, 1500), ok: an.call_successful || '' };
-      for (let i = 0; i < 3; i++) { try { const L = ((await D.ajuste('voz_log', [])) || []).filter(x => x.id !== e.id); L.unshift(e); await D.guardarAjuste('voz_log', L.slice(0, 150), 'Asistente de llamadas'); break; } catch (er) { if (i === 2) throw er; } }
+        dur: Number(me.call_duration_secs) || 0, resumen: String(an.transcript_summary || '').slice(0, 1500), ok: an.call_successful || '',
+        conv: (Array.isArray(d.transcript) ? d.transcript : []).filter(t => t && t.message).map(t => (t.role === 'agent' ? 'A: ' : 'P: ') + String(t.message).replace(/\s+/g, ' ').slice(0, 400)).join('\n').slice(0, 3000) };
+      for (let i = 0; i < 3; i++) { try { const L = ((await D.ajuste('voz_log', [])) || []).filter(x => x.id !== e.id); L.unshift(e); await D.guardarAjuste('voz_log', L.slice(0, 80), 'Asistente de llamadas'); break; } catch (er) { if (i === 2) throw er; } }
       return res.status(200).json({ ok: true });
     }
     return res.status(404).json({ ok: false });
