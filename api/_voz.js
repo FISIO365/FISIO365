@@ -4,7 +4,7 @@
 //  · voz-huecos, voz-reservar, voz-mis-citas, voz-anular, voz-recado → herramientas que usa durante la llamada
 //  · voz-fin      → al acabar (webhook post-llamada): el resumen queda en Configuración › Asistente de llamadas
 // Todas piden la clave del asistente (cabecera x-voz-key o ?k=). El panel usa voz-panel con la contraseña del panel.
-// Desde el panel se enciende, se apaga o se deja en «solo recados» sin tocar el móvil.
+// Desde el panel se elige: Encendido (coge todas), Desvío (solo las que no cogéis) o Apagado; el panel da el código para marcar en el móvil.
 const crypto = require('crypto');
 const CIT = 'tblTPlcuiSjQngkaD', PAC = 'tbldBVgClS4HY2mOJ', CONTACTO = 'tblgsMcknBLDyfWHu';
 
@@ -22,20 +22,22 @@ const horasHasta = (f, h) => { const [y, m, d] = String(f).slice(0, 10).split('-
     return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - guess; })();
   return (guess - off - Date.now()) / 36e5; };
 
-const CFG_DEF = { modo: 'activo', mensaje: '', extra: '', faq: [] };
-const MODOS = { activo: 'Encendido: informa, reserva y anula', recados: 'Solo informa y toma recados', apagado: 'Apagado: dice un mensaje corto y cuelga' };
+const CFG_DEF = { modo: 'desvio', mensaje: '', extra: '', faq: [], numero: '' };
+// Encendido: coge todas (desvío incondicional en el móvil) · Desvío: solo las que no cogéis (desvío si no contesta/ocupado) · Apagado: ninguna
+const MODOS = { siempre: 'Coge todas las llamadas', desvio: 'Coge solo las que no cogéis vosotros', apagado: 'No coge ninguna' };
+const modoDe = m => MODOS[m] ? m : m === 'activo' || m === 'recados' ? 'desvio' : 'desvio';
 
 async function manejar(req, res, D) {
   const action = String(req.query.action || '');
   const q = Object.assign({}, req.query, req.method === 'POST' && req.body && typeof req.body === 'object' ? req.body : {});
   const base = `https://${req.headers.host || 'app.fisioterapia365.com'}`;
-  const cfg = Object.assign({}, CFG_DEF, (await D.ajuste('voz', null)) || {});
+  const cfg = Object.assign({}, CFG_DEF, (await D.ajuste('voz', null)) || {}); cfg.modo = modoDe(cfg.modo);
 
   // ── Panel: leer y guardar la configuración, ver las últimas llamadas ──
   if (action === 'voz-panel') {
     if (!process.env.FISIO_PASSWORD || String(q.pwd || '').trim() !== process.env.FISIO_PASSWORD.trim()) return res.status(401).json({ ok: false, error: 'No autorizado' });
     if (q.op === 'guardar') {
-      const v = q.cfg || {}, nuevo = { modo: MODOS[v.modo] ? v.modo : cfg.modo, mensaje: String(v.mensaje == null ? cfg.mensaje : v.mensaje).trim().slice(0, 600), extra: String(v.extra == null ? cfg.extra : v.extra).trim().slice(0, 6000),
+      const v = q.cfg || {}, nuevo = { modo: MODOS[v.modo] ? v.modo : cfg.modo, numero: v.numero == null ? (cfg.numero || '') : String(v.numero).replace(/[^\d+]/g, '').slice(0, 16), mensaje: String(v.mensaje == null ? cfg.mensaje : v.mensaje).trim().slice(0, 600), extra: String(v.extra == null ? cfg.extra : v.extra).trim().slice(0, 6000),
         faq: Array.isArray(v.faq) ? v.faq.map(x => ({ p: String((x && x.p) || '').trim().slice(0, 300), r: String((x && x.r) || '').trim().slice(0, 1500), f: String((x && x.f) || '').slice(0, 30) })).filter(x => x.p && x.r).slice(0, 200) : (cfg.faq || []) };
       await D.guardarAjuste('voz', nuevo, String(q.quien || 'panel').slice(0, 60));
       return res.status(200).json({ ok: true, cfg: nuevo });
@@ -96,13 +98,13 @@ async function manejar(req, res, D) {
         (cfg.faq || []).length ? 'PREGUNTAS FRECUENTES (respóndelas así, con tus palabras):\n' + cfg.faq.map(x => `P: ${x.p}\nR: ${x.r}`).join('\n') : ''].filter(Boolean).join('\n');
       const W = (await D.ajuste('voz_web', null).catch(() => null)) || null, infoW = W && W.txt ? `${info}\n\nDE LA WEB DE LA CLÍNICA (úsalo si no está arriba; lo de arriba manda):\n${W.txt}` : info;
       return res.status(200).json({ type: 'conversation_initiation_client_data', dynamic_variables: {
-        modo: cfg.modo, saludo, clinica: marca, hoy: `${fLarga(hoyM())} de ${hoyM().slice(0, 4)}`, telefono: String(t || ''),
+        modo: cfg.modo === 'apagado' ? 'apagado' : 'activo', saludo, clinica: marca, hoy: `${fLarga(hoyM())} de ${hoyM().slice(0, 4)}`, telefono: String(t || ''),
         es_paciente: p ? 'sí' : 'no', nombre_paciente: p ? p.nombre : '', proximas_citas: px.length ? px.map(c => `${cuando(c.fecha, c.hora)} con ${c.fisio}`).join('; ') : 'ninguna',
         politica_horas: String(pol), info_clinica: infoW } });
     }
 
     if (action === 'voz-huecos') { // huecos libres: { desde?, hasta?, franja?: mañana|tarde, fisio? }
-      if (cfg.modo !== 'activo') return res.status(200).json({ ok: false, mensaje: 'Ahora no se pueden reservar citas por teléfono. Toma un recado con voz_recado.' });
+      if (cfg.modo === 'apagado') return res.status(200).json({ ok: false, mensaje: 'Ahora no se pueden reservar citas por teléfono. Toma un recado con voz_recado.' });
       const r = await (await fetch(`${base}/api/reservar`)).json(); if (!r.ok) throw new Error(r.error || 'agenda');
       const hoy = hoyM(), de = /^\d{4}-\d{2}-\d{2}$/.test(q.desde || '') ? q.desde : hoy, a = /^\d{4}-\d{2}-\d{2}$/.test(q.hasta || '') ? q.hasta : '9999', fr = String(q.franja || '').toLowerCase(), fi = String(q.fisio || '').trim().toLowerCase();
       const vistos = new Set(), L = (r.huecos || []).filter(x => x.fecha >= de && x.fecha <= a && (!fi || x.fisio.toLowerCase().startsWith(fi)) && (!/ma/.test(fr) || x.hora < '14:00') && (!/tar/.test(fr) || x.hora >= '15:00'))
@@ -118,7 +120,7 @@ async function manejar(req, res, D) {
     }
 
     if (action === 'voz-reservar') { // { hueco_id, telefono, nombre?, motivo? }
-      if (cfg.modo !== 'activo') return res.status(200).json({ ok: false, mensaje: 'Ahora no se pueden reservar citas por teléfono. Toma un recado con voz_recado.' });
+      if (cfg.modo === 'apagado') return res.status(200).json({ ok: false, mensaje: 'Ahora no se pueden reservar citas por teléfono. Toma un recado con voz_recado.' });
       if (!/^rec[A-Za-z0-9]{14}$/.test(q.hueco_id || '')) return res.status(200).json({ ok: false, mensaje: 'Falta el hueco: busca primero con voz_huecos.' });
       let p = await pacPorTel(q.telefono), nuevo = false;
       if (!p) { const n = String(q.nombre || '').trim().replace(/\s+/g, ' ').slice(0, 80);
@@ -134,7 +136,7 @@ async function manejar(req, res, D) {
     }
 
     if (action === 'voz-anular') { // { cita_id, telefono, motivo? }
-      if (cfg.modo !== 'activo') return res.status(200).json({ ok: false, mensaje: 'Ahora no se anulan citas por teléfono. Toma un recado con voz_recado.' });
+      if (cfg.modo === 'apagado') return res.status(200).json({ ok: false, mensaje: 'Ahora no se anulan citas por teléfono. Toma un recado con voz_recado.' });
       const p = await pacPorTel(q.telefono); if (!p) return res.status(200).json({ ok: false, mensaje: 'Ese teléfono no está en ninguna ficha: toma un recado con su nombre y la cita que quiere anular.' });
       const c = (await proximas(p.id)).find(x => x.cita_id === q.cita_id); if (!c) return res.status(200).json({ ok: false, mensaje: 'No encuentro esa cita entre sus próximas citas. Usa voz_mis_citas.' });
       const faltan = horasHasta(c.fecha, c.hora);
@@ -221,7 +223,6 @@ Hoy es {{hoy}}. Quien llama: {{nombre_paciente}} (¿es paciente?: {{es_paciente}
 
 MODO ACTUAL: {{modo}}
 - «apagado»: ya has dicho el mensaje de bienvenida; despídete con amabilidad y termina la llamada (end_call). No hagas nada más.
-- «recados»: responde preguntas y, para citas o cambios, toma un recado con voz_recado. No reserves ni anules.
 - «activo»: responde preguntas, reserva, cambia y anula citas, y toma recados.
 
 LO QUE SABES DE LA CLÍNICA (tu única fuente; no inventes nada):
