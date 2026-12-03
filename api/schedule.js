@@ -997,12 +997,16 @@ function paginaJustificante(D, tk, C) {
   const e = escHtml, ses = D.sesiones || [], just = D.tipo !== 'informe', una = ses.length === 1;
   const fisioTxt = x => x.fisio ? `${e(x.fisio)}${x.colegiado ? ` · Nº colegiado ${e(x.colegiado)}` : ''}` : '';
   const tarjetas = just ? ses.map(x => `<div class="s"><div class="sf"><b>${e(fLarga(x.fecha).charAt(0).toUpperCase() + fLarga(x.fecha).slice(1))}</b><span>${x.hora ? `de ${e(x.hora)} a ${e(masUnaHora(x.hora))} h` : ''}</span></div>${x.fisio ? `<div class="sp"><small>Fisioterapeuta</small>${fisioTxt(x)}</div>` : ''}</div>`).join('')
-    : `<table><thead><tr><th>Nº</th><th>Fecha</th><th>Horario</th><th>Fisioterapeuta</th></tr></thead><tbody>${ses.map((x, i) => `<tr><td>${i + 1}</td><td>${e(fCorta(x.fecha))}</td><td>${x.hora ? `${e(x.hora)}–${e(masUnaHora(x.hora))}` : ''}</td><td>${fisioTxt(x)}</td></tr>`).join('')}</tbody></table>`;
+    : (() => { const R = ses.filter(x => !x.agendada), A = ses.filter(x => x.agendada), tabla = (L, ini) => `<table><thead><tr><th>Nº</th><th>Fecha</th><th>Horario</th><th>Fisioterapeuta</th></tr></thead><tbody>${L.map((x, i) => `<tr><td>${ini + i + 1}</td><td>${e(fCorta(x.fecha))}</td><td>${x.hora ? `${e(x.hora)}–${e(masUnaHora(x.hora))}` : ''}</td><td>${fisioTxt(x)}</td></tr>`).join('')}</tbody></table>`;
+      return !A.length ? tabla(R, 0) : `${R.length ? `<h2>Sesiones realizadas</h2>${tabla(R, 0)}` : ''}<h2 class="ag">Sesiones agendadas (por realizar)</h2>${tabla(A, R.length)}`; })();
   const quien = `<b>${e(D.paciente || '')}</b>${D.dni ? `, con DNI <b>${e(D.dni)}</b>,` : ''}`;
   const texto = just
     ? `FISIO365 Centro de Fisioterapia certifica que ${quien} ha asistido ${una ? 'a una sesión de fisioterapia' : `a las siguientes ${ses.length} sesiones de fisioterapia`} en nuestro centro:`
-    : `FISIO365 Centro de Fisioterapia certifica que ${quien} ha realizado <b>${ses.length} ${ses.length === 1 ? 'sesión' : 'sesiones'}</b> de fisioterapia en nuestro centro${ses.length > 1 ? ` entre el ${e(fCorta(ses[0].fecha))} y el ${e(fCorta(ses[ses.length - 1].fecha))}` : ''}:`;
-  const titulo = just ? 'Justificante de asistencia' : 'Informe de sesiones realizadas';
+    : (() => { const R = ses.filter(x => !x.agendada), A = ses.filter(x => x.agendada), n = k => `<b>${k} ${k === 1 ? 'sesión' : 'sesiones'}</b>`;
+      const r = R.length ? `ha realizado ${n(R.length)} de fisioterapia en nuestro centro${R.length > 1 ? ` entre el ${e(fCorta(R[0].fecha))} y el ${e(fCorta(R[R.length - 1].fecha))}` : ''}` : '';
+      const a = A.length ? `tiene ${n(A.length)} de fisioterapia agendada${A.length === 1 ? '' : 's'} en nuestro centro${A.length > 1 ? ` entre el ${e(fCorta(A[0].fecha))} y el ${e(fCorta(A[A.length - 1].fecha))}` : ` para el ${e(fCorta(A[0].fecha))}`}, pendiente${A.length === 1 ? '' : 's'} de realizar` : '';
+      return `FISIO365 Centro de Fisioterapia certifica que ${quien} ${[r, a].filter(Boolean).join(' y ')}:`; })();
+  const conAg = !just && ses.some(x => x.agendada), titulo = just ? 'Justificante de asistencia' : conAg ? 'Informe de sesiones' : 'Informe de sesiones realizadas';
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${titulo} · FISIO365</title>
 <meta name="robots" content="noindex"><meta property="og:title" content="${just ? 'Tu justificante de asistencia' : 'Tus sesiones realizadas'} · FISIO365"><meta property="og:description" content="Toca para verlo y descargarlo en PDF."><meta property="og:image" content="https://app.fisioterapia365.com/informe/${just ? 'og-justificante' : 'og-sesiones'}.png?v=1"><meta property="og:image:width" content="600"><meta property="og:image:height" content="600"><meta property="og:type" content="website">
 <link rel="icon" href="/icons/favicon-cara.png"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1017,7 +1021,7 @@ h1{font-size:25px;font-weight:800;letter-spacing:-.4px;margin:13mm 0 2mm}.ref{fo
 p{font-size:13px;line-height:1.85;text-align:justify;margin:0 0 7mm;color:#2c3a4a}p b{color:#1e2a38}
 .s{display:flex;justify-content:space-between;align-items:center;gap:16px;background:#f5f2ee;border-left:4px solid #c2552e;border-radius:12px;padding:5mm 6mm;margin-bottom:3.5mm;break-inside:avoid}
 .sf b{display:block;font-size:14px;font-weight:700}.sf span{font-size:12.5px;color:#5c4f47}.sp{text-align:right;font-size:11.5px;line-height:1.45;color:#2c3a4a}.sp small{display:block;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#9b8f86}
-table{width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:6mm}th{text-align:left;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#7d6a60;font-weight:600;padding:0 3mm 2.5mm;border-bottom:1.5px solid #1e2a38}td{padding:2.6mm 3mm;border-bottom:1px solid #ece6df}tr:nth-child(even) td{background:#faf8f5}td:first-child{color:#c2552e;font-weight:700;width:10mm}
+h2{font-size:13px;font-weight:700;margin:2mm 0 3mm;color:#1e2a38}h2.ag{margin-top:6mm;color:#c2552e}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:6mm}th{text-align:left;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#7d6a60;font-weight:600;padding:0 3mm 2.5mm;border-bottom:1.5px solid #1e2a38}td{padding:2.6mm 3mm;border-bottom:1px solid #ece6df}tr:nth-child(even) td{background:#faf8f5}td:first-child{color:#c2552e;font-weight:700;width:10mm}
 .fin{margin-top:6mm}.pie{margin-top:auto;padding-top:8mm;border-top:1px solid #ece6df;display:flex;justify-content:space-between;gap:16px;font-size:9px;color:#9b8f86;line-height:1.5}
 .marco{display:flex;justify-content:center;padding:4px 0 24px}.esc{transform-origin:top left}.esc .hoja{margin:0}
 @media print{html,body{background:#fff}.bar{display:none}.marco{display:block;padding:0;height:auto!important}.esc{transform:none!important;width:auto!important}.hoja{margin:0;box-shadow:none}}
@@ -7651,12 +7655,13 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           at('tbl2mLUrnaKCFTs6g?fields[]=Name&fields[]=NºColegiado').catch(() => ({}))
         ]);
         if (p.error) return res.status(404).json({ ok: false, error: 'Paciente no encontrado' });
-        // Solo sesiones de este paciente y marcadas como REALIZADA en la agenda
-        const ok = cs.filter(c => (c.fields['RELACIÓN - CITA'] || []).includes(pac) && nmSel(c.fields['ESTADO']).toUpperCase() === 'REALIZADA');
-        if (ok.length !== ids.length) return res.status(200).json({ ok: false, error: 'Solo se pueden incluir sesiones de este paciente marcadas como «Realizada» en la agenda.' });
+        // Sesiones de este paciente marcadas como REALIZADA; en el listado (informe) también las agendadas de hoy en adelante (PENDIENTE)
+        const esInf = q.tipo === 'informe', agendada = c => esInf && /^PENDIENTE/.test(nmSel(c.fields['ESTADO']).toUpperCase().trim()) && String(c.fields['FECHA'] || '').slice(0, 10) >= hoyF;
+        const ok = cs.filter(c => (c.fields['RELACIÓN - CITA'] || []).includes(pac) && (nmSel(c.fields['ESTADO']).toUpperCase() === 'REALIZADA' || agendada(c)));
+        if (ok.length !== ids.length) return res.status(200).json({ ok: false, error: esInf ? 'Solo se pueden incluir sesiones de este paciente realizadas o agendadas.' : 'Solo se pueden incluir sesiones de este paciente marcadas como «Realizada» en la agenda.' });
         const FS = (fd.records || []).map(r => r.fields || {});
         const sesiones = ok.map(c => { const n = nmSel(c.fields['PREF.']); const f = FS.find(x => fisioKey(x.Name) === fisioKey(n));
-          return { fecha: String(c.fields['FECHA'] || '').slice(0, 10), hora: String(c.fields['HORA'] || '').slice(0, 5), fisio: f ? String(f.Name).trim() : n, colegiado: f && f['NºColegiado'] ? String(f['NºColegiado']).trim() : '' }; })
+          return { fecha: String(c.fields['FECHA'] || '').slice(0, 10), hora: String(c.fields['HORA'] || '').slice(0, 5), fisio: f ? String(f.Name).trim() : n, colegiado: f && f['NºColegiado'] ? String(f['NºColegiado']).trim() : '', ...(agendada(c) ? { agendada: true } : {}) }; })
           .sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
         const tipo = q.tipo === 'informe' ? 'informe' : 'justificante';
         const D = { tipo, paciente: String(p.fields['FULL NAME'] || '').trim(), dni: q.conDni === false ? '' : String(p.fields['DNI'] || '').trim().toUpperCase(), sesiones, emitido: hoyF, por: String(q.quien || '') };

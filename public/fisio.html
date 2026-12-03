@@ -668,7 +668,7 @@ button.fp-mas{background:none;border:none;font-family:var(--font);cursor:pointer
 
 @media(min-width:769px){.sidebar .sb-grp{height:1.5px;width:22px;background:#e9b39c;border-radius:2px;margin:9px 0 9px 16px}.sidebar .sb-grp>span{display:none}} /* separador: una rayita naranja fina, sin títulos (así el menú cabe en la pantalla) */
 .jd-tipo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.jd-tipo button{font-family:var(--font);text-align:left;border:1.5px solid var(--border);background:#fff;border-radius:14px;padding:11px 12px;cursor:pointer}.jd-tipo button b{display:block;font-size:13.5px;color:#1e2a38}.jd-tipo button span{font-size:11.5px;color:#7d6a60;line-height:1.35}.jd-tipo button.on{border-color:#c2552e;background:#fdf1e8}
-.jd-l{max-height:42vh;overflow-y:auto;border:1px solid var(--border);border-radius:14px}.jd-s{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;font-family:var(--font);text-align:left;background:none;border:none;border-top:1px solid #f1ede9;padding:10px 12px;cursor:pointer}.jd-s:first-child{border-top:none}.jd-s i{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid #d9cfc7;display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:12px;font-weight:700}.jd-s.on i{background:#c2552e;border-color:#c2552e}.jd-s b{font-size:13.5px;color:#1e2a38;font-weight:600}.jd-s span{font-size:12px;color:#7d6a60;margin-left:auto;text-align:right}
+.jd-l{max-height:42vh;overflow-y:auto;border:1px solid var(--border);border-radius:14px}.jd-agw{margin-top:10px}.jd-lag{margin-top:6px}.jd-s.ag span{color:#c2552e}.jd-s{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;font-family:var(--font);text-align:left;background:none;border:none;border-top:1px solid #f1ede9;padding:10px 12px;cursor:pointer}.jd-s:first-child{border-top:none}.jd-s i{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid #d9cfc7;display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:12px;font-weight:700}.jd-s.on i{background:#c2552e;border-color:#c2552e}.jd-s b{font-size:13.5px;color:#1e2a38;font-weight:600}.jd-s span{font-size:12px;color:#7d6a60;margin-left:auto;text-align:right}
 .jd-acc{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#7d6a60;margin:6px 2px 0}.jd-acc button{font-family:var(--font);font-size:12px;font-weight:600;color:#c2552e;background:none;border:none;cursor:pointer;padding:4px 0}
 .jd-ck{display:flex;align-items:center;gap:8px;font-size:13px;color:#5c4f47;margin-top:12px;cursor:pointer}.jd-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}.jd-btns button{font-family:var(--font);font-size:14px;font-weight:700;border-radius:14px;padding:13px;cursor:pointer;border:1.5px solid var(--border);background:#fff;color:#1e2a38}.jd-btns .wa{background:#16803c;border-color:#16803c;color:#fff}
 @media(min-width:769px){.wrap[data-sec="agenda"]{max-width:1080px}.fp .fp-body>*{max-width:920px;margin-left:auto!important;margin-right:auto!important;width:calc(100% - 28px)}.fp .fp-body>.fp-hero{max-width:892px;width:calc(100% - 56px)}.fp .fp-body>.fp-debe{max-width:892px;width:calc(100% - 56px)}}
@@ -11028,21 +11028,28 @@ setInterval(()=>{if(document.visibilityState==='visible')chkRecordar();},15*6000
 // ── Justificante de asistencia / informe de sesiones (solo sesiones «Realizada» de la agenda) ──
 function abrirJustificante(pacId,P,d){
  const ses=(d.citas||[]).filter(c=>/REALIZADA/i.test(c.estado)).sort((a,b)=>(b.fecha+b.hora).localeCompare(a.fecha+a.hora));
+ // Agendadas (por realizar): solo para el listado de sesiones
+ const hoyJ=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Madrid'}),agd=(d.citas||[]).filter(c=>/^PENDIENTE/i.test(String(c.estado||'').trim())&&String(c.fecha||'')>=hoyJ).sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));
  const m=hzModal(`<div class="hz-top"><div><small>Documento para el paciente</small><b>${escH(P.nombre||'')}</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
   <div class="jd-tipo"><button type="button" data-t="justificante" class="on"><b>Justificante</b><span>De asistencia, para el trabajo u otros</span></button><button type="button" data-t="informe"><b>Listado de sesiones</b><span>Todas las sesiones hechas, en lista</span></button></div>
-  <div class="hz-lab">Sesiones <span>(solo las marcadas como realizadas en la agenda)</span></div>
+  <div class="hz-lab">Sesiones <span>(las marcadas como realizadas en la agenda)</span></div>
   ${ses.length?`<div class="jd-l">${ses.map(c=>`<button type="button" class="jd-s" data-id="${c.id}"><i>✓</i><b>${escH(segFecha(c.fecha))}</b><span>${escH(c.hora||'')}${c.fisio?' · '+escH(c.fisio):''}</span></button>`).join('')}</div><div class="jd-acc"><span class="jd-n"></span><span><button type="button" class="jd-todas">Todas</button> · <button type="button" class="jd-ning">Ninguna</button></span></div>`:'<div class="fac-vacio">Este paciente aún no tiene sesiones realizadas en la agenda.</div>'}
+  ${agd.length?`<div class="jd-agw" hidden><label class="jd-ck"><input type="checkbox" class="jd-ag"> Incluir también las sesiones agendadas (${agd.length} por realizar)</label><div class="jd-l jd-lag" hidden>${agd.map(c=>`<button type="button" class="jd-s ag" data-id="${c.id}"><i>✓</i><b>${escH(segFecha(c.fecha))}</b><span>${escH(c.hora||'')}${c.fisio?' · '+escH(c.fisio):''} · agendada</span></button>`).join('')}</div></div>`:''}
   ${P.dni?`<label class="jd-ck"><input type="checkbox" class="jd-dni" checked> Incluir su DNI (${escH(P.dni)})</label>`:''}
   <div class="jd-btns"><button type="button" class="jd-ver">Ver</button><button type="button" class="wa jd-wa">Enviar por WhatsApp</button></div>`);
  m.querySelector('.hz-x').onclick=()=>m.remove();
- if(!ses.length){m.querySelectorAll('.jd-btns button').forEach(b=>b.disabled=true);return;}
- let tipo='justificante';const sel=new Set([ses[0].id]);
- const pinta=()=>{m.querySelectorAll('.jd-s').forEach(b=>b.classList.toggle('on',sel.has(b.dataset.id)));m.querySelector('.jd-n').textContent=sel.size===1?'1 sesión elegida':sel.size+' sesiones elegidas';};
- m.querySelectorAll('.jd-tipo button').forEach(b=>b.onclick=()=>{tipo=b.dataset.t;m.querySelectorAll('.jd-tipo button').forEach(x=>x.classList.toggle('on',x===b));sel.clear();(tipo==='informe'?ses:[ses[0]]).forEach(c=>sel.add(c.id));pinta();});
+ let tipo='justificante';const sel=new Set(ses.length?[ses[0].id]:[]);
+ const agW=m.querySelector('.jd-agw'),agCk=m.querySelector('.jd-ag'),agL=m.querySelector('.jd-lag');
+ const habil=()=>m.querySelectorAll('.jd-btns button').forEach(b=>b.disabled=!(ses.length||(tipo==='informe'&&agd.length)));
+ const pinta=()=>{m.querySelectorAll('.jd-s').forEach(b=>b.classList.toggle('on',sel.has(b.dataset.id)));const n=m.querySelector('.jd-n');if(n){const a=agd.filter(c=>sel.has(c.id)).length,r=sel.size-a;n.textContent=(r===1?'1 sesión realizada':r+' realizadas')+(a?` + ${a} agendada${a===1?'':'s'}`:'');}habil();};
+ if(agCk)agCk.onchange=()=>{agL.hidden=!agCk.checked;agd.forEach(c=>agCk.checked?sel.add(c.id):sel.delete(c.id));pinta();};
+ m.querySelectorAll('.jd-tipo button').forEach(b=>b.onclick=()=>{tipo=b.dataset.t;m.querySelectorAll('.jd-tipo button').forEach(x=>x.classList.toggle('on',x===b));sel.clear();(tipo==='informe'?ses:ses.slice(0,1)).forEach(c=>sel.add(c.id));
+  if(agW){agW.hidden=tipo!=='informe';if(agCk){agCk.checked=false;agL.hidden=true;}}pinta();});
+ habil();if(!ses.length&&!agd.length)return;
  m.querySelectorAll('.jd-s').forEach(b=>b.onclick=()=>{sel.has(b.dataset.id)?sel.delete(b.dataset.id):sel.add(b.dataset.id);pinta();});
- m.querySelector('.jd-todas').onclick=()=>{ses.forEach(c=>sel.add(c.id));pinta();};m.querySelector('.jd-ning').onclick=()=>{sel.clear();pinta();};
+ {const jt=m.querySelector('.jd-todas'),jn=m.querySelector('.jd-ning');if(jt)jt.onclick=()=>{ses.forEach(c=>sel.add(c.id));pinta();};if(jn)jn.onclick=()=>{sel.clear();if(agCk){agCk.checked=false;agL.hidden=true;}pinta();};}
  pinta();
- const crear=async(wa,btn)=>{if(!sel.size){toast('Elige al menos una sesión',false);return;}
+ const crear=async(wa,btn)=>{if(!sel.size){toast('Elige al menos una sesión',false);return;}if(tipo!=='informe')agd.forEach(c=>sel.delete(c.id));
   const w=window.open('','_blank');const t0=btn.textContent;btn.disabled=true;btn.textContent='Creando…';
   try{const r=await (await fetch('/api/schedule?action=seg-justificante',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,pacienteId:pacId,citas:[...sel],tipo,conDni:!!(m.querySelector('.jd-dni')||{}).checked,quien:(fisioActual&&fisioActual.nombre)||''})})).json();
    if(!r.ok)throw new Error(r.error||'No se ha podido crear');
@@ -15154,6 +15161,7 @@ async function cursoEquipoUno(box,CID){const R=WIKI_RUTAS.find(x=>x.id===CID);if
 // ── School: «Enséñamelo» (lleva a la pantalla real y señala dónde tocar) y Novedades ──
 // NOVEDADES: cada cambio de la app que note el equipo se apunta aquí (lo más nuevo arriba). Ver CLAUDE.md del proyecto.
 const NOVEDADES=[
+{f:'2026-12-03',t:'Informes y justificantes › Listado de sesiones: ahora puedes incluir también las sesiones agendadas que aún no ha hecho; salen aparte como «Sesiones agendadas (por realizar)».'},
 {f:'2026-12-03',t:'Asistente: tres botones arriba (Encendido coge todas, Desvío solo las que no cogéis, Apagado ninguna). Al tocar uno te da el código que hay que marcar en el móvil de la clínica.',adm:1,ver:{sec:'voz'}},
 {f:'2026-12-03',t:'Asistente de llamadas: ahora tiene su propia sección en el menú («Asistente»), con el interruptor arriba, sus llamadas (con «Enseñarle algo» para corregirle), sus preguntas frecuentes y la web de la clínica.',adm:1,ver:{sec:'voz'}},
 {f:'2026-12-03',t:'Configuración › Ajustes › Asistente de llamadas: el asistente que coge el teléfono cuando no contestáis. Se enciende, se apaga o se deja en «solo recados» desde ahí, y salen las últimas llamadas con su resumen.',dir:1},
@@ -17629,7 +17637,7 @@ function renderFormacion(wrap, ruta){
  {ti:'Te piden un informe',shot:'/img/school/panel-b-inf.jpg',body:`<b>Qué haces:</b> ficha › Más › <b>Informes y justificantes</b>.<br><br><b>Informe fisioterapéutico:</b> lo redacta la IA con su historial. <b>Informe en blanco:</b> lo escribes tú. <b>Justificante:</b> para el trabajo, la mutua…`,ver:{sec:'pac',pasos:[{el:'.fp-mas',txt:'Toca Más…',click:['#pacResultados .pt-r']},{el:'.fp-masmenu button[data-k="informes"]',txt:'…y Informes y justificantes.',click:['#pacResultados .pt-r','.fp-mas']}]}},
  {ti:'Revísalo antes de darlo',body:`Se abre para que lo leas y lo edites. Mira bien el <b>nombre</b> y las <b>fechas</b>: lo que compartes lo ve el paciente al momento.<br><br>Luego: <b>Guardar sin compartir</b>, <b>Ver PDF</b> o <b>Descargar PDF</b>.`},
  {ti:'Dárselo y que firme el recibí',body:`<b>Por WhatsApp o email:</b> le llega un enlace (al abrirlo le pide DNI o fecha de nacimiento).<br><b>En su app:</b> lo firma al abrirlo.<br><b>En mano:</b> firma con el dedo en la pantalla.<br><br>Luego ves si está enviado, abierto o firmado.`},
- {ti:'«Necesito un justificante para el trabajo»',body:`<b>Justificante</b> de asistencia: marca la sesión de hoy.<br><b>Listado de sesiones:</b> todas las que ha hecho.<br><br>Puedes incluir su DNI y enseñárselo o mandárselo por WhatsApp.`}
+ {ti:'«Necesito un justificante para el trabajo»',body:`<b>Justificante</b> de asistencia: marca la sesión de hoy.<br><b>Listado de sesiones:</b> todas las que ha hecho y, si quieres, también las que tiene agendadas (salen aparte, «por realizar»).<br><br>Puedes incluir su DNI y enseñárselo o mandárselo por WhatsApp.`}
  ],
  qs:[
  {q:'Un paciente necesita para su trabajo un papel que diga que ha venido hoy. ¿Qué haces?',opts:['Un justificante desde su ficha','Una nota a mano','Nada'],ok:0,fb:['¡Eso es!','Mejor desde el panel.','Sí se puede.'],ver:{sec:'pac',pasos:[{el:'.fp-masmenu button[data-k="informes"] || .fp-mas',txt:'Aquí haces el justificante.',click:['#pacResultados .pt-r','.fp-mas']}]}},
