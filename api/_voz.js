@@ -191,7 +191,7 @@ async function montar(q, res, D, base) {
     pasos.push('Herramientas creadas: ' + Object.keys(viejos).join(', '));
     const C = await D.conf().catch(() => ({})), marca = ((C.clinica || {}).marca) || 'FISIO365';
     const conversation_config = { agent: { first_message: '{{saludo}}', language: 'es',
-        prompt: { prompt: PROMPT, tool_ids, built_in_tools: { end_call: {} } },
+        prompt: { prompt: PROMPT, tool_ids, built_in_tools: { end_call: { name: 'end_call', description: 'Termina la llamada cuando la persona se ha despedido o ya no necesita nada más (y, en modo apagado, justo después del saludo).', params: { system_tool_type: 'end_call' } } } },
         dynamic_variables: { dynamic_variable_placeholders: { modo: 'activo', saludo: `Hola, has llamado a ${marca}. Soy el asistente automático de la clínica. ¿En qué te puedo ayudar?`, clinica: marca, hoy: 'hoy', telefono: '', es_paciente: 'no', nombre_paciente: '', proximas_citas: 'ninguna', politica_horas: '24', info_clinica: `Clínica ${marca}.` } } },
       tts: { model_id: 'eleven_flash_v2_5' } };
     const platform_settings = { overrides: { enable_conversation_initiation_client_data_from_webhook: true } };
