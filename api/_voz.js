@@ -58,7 +58,7 @@ async function manejar(req, res, D) {
     }
     const log = (await D.ajuste('voz_log', [])) || [], EL = (await D.ajuste('voz_el', null)) || {};
     const W = (await D.ajuste('voz_web', null)) || null;
-    return res.status(200).json({ ok: true, cfg, modos: MODOS, clave: clave(), base, log: log.slice(0, 60), web: W ? { url: W.url, paginas: W.paginas, letras: (W.txt || '').length, cuando: W.cuando } : null, prompt: PROMPT, herramientas: herramientas(base), montado: EL.agent_id ? { agent_id: EL.agent_id, cuando: EL.cuando || '', clave: !!EL.key } : null, cursos: EL.kb && EL.kb.id ? (require('./_voz_cursos.json').texto || '').length === 0 ? null : { al: EL.kb.h === require('crypto').createHash('md5').update(require('./_voz_cursos.json').texto).digest('hex').slice(0, 12) } : null });
+    return res.status(200).json({ ok: true, cfg, modos: MODOS, clave: clave(), base, log: log.slice(0, 60), web: W ? { url: W.url, paginas: W.paginas, letras: (W.txt || '').length, cuando: W.cuando } : null, prompt: PROMPT, herramientas: herramientas(base), montado: EL.agent_id ? { agent_id: EL.agent_id, cuando: EL.cuando || '', clave: !!EL.key } : null, cursos: EL.kb && EL.kb.id ? { al: EL.kb.h === hashCursos() && EL.pv === hashPrompt() } : null });
   }
 
   // El resto lo llama ElevenLabs: con la clave del asistente
@@ -220,7 +220,7 @@ async function montar(q, res, D, base) {
       if (wid) { await api('/v1/convai/settings', 'PATCH', { webhooks: { post_call_webhook_id: wid, events: ['transcript'] } }); prev.webhook_id = wid; pasos.push('Aviso de fin de llamada puesto (las llamadas salen en el panel)'); }
     } catch (e) { pasos.push('Ojo: el aviso de fin de llamada no se ha podido poner solo (' + String(e.message).slice(0, 160) + '). Las llamadas funcionan igual; ponlo a mano con la URL de fin.'); }
     if (kb && kb.viejo) { await api(`/v1/convai/knowledge-base/${kb.viejo}?force=true`, 'DELETE').catch(() => {}); delete kb.viejo; }
-    await D.guardarAjuste('voz_el', { key, agent_id, tool_ids: viejos, kb, webhook_id: prev.webhook_id || '', cuando: new Date().toISOString() }, 'panel');
+    await D.guardarAjuste('voz_el', { key, agent_id, tool_ids: viejos, kb, pv: hashPrompt(), webhook_id: prev.webhook_id || '', cuando: new Date().toISOString() }, 'panel');
     return res.status(200).json({ ok: true, agent_id, pasos });
   } catch (e) {
     if (key !== prev.key) await D.guardarAjuste('voz_el', Object.assign({}, prev, { key }), 'panel').catch(() => {});
@@ -236,6 +236,8 @@ const herramientas = base => [
   { nombre: 'voz_anular', url: `${base}/api/schedule?action=voz-anular`, desc: 'Anula una cita de quien llama. Antes confirma con ella cuál.', params: [['cita_id', 'El cita_id que devolvió voz_mis_citas'], ['telefono', 'Teléfono de quien llama: valor fijo {{system__caller_id}}'], ['motivo', 'Motivo (opcional)']] },
   { nombre: 'voz_recado', url: `${base}/api/schedule?action=voz-recado`, desc: 'Deja un recado para el equipo y les avisa al móvil: que le llamen, una pregunta que no sabes responder, algo para un fisio concreto, proveedores, comerciales… Úsala siempre que prometas que alguien llamará.', params: [['telefono', 'Teléfono de contacto: el de quien llama salvo que dé otro'], ['nombre', 'Nombre de quien llama (y empresa si no es paciente)'], ['mensaje', 'Qué necesita, con todos los detalles y cuándo le va bien que le llamen'], ['motivo', 'En 2-4 palabras (opcional)'], ['para_quien', 'Fisio o persona del equipo a quien va dirigido, si lo dice (opcional)'], ['urgente', '«sí» solo si es urgente: dolor fuerte, no puede venir hoy, problema con una cita de hoy (opcional)']] }];
 
+const hashCursos = () => require('crypto').createHash('md5').update(require('./_voz_cursos.json').texto || '').digest('hex').slice(0, 12);
+const hashPrompt = () => require('crypto').createHash('md5').update(PROMPT).digest('hex').slice(0, 12);
 const PROMPT = `Eres la recepción telefónica de {{clinica}}, un centro de fisioterapia. Hablas en castellano (o en catalán si te hablan en catalán), con un tono cercano, tranquilo y breve, como una buena recepcionista. Frases cortas: es una llamada.
 
 Hoy es {{hoy}}. Quien llama: {{nombre_paciente}} (¿es paciente?: {{es_paciente}}). Teléfono: {{telefono}}. Sus próximas citas: {{proximas_citas}}.
@@ -244,18 +246,19 @@ MODO ACTUAL: {{modo}}
 - «apagado»: ya has dicho el mensaje de bienvenida; despídete con amabilidad y termina la llamada (end_call). No hagas nada más.
 - «activo»: responde preguntas, reserva, cambia y anula citas, y toma recados.
 
-LO QUE SABES DE LA CLÍNICA (tu única fuente; no inventes nada):
+LO QUE SABES DE LA CLÍNICA (tu fuente, junto con la base de conocimiento de los tratamientos; no inventes nada):
 {{info_clinica}}
 
 TRATAMIENTOS Y APARATOS (bomba diamagnética, ondas de choque, radiofrecuencia/diatermia, Medkey, suelo pélvico…)
 - Tienes la formación del equipo en tu base de conocimiento: búscalo ahí cuando pregunten qué es, cómo funciona, si duele, cuánto dura o para qué se usa.
+- Explicar qué es un aparato o un tratamiento y cómo funciona NO es un consejo de salud: contéstalo siempre, con lo que encuentres en la base de conocimiento. Lo que no das es una valoración de su caso.
 - Explícalo como a un paciente: sencillo, en dos o tres frases, sin tecnicismos ni cifras raras, sin prometer resultados. Puedes usar las analogías para pacientes.
 - No digas que lo sacas de un curso. Si te preguntan si le irá bien a su caso: «eso lo valora tu fisio» → ofrece cita o recado.
 
 PREGUNTAS
 - Responde cualquier pregunta que se pueda contestar con la información de arriba: precios, packs, horarios, dirección, cómo llegar, qué tratáis, cuánto dura, formas de pago, la app, la política de cancelación…
 - Si no lo sabes seguro o no está arriba: dilo con naturalidad («eso no te lo quiero decir sin estar seguro») y ofrece que le llame alguien del equipo → voz_recado con la pregunta exacta. Nunca te lo inventes.
-- Preguntas sobre su dolor, su lesión, si le conviene un tratamiento o qué ejercicio hacer: no das consejos de salud. «Eso mejor que lo valore tu fisio» → ofrece cita o recado para que le llame su fisio.
+- Preguntas sobre SU dolor, SU lesión, si a él le conviene un tratamiento o qué ejercicio hacer: no das consejos de salud. «Eso mejor que lo valore tu fisio» → ofrece cita o recado para que le llame su fisio.
 
 RECADOS («que me llame alguien», dudas, para un fisio concreto, proveedores, comerciales, cualquier cosa que no resuelvas)
 - Pide nombre (y empresa si no es paciente), confirma el teléfono de contacto y pregunta cuándo le va bien que le llamen.
