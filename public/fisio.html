@@ -3055,9 +3055,8 @@ function docsVisor(x){const a=x.adj,url=a.url,nom=a.filename||((x.titulo||'archi
  const img=/^image\//.test(tipo)||/^(png|jpe?g|gif|webp|heic)$/.test(ext),pdf=tipo==='application/pdf'||ext==='pdf';
  const m=hzModal(`<div class="hz-top"><div><small>${escH(ext.toUpperCase()||'Archivo')}${a.size?' · '+(a.size>1048576?(a.size/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(a.size/1024))+' KB'):''}</small><b>${escH(x.titulo||nom)}</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
   <div class="dcv-ver">${img?`<img src="${escH(url)}" alt="">`:pdf?`<iframe src="${escH(url)}" title="${escH(nom)}"></iframe>`:`<div class="dcv-no"><span class="dc-ic archivo">${docIc('archivo')}</span><b>${escH(nom)}</b><small>Este tipo de archivo no se puede ver aquí. Descárgalo para abrirlo.</small></div>`}</div>
-  <div class="dcv-bts${img?' uno':''}">${img?'':'<button type="button" class="dcv-pes">Abrir en otra pestaña</button>'}<button type="button" class="dcv-dl">Descargar</button></div>`);
+  <div class="dcv-bts uno"><button type="button" class="dcv-dl">Descargar</button></div>`);
  m.classList.add('dcv-m');m.querySelector('.hz-x').onclick=()=>m.remove();
- {const pe=m.querySelector('.dcv-pes');if(pe)pe.onclick=()=>window.open(url,'_blank','noopener');}
  // Se baja desde nuestro dominio en cuanto se abre (así al tocar «Descargar» sale al momento: en el móvil «Guardar imagen / Guardar en Archivos»; en el ordenador, a Descargas)
  let listo=null;const prep=fetch(url+'&raw=1').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(bl=>listo=bl.type?bl:new Blob([bl],{type:tipo})).catch(()=>null);
  m.querySelector('.dcv-dl').onclick=async e=>{window.__ultClic=Date.now();if(listo){fxBajarYa(listo,nom);return;}
