@@ -113,7 +113,7 @@ async function ingresosHoldedDias(desde, hasta) {
   // Los tickets que salen de un cobro del panel cuentan el día que se cobraron (aunque en Holded se aprobaran otro día y lleven esa fecha)
   // Cuentan por la fecha del ticket (la de emisión). Aparte se apunta cuánto de cada día es de cobros de días anteriores (borradores aprobados después)
   const fC = await fechasCobroHolded(desde, hasta), fCob = {}, otros = {};
-  const suma = (L, sg) => L.forEach(d => { if (!d || !d.id || vistos.has(d.id) || anuladoH(d)) return; vistos.add(d.id);
+  const suma = (L, sg) => L.forEach(d => { if (!d || !d.id || vistos.has(d.id) || anuladoH(d) || devueltoH(d)) return; vistos.add(d.id);
     const f = (sg > 0 && fCob[String(d.id)]) || String(d.date || '').slice(0, 10); if (f < desde || f > hasta || /\btest\b|prueba/i.test(d.contact_name || '')) return;
     dias[f] = Math.round(((dias[f] || 0) + sg * importeAbs(d)) * 100) / 100;
     const c = sg > 0 && fC[String(d.id)]; if (c && c < f) otros[f] = Math.round(((otros[f] || 0) + importeAbs(d)) * 100) / 100; });
@@ -153,7 +153,7 @@ async function vendidoPorFisio(desde, hasta) {
   const deFact = t => { const m = String(t || '').match(/Fisioterapeuta:\s*([^·\n<]+)/i); return m ? clave(m[1]) : ''; };
   const mv = (f, n) => { const x = new Date(f + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
   const [tk, rn, PS, pacT, cit, cont, grp, fx] = await Promise.all([
-    HOLDED_KEY ? holdedTodos(`/sales-receipts?limit=200&start_date=${desde}&end_date=${hasta}`, 40).then(L => L.filter(d => !anuladoH(d))) : [],
+    HOLDED_KEY ? holdedTodos(`/sales-receipts?limit=200&start_date=${desde}&end_date=${hasta}`, 40).then(L => L.filter(d => !anuladoH(d) && !devueltoH(d))) : [],
     HOLDED_KEY ? holdedTodos(`/receipt-notes?limit=200&start_date=${desde}&end_date=${hasta}`, 20).catch(() => []) : [],
     packsPorSesion(desde, hasta).catch(() => ({ tickets: new Set(), cobros: [], filas: new Set() })),
     capTodos(PACIENTES, 'fields[]=DNI&fields[]=EMAIL&fields[]=WHATSAPP&fields[]=TELF&fields[]=FULL%20NAME'),
@@ -244,6 +244,8 @@ async function cobrosHolded(pacT, yaPanel, desde, hasta) {
   return out;
 }
 const anuladoH = d => /cancel|void|anulad/i.test(String((d && d.status) || '')); // ticket anulado en Holded (sin rectificativa)
+// Ticket devuelto entero en Holded (pago de «Devolución» por todo el importe): cuenta como anulado (no es ingreso ni paga sesiones), pero se enseña marcado
+const devueltoH = d => { if (!d) return false; const t = Math.abs(Number(d.total) || 0), r = Math.abs(Number(d.paymentsRefunds != null ? d.paymentsRefunds : (d.payments_refunds || 0)) || 0) || (Array.isArray(d.paymentsDetail) ? d.paymentsDetail.filter(p => /refund|devol/i.test(String(p.type || p.desc || p.description || '')) || Number(p.amount) < 0).reduce((a, p) => a + Math.abs(Number(p.amount) || 0), 0) : 0); return t > 0 && r >= t - 0.01; };
 const docTipo = t => t === 'invoice' ? 'invoices' : 'sales-receipts';
 // Las facturas traídas de Holded que salen «pendientes»: si en Holded ya están cobradas, se marcan pagadas aquí también
 async function pagosDeHolded(max, hasta) { if (!HOLDED_KEY) return 0; const FX1 = require('./_facturacion'), D = await FX1.db(); let n = 0;
@@ -3365,8 +3367,8 @@ async function holdedDeFilas(pac, ya, conBorradores, respaldo) { const filas = a
   await Promise.all(falta.map(async x => { const c = _hdCache.get(x.hid); if (c && Date.now() - c.t < 600e3) { if (c.v && (c.v.numero || conBorradores)) out.push(c.v); return; }
     let no404 = 0; for (const tipoDoc of ['salesreceipt', 'invoice']) { const d = await holded('/' + docTipo(tipoDoc) + '/' + x.hid).catch(e => { if (/ 404 /.test(e.message)) no404++; else fallan.add(x.hid); return null; }); if (d && d.id && anuladoH(d)) { _hdCache.set(x.hid, { t: Date.now(), v: null }); break; }
       if (!d || !d.id) { if (tipoDoc === 'invoice') { _hdCache.set(x.hid, { t: Date.now(), v: null }); if (no404 === 2) _hdBorrados.add(x.hid); } continue; }
-      _hdCache.set(x.hid, { t: Date.now(), v: { id: d.id, tipo: tipoDoc, numero: d.document_number || '', borrador: !d.document_number, fecha: d.date ? Math.floor(Date.parse(String(d.date).slice(0, 10) + 'T12:00:00Z') / 1000) : 0, total: importeDoc(d), pagada: d.status === 'completed', concepto: ((d.lines || [])[0] || {}).name || d.description || '' } });
-    if (d.document_number || conBorradores) out.push({ id: d.id, tipo: tipoDoc, numero: d.document_number || '', borrador: !d.document_number, fecha: d.date ? Math.floor(Date.parse(String(d.date).slice(0, 10) + 'T12:00:00Z') / 1000) : 0, total: importeDoc(d), pagada: d.status === 'completed', concepto: ((d.lines || [])[0] || {}).name || d.description || '' }); break; } }));
+      _hdCache.set(x.hid, { t: Date.now(), v: { ...(devueltoH(d) ? { anulada: true, devuelta: true } : {}), id: d.id, tipo: tipoDoc, numero: d.document_number || '', borrador: !d.document_number, fecha: d.date ? Math.floor(Date.parse(String(d.date).slice(0, 10) + 'T12:00:00Z') / 1000) : 0, total: importeDoc(d), pagada: d.status === 'completed', concepto: ((d.lines || [])[0] || {}).name || d.description || '' } });
+    if (d.document_number || conBorradores) out.push({ ...(devueltoH(d) ? { anulada: true, devuelta: true } : {}), id: d.id, tipo: tipoDoc, numero: d.document_number || '', borrador: !d.document_number, fecha: d.date ? Math.floor(Date.parse(String(d.date).slice(0, 10) + 'T12:00:00Z') / 1000) : 0, total: importeDoc(d), pagada: d.status === 'completed', concepto: ((d.lines || [])[0] || {}).name || d.description || '' }); break; } }));
   // Si Holded no contesta (fallo suyo, no un 404), la factura sale igual con lo que guarda el panel: así la ficha nunca se queda vacía
   if (respaldo || fallan.size) { const vistos = new Set(out.map(o => o.id));
     todas.filter(x => !vistos.has(x.hid) && !_hdBorrados.has(x.hid) && (respaldo || fallan.has(x.hid)) && !(_hdCache.get(x.hid) || {}).v).forEach(({ hid, f }) => { const num = String(f['Nº FACTURA'] || '');
@@ -3399,6 +3401,11 @@ async function marcarRectificadas(facturas, ids, pac) {
       r.forEach(x => { const f = porId.get(String(x.holded)); if (!f || f.rectificada) return; if (x.estado === 'anulada') f.anulada = true; else if (x.rect) f.rectificada = x.rnum || 'sí'; }); } } catch (e) { console.log('rectificadas db', e.message); }
   try { const an = await capTodos(FACTURAS_TABLE, `filterByFormula=${encodeURIComponent(`AND({ESTADO}='Anulada',{PacienteId}='${pac}',{HOLDED ID}!='')`)}&fields[]=${encodeURIComponent('HOLDED ID')}`);
     const A = new Set(an.map(r => String(r.fields['HOLDED ID'] || ''))); facturas.forEach(f => { if (!f.rectificada && A.has(String(f.id))) f.anulada = true; }); } catch (e) {}
+  // Devueltos en Holded: su fila del panel pasa a «Anulada» (deja de pagar sesiones y de contar como ingreso)
+  try { const dv = facturas.filter(f => f.devuelta && /^[a-f0-9]{24}$/i.test(String(f.id)));
+    if (dv.length) { const filas = await capTodos(FACTURAS_TABLE, `filterByFormula=${encodeURIComponent(`AND({ESTADO}='Emitida',{PacienteId}='${pac}',OR(${dv.map(f => `{HOLDED ID}='${f.id}'`).join(',')}))`)}&fields[]=${encodeURIComponent('HOLDED ID')}`);
+      for (const r of filas) await at(`${FACTURAS_TABLE}/${r.id}`, { method: 'PATCH', body: JSON.stringify({ fields: { ESTADO: 'Anulada' }, typecast: true }) }).catch(() => {});
+      if (filas.length) global._sesPac = {}; } } catch (e) { console.log('devueltas', e.message); }
   return facturas;
 }
 async function listarFacturas(ids, conBorradores) {
@@ -3408,7 +3415,8 @@ async function listarFacturas(ids, conBorradores) {
     const docs = await holdedTodos('/' + docTipo(tipoDoc) + '?limit=100&contact_id=' + encodeURIComponent(cid), 5).catch(e => { if (tipoDoc === 'salesreceipt') throw e; return []; });
     docs.forEach(d => {
       if (d.contact_id !== cid || (!d.document_number && !conBorradores) || anuladoH(d)) return; // solo suyos y ya aprobados (el panel ve también los borradores)
-      facturas.push({ id: d.id, tipo: tipoDoc, numero: d.document_number || '', borrador: !d.document_number, fecha: d.date ? Math.floor(Date.parse(String(d.date).slice(0, 10) + 'T12:00:00Z') / 1000) : 0, total: importeDoc(d), pagada: d.status === 'completed', concepto: ((d.lines || [])[0] || {}).name || d.description || '' });
+      if (d.document_number === '01714') console.log('HOLDED 01714 pagos', JSON.stringify(Object.fromEntries(Object.entries(d).filter(([k]) => /pay|refund|status|total/i.test(k)))).slice(0, 900));
+      facturas.push({ ...(devueltoH(d) ? { anulada: true, devuelta: true } : {}), id: d.id, tipo: tipoDoc, numero: d.document_number || '', borrador: !d.document_number, fecha: d.date ? Math.floor(Date.parse(String(d.date).slice(0, 10) + 'T12:00:00Z') / 1000) : 0, total: importeDoc(d), pagada: d.status === 'completed', concepto: ((d.lines || [])[0] || {}).name || d.description || '' });
     });
   }
   facturas.sort((a, b) => b.fecha - a.fecha);
