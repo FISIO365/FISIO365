@@ -6222,7 +6222,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
               inicio = conPago ? await inicioControl().catch(() => '') : '';
               global._sesPac = global._sesPac || {}; const C = global._sesPac, ahora = Date.now(), falta = pv.filter(id => q.fresco || !C[id] || ahora - C[id].t > 3 * 60e3);
               const grupos = []; for (let i = 0; i < falta.length; i += 15) grupos.push(falta.slice(i, i + 15));
-              const sesDe = f => (f['EN PACK'] ? [] : [[f['CONCEPTO 1'], f['Nº SESIONES 1'], f['PRECIO SESIÓN 1']], [f['CONCEPTO 2'], f['Nº SESIONES 2'], f['PRECIO SESIÓN 2']]]).filter(([c, n]) => /^Sesi/i.test(nmA(c) || '') && Number(n) > 0).map(([c, n, pr]) => ({ n: Number(n), precio: Number(pr) || 0, concepto: nmA(c) }));
+              const sesDe = f => !f['EN PACK'] && Number(f['SESIONES PAGA']) > 0 ? [{ n: Number(f['SESIONES PAGA']), precio: Math.round(Number(f['TOTAL'] || 0) / Number(f['SESIONES PAGA']) * 100) / 100, concepto: nmA(f['CONCEPTO 1']) || 'Sesión de fisioterapia' }] : (f['EN PACK'] ? [] : [[f['CONCEPTO 1'], f['Nº SESIONES 1'], f['PRECIO SESIÓN 1']], [f['CONCEPTO 2'], f['Nº SESIONES 2'], f['PRECIO SESIÓN 2']]]).filter(([c, n]) => /^Sesi/i.test(nmA(c) || '') && Number(n) > 0).map(([c, n, pr]) => ({ n: Number(n), precio: Number(pr) || 0, concepto: nmA(c) }));
               for (let k = 0; k < grupos.length; k += 3) await Promise.all(grupos.slice(k, k + 3).map(async g => {
                 const [rs, fs, ps] = await Promise.all([
                   todosT(CIT, `filterByFormula=${encodeURIComponent(`AND(OR(TRIM({ESTADO}&'')='REALIZADA',TRIM({ESTADO}&'')='PENDIENTE',TRIM({ESTADO}&'')='CITA PERDIDA'),OR(${g.map(id => `FIND('${id}',ARRAYJOIN({PacienteRec}))`).join(',')}))`)}&fields[]=FECHA&fields[]=HORA&fields[]=ESTADO&fields[]=PacienteRec`),
@@ -6283,6 +6283,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           const lotes = [], P = pr.fields || {}, nP = Number(P['SESIONES BONO PREVIO'] || 0), uP = Math.min(nP, Number(P['BONO PREVIO YA USADAS'] || 0));
           if (nP - uP > 0) lotes.push({ n: nP - uP, tot: nP, off: uP, previo: true, vale: !!P['BONO PREVIO VALE'], desde: String(P['BONO PREVIO DESDE'] || '') });
           fs.sort((a, b) => String(a.fields['FECHA DE COBRO'] || a.fields['FECHA'] || '').localeCompare(String(b.fields['FECHA DE COBRO'] || b.fields['FECHA'] || ''))).forEach(r => {
+            if (!r.fields['EN PACK'] && Number(r.fields['SESIONES PAGA']) > 0) { lotes.push({ n: Number(r.fields['SESIONES PAGA']), fid: r.id }); return; }
             (r.fields['EN PACK'] ? [] : [[r.fields['CONCEPTO 1'], r.fields['Nº SESIONES 1']], [r.fields['CONCEPTO 2'], r.fields['Nº SESIONES 2']]]).forEach(([c, n]) => { if (/^Sesi/i.test(nmA(c) || '') && Number(n) > 0) lotes.push({ n: Number(n), fid: r.id }); }); });
           const FU = await citasFuera().catch(() => ({}));
           let claves = rs.filter(c => !FU[c.id]).map(c => String(c.fields.FECHA || '').slice(0, 10) + ' ' + hh(c.fields.HORA)).filter(k => k !== clave);
@@ -8952,10 +8953,10 @@ ${fuera ? `<p style="font-size:13px;color:#9a3d1d">${fuera} facturas de gastos n
       // Arreglo: el 23/11 el primer pago de un pack en partes se guardó como «Otros · 1» y el pack no contaba sus sesiones.
       // Se deja como debía (sesiones del pack a su precio + «Otros» en negativo con lo ya pagado; el total no cambia).
       await arreglaPack2311(filasP);
-      const sesFila = F => [[F['CONCEPTO 1'], F['Nº SESIONES 1']], [F['CONCEPTO 2'], F['Nº SESIONES 2']]].reduce((t2, [c, n]) => t2 + (/^Sesi/i.test(nmA(c) || '') ? Number(n) || 0 : 0), 0);
+      const sesFila = F => Number(F['SESIONES PAGA']) > 0 ? Number(F['SESIONES PAGA']) : [[F['CONCEPTO 1'], F['Nº SESIONES 1']], [F['CONCEPTO 2'], F['Nº SESIONES 2']]].reduce((t2, [c, n]) => t2 + (/^Sesi/i.test(nmA(c) || '') ? Number(n) || 0 : 0), 0);
       const facPanel = {}, sueltos = [];
-      filasP.forEach(r => { const F = r.fields, s0 = sesFila(F); if (!s0) return; const x = { id: r.id, ses: s0, total: Number(F['TOTAL'] || 0), num: F['Nº FACTURA'] || '', fecha: String(F['FECHA DE COBRO'] || F['FECHA'] || '').slice(0, 10), enPack: !!F['EN PACK'], grupo: F['PACK GRUPO'] || '', pend: nmA(F['MODO DE PAGO']) === PEND_PAGO };
-        if (F['HOLDED ID']) facPanel[F['HOLDED ID']] = x; if (!x.enPack && !x.grupo && s0 <= 3) sueltos.push(x); });
+      filasP.forEach(r => { const F = r.fields, s0 = sesFila(F); const x = { id: r.id, ses: s0, total: Number(F['TOTAL'] || 0), num: F['Nº FACTURA'] || '', fecha: String(F['FECHA DE COBRO'] || F['FECHA'] || '').slice(0, 10), enPack: !!F['EN PACK'], grupo: F['PACK GRUPO'] || '', pend: nmA(F['MODO DE PAGO']) === PEND_PAGO };
+        if (F['HOLDED ID']) facPanel[F['HOLDED ID']] = x; if (s0 && !x.enPack && !x.grupo && s0 <= 3) sueltos.push(x); });
       sueltos.sort((a, b) => b.fecha.localeCompare(a.fecha));
       // Packs cobrados enteros que se facturan por sesión: cuántas sesiones llevan factura
       const porSesion = filasP.filter(r => r.fields['POR SESION'] && !r.fields['EN PACK']).map(r => { const F = r.fields, fac = filasP.filter(x => x.id !== r.id && x.fields['PACK GRUPO'] === r.id).length;
@@ -8994,6 +8995,12 @@ ${fuera ? `<p style="font-size:13px;color:#9a3d1d">${fuera} facturas de gastos n
       try { const x = await facturarSesionPack(pac, q.grupo, q.fecha, q.quien, q.fisioElegido ? String(q.fisio || '') : undefined); return res.status(200).json({ ok: true, ...x }); }
       catch (e) { return res.status(200).json({ ok: false, error: e.message }); }
     }
+    if (q.sesPaga !== undefined) { // «Paga N sesiones»: corrige cuántas sesiones paga un cobro (p. ej. pagó la de hoy y la siguiente en un ticket de una línea)
+      if (!/^rec[A-Za-z0-9]{14}$/.test(q.facturaId || '')) return res.status(400).json({ ok: false });
+      const n = Math.round(Number(q.sesPaga)); if (!(n >= 0 && n <= 40)) return res.status(400).json({ ok: false, error: 'Número no válido' });
+      const x = await at(`${FACTURAS_TABLE}/${q.facturaId}`); if (x.error || (x.fields || {})['PacienteId'] !== pac) return res.status(404).json({ ok: false });
+      const d = await at(`${FACTURAS_TABLE}/${q.facturaId}`, { method: 'PATCH', body: JSON.stringify({ fields: { 'SESIONES PAGA': n || null } }) }); global._sesPac = {};
+      return res.status(200).json({ ok: !d.error, error: d.error && (d.error.message || d.error) }); }
     if (q.enPack !== undefined) { // «Va dentro de un pack»: ese cobro ya lo cubre un pack, sus sesiones no cuentan aparte
       if (!/^rec[A-Za-z0-9]{14}$/.test(q.facturaId || '')) return res.status(400).json({ ok: false });
       const x = await at(`${FACTURAS_TABLE}/${q.facturaId}`); if (x.error || (x.fields || {})['PacienteId'] !== pac) return res.status(404).json({ ok: false });

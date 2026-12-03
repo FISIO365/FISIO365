@@ -59,6 +59,7 @@ async function todosAT(tabla, query) {
 }
 const sesionesDe = f => {
   let n = 0; if (f['EN PACK']) return 0; // pagado como parte de un pack: sus sesiones ya las cuenta el pack
+  if (Number(f['SESIONES PAGA']) > 0) return Number(f['SESIONES PAGA']); // corregido a mano en la ficha («Paga N sesiones»)
   if (/^Sesi/i.test(f['CONCEPTO 1'] || '')) n += Number(f['Nº SESIONES 1'] || 0);
   if (/^Sesi/i.test(f['CONCEPTO 2'] || '')) n += Number(f['Nº SESIONES 2'] || 0);
   return n;
