@@ -87,16 +87,7 @@ async function manejar(req, res, D) {
       const saludo = cfg.modo === 'apagado'
         ? (cfg.mensaje || `Hola, has llamado a ${marca}. Ahora mismo no podemos atenderte. Puedes pedir o cambiar tu cita desde la app, o escribirnos por WhatsApp a este mismo número y te contestamos enseguida. ¡Gracias!`)
         : `Hola${nombre ? ' ' + nombre : ''}, has llamado a ${marca}. Soy el asistente automático de la clínica. ¿En qué te puedo ayudar?`;
-      const cl = C.clinica || {}, ap = (C.app || {}).servicios || [], ag = C.agenda || {};
-      const info = [`Clínica: ${marca}.`, cl.direccion ? `Dirección: ${cl.direccion}.` : '', cl.tel ? `Teléfono y WhatsApp: ${cl.tel}.` : '', cl.web ? `Web: ${cl.web}.` : '',
-        ag.desde ? `Horario de citas: de ${ag.desde}:00 a ${ag.hasta || 21}:00 (los días con huecos, según la agenda).` : '',
-        ap.length ? 'Servicios y precios: ' + ap.map(s => `${s.nombre}: ${s.suelta} € la sesión${(s.packs || []).length ? ' (packs: ' + s.packs.map(([n, pr]) => `${n} sesiones ${pr} €`).join(', ') + ')' : ''}${s.desc ? ' — ' + s.desc : ''}`).join('. ') + '.' : '',
-        `Las sesiones duran ${((C.reservas || {}).dura) || 'aproximadamente una hora'}${((C.reservas || {}).duraTxt) ? ' (' + C.reservas.duraTxt + ')' : ''}. La primera visita cuesta como una sesión normal, incluye la valoración y ya se empieza el tratamiento.`,
-        ((C.reservas || {}).pago) ? `Formas de pago: ${C.reservas.pago}${C.reservas.pagoTxt ? ' (' + C.reservas.pagoTxt + ')' : ''}.` : '',
-        `Los pacientes tienen una app de la clínica donde ven sus citas, sus ejercicios y pueden reservar.`,
-        (C.cancelacion || {}).texto ? `Política de cancelación: ${C.cancelacion.texto}` : '', cfg.extra ? `Más información de la clínica: ${cfg.extra}` : '',
-        (cfg.faq || []).length ? 'PREGUNTAS FRECUENTES (respóndelas así, con tus palabras):\n' + cfg.faq.map(x => `P: ${x.p}\nR: ${x.r}`).join('\n') : ''].filter(Boolean).join('\n');
-      const W = (await D.ajuste('voz_web', null).catch(() => null)) || null, infoW = W && W.txt ? `${info}\n\nDE LA WEB DE LA CLÍNICA (úsalo si no está arriba; lo de arriba manda):\n${W.txt}` : info;
+      const infoW = await infoClinica(D, C, cfg, marca);
       return res.status(200).json({ type: 'conversation_initiation_client_data', dynamic_variables: {
         modo: cfg.modo === 'apagado' ? 'apagado' : 'activo', saludo, clinica: marca, hoy: `${fLarga(hoyM())} de ${hoyM().slice(0, 4)}`, telefono: String(t || ''),
         es_paciente: p ? 'sí' : 'no', nombre_paciente: p ? p.nombre : '', proximas_citas: px.length ? px.map(c => `${cuando(c.fecha, c.hora)} con ${c.fisio}`).join('; ') : 'ninguna',
@@ -168,6 +159,21 @@ async function manejar(req, res, D) {
   } catch (e) { console.error('voz', action, e && e.message); return res.status(200).json({ ok: false, mensaje: 'Ha fallado algo en el sistema. Toma un recado con voz_recado.' }); }
 }
 
+// Lo que sabe el asistente de la clínica: Ajustes + preguntas frecuentes + más información + su web
+async function infoClinica(D, C, cfg, marca) {
+  const cl = C.clinica || {}, ap = (C.app || {}).servicios || [], ag = C.agenda || {};
+  const info = [`Clínica: ${marca}.`, cl.direccion ? `Dirección: ${cl.direccion}.` : '', cl.tel ? `Teléfono y WhatsApp: ${cl.tel}.` : '', cl.web ? `Web: ${cl.web}.` : '',
+    ag.desde ? `Horario de citas: de ${ag.desde}:00 a ${ag.hasta || 21}:00 (los días con huecos, según la agenda).` : '',
+    ap.length ? 'Servicios y precios: ' + ap.map(s => `${s.nombre}: ${s.suelta} € la sesión${(s.packs || []).length ? ' (packs: ' + s.packs.map(([n, pr]) => `${n} sesiones ${pr} €`).join(', ') + ')' : ''}${s.desc ? ' — ' + s.desc : ''}`).join('. ') + '.' : '',
+    `Las sesiones duran ${((C.reservas || {}).dura) || 'aproximadamente una hora'}${((C.reservas || {}).duraTxt) ? ' (' + C.reservas.duraTxt + ')' : ''}. La primera visita cuesta como una sesión normal, incluye la valoración y ya se empieza el tratamiento.`,
+    ((C.reservas || {}).pago) ? `Formas de pago: ${C.reservas.pago}${C.reservas.pagoTxt ? ' (' + C.reservas.pagoTxt + ')' : ''}.` : '',
+    `Los pacientes tienen una app de la clínica donde ven sus citas, sus ejercicios y pueden reservar.`,
+    (C.cancelacion || {}).texto ? `Política de cancelación: ${C.cancelacion.texto}` : '', cfg.extra ? `Más información de la clínica: ${cfg.extra}` : '',
+    (cfg.faq || []).length ? 'PREGUNTAS FRECUENTES (respóndelas así, con tus palabras):\n' + cfg.faq.map(x => `P: ${x.p}\nR: ${x.r}`).join('\n') : ''].filter(Boolean).join('\n');
+  const W = (await D.ajuste('voz_web', null).catch(() => null)) || null, infoW = W && W.txt ? `${info}\n\nDE LA WEB DE LA CLÍNICA (úsalo si no está arriba; lo de arriba manda):\n${W.txt}` : info;
+  return infoW;
+}
+
 // «Configurar automáticamente»: con la clave de la API de ElevenLabs (la pega dirección en el panel, se guarda aquí y no se vuelve a enseñar)
 // crea (o actualiza) las 5 herramientas, el agente en español y el webhook de inicio de llamada.
 async function montar(q, res, D, base) {
@@ -192,7 +198,7 @@ async function montar(q, res, D, base) {
     const C = await D.conf().catch(() => ({})), marca = ((C.clinica || {}).marca) || 'FISIO365';
     const conversation_config = { agent: { first_message: '{{saludo}}', language: 'es',
         prompt: { prompt: PROMPT, tool_ids, built_in_tools: { end_call: { name: 'end_call', description: 'Termina la llamada cuando la persona se ha despedido o ya no necesita nada más (y, en modo apagado, justo después del saludo).', params: { system_tool_type: 'end_call' } } } },
-        dynamic_variables: { dynamic_variable_placeholders: { modo: 'activo', saludo: `Hola, has llamado a ${marca}. Soy el asistente automático de la clínica. ¿En qué te puedo ayudar?`, clinica: marca, hoy: 'hoy', telefono: '', es_paciente: 'no', nombre_paciente: '', proximas_citas: 'ninguna', politica_horas: '24', info_clinica: `Clínica ${marca}.` } } },
+        dynamic_variables: { dynamic_variable_placeholders: { modo: 'activo', saludo: `Hola, has llamado a ${marca}. Soy el asistente automático de la clínica. ¿En qué te puedo ayudar?`, clinica: marca, hoy: `${fLarga(hoyM())} de ${hoyM().slice(0, 4)}`, telefono: '', es_paciente: 'no', nombre_paciente: '', proximas_citas: 'ninguna', politica_horas: String(Number((C.cancelacion || {}).horas) || 24), info_clinica: await infoClinica(D, C, Object.assign({}, CFG_DEF, (await D.ajuste('voz', null)) || {}), marca) } } },
       tts: { model_id: 'eleven_flash_v2_5' } };
     const platform_settings = { overrides: { enable_conversation_initiation_client_data_from_webhook: true } };
     let agent_id = prev.agent_id;
