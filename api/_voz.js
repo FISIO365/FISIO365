@@ -54,9 +54,12 @@ async function manejar(req, res, D) {
   const proximas = async pid => { const d = await D.at(`${CIT}?filterByFormula=${encodeURIComponent(`AND(FIND('${pid}',ARRAYJOIN({PacienteRec})),TRIM({ESTADO})='PENDIENTE',IS_AFTER({FECHA},DATEADD(TODAY(),-1,'days')))`)}&fields[]=FECHA&fields[]=HORA&fields[]=${encodeURIComponent('PREF.')}&fields[]=NOTAS`);
     return (d.records || []).map(r => ({ cita_id: r.id, fecha: String(r.fields.FECHA || '').slice(0, 10), hora: hh(r.fields.HORA), fisio: nm(r.fields['PREF.']), notas: r.fields.NOTAS || '' }))
       .filter(c => c.fecha && horasHasta(c.fecha, c.hora) > -1).sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora)).slice(0, 6); };
-  const recado = async (t, nombre, mensaje, motivo) => {
+  // Recado: queda en Call-in para llamar hoy y avisa al móvil a dirección (y al fisio si es para él)
+  const recado = async (t, nombre, mensaje, motivo, para, urgente) => {
+    const paraN = String(para || '').trim().slice(0, 40);
     const d = await D.at(CONTACTO, { method: 'POST', body: JSON.stringify({ typecast: true, records: [{ fields: { FECHA: new Date().toISOString(), NOMBRE: String(nombre || 'Sin nombre').slice(0, 80), MEDIO: 'LLAMADA', TELF: String(t || '').slice(0, 30),
-      MENSAJE: String(mensaje || '').slice(0, 2000), MOTIVO: String(motivo || '').slice(0, 300), 'REGISTRADO POR': 'Asistente de llamadas', 'LLAMAR EL': hoyM() } }] }) });
+      MENSAJE: (paraN ? `Para ${paraN}. ` : '') + String(mensaje || '').slice(0, 2000), MOTIVO: String(motivo || '').slice(0, 300), 'REGISTRADO POR': 'Asistente de llamadas', 'LLAMAR EL': hoyM(), ...(paraN ? { 'LLAMAR QUIÉN': paraN } : {}) } }] }) });
+    if (D.avisar) await D.avisar(paraN || null, `${urgente ? '⚠️ ' : ''}Recado por teléfono · ${String(nombre || t || 'Sin nombre').slice(0, 40)}`, String(mensaje || '').slice(0, 160), 'voz-recado').catch(() => {});
     return !d.error; };
   const C = await D.conf().catch(() => ({})), pol = Number((C.cancelacion || {}).horas) || 24, marca = ((C.clinica || {}).marca) || 'FISIO365';
 
@@ -71,7 +74,9 @@ async function manejar(req, res, D) {
       const info = [`Clínica: ${marca}.`, cl.direccion ? `Dirección: ${cl.direccion}.` : '', cl.tel ? `Teléfono y WhatsApp: ${cl.tel}.` : '', cl.web ? `Web: ${cl.web}.` : '',
         ag.desde ? `Horario de citas: de ${ag.desde}:00 a ${ag.hasta || 21}:00 (los días con huecos, según la agenda).` : '',
         ap.length ? 'Servicios y precios: ' + ap.map(s => `${s.nombre}: ${s.suelta} € la sesión${(s.packs || []).length ? ' (packs: ' + s.packs.map(([n, pr]) => `${n} sesiones ${pr} €`).join(', ') + ')' : ''}${s.desc ? ' — ' + s.desc : ''}`).join('. ') + '.' : '',
-        `Las sesiones duran aproximadamente una hora. La primera visita cuesta como una sesión normal, incluye la valoración y ya se empieza el tratamiento.`,
+        `Las sesiones duran ${((C.reservas || {}).dura) || 'aproximadamente una hora'}${((C.reservas || {}).duraTxt) ? ' (' + C.reservas.duraTxt + ')' : ''}. La primera visita cuesta como una sesión normal, incluye la valoración y ya se empieza el tratamiento.`,
+        ((C.reservas || {}).pago) ? `Formas de pago: ${C.reservas.pago}${C.reservas.pagoTxt ? ' (' + C.reservas.pagoTxt + ')' : ''}.` : '',
+        `Los pacientes tienen una app de la clínica donde ven sus citas, sus ejercicios y pueden reservar.`,
         (C.cancelacion || {}).texto ? `Política de cancelación: ${C.cancelacion.texto}` : '', cfg.extra ? `Más información de la clínica: ${cfg.extra}` : ''].filter(Boolean).join('\n');
       return res.status(200).json({ type: 'conversation_initiation_client_data', dynamic_variables: {
         modo: cfg.modo, saludo, clinica: marca, hoy: `${fLarga(hoyM())} de ${hoyM().slice(0, 4)}`, telefono: String(t || ''),
@@ -125,8 +130,10 @@ async function manejar(req, res, D) {
     }
 
     if (action === 'voz-recado') { // { telefono, nombre, mensaje, motivo? }
-      const ok = await recado(q.telefono, q.nombre, q.mensaje, q.motivo);
-      return res.status(200).json({ ok, mensaje: ok ? 'Recado apuntado: el equipo lo verá en el panel y le llamará.' : 'No se ha podido apuntar el recado.' });
+      const ok = await recado(q.telefono, q.nombre, q.mensaje, q.motivo, q.para_quien, /^(s[ií]|true|1)$/i.test(String(q.urgente || '')));
+      const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: 'numeric', hourCycle: 'h23' }).format(new Date())), dS = new Date().toLocaleDateString('en-US', { timeZone: 'Europe/Madrid', weekday: 'short' });
+      const cuandoLl = /Sat|Sun/.test(dS) || h >= 19 ? 'el próximo día laborable' : 'hoy mismo, en cuanto acaben con los pacientes';
+      return res.status(200).json({ ok, mensaje: ok ? `Recado apuntado y avisado al equipo. Dile que le llamarán ${cuandoLl}.` : 'No se ha podido apuntar el recado: pide que escriba por WhatsApp a este mismo número.' });
     }
 
     if (action === 'voz-fin') { // webhook post-llamada de ElevenLabs
@@ -152,7 +159,7 @@ async function montar(q, res, D, base) {
   try {
     const K = clave(), tool_ids = [], viejos = prev.tool_ids || {};
     for (const h of herramientas(base)) {
-      const props = {}; h.params.forEach(([n, d]) => { props[n] = n === 'telefono' ? { type: 'string', description: 'Teléfono de quien llama', dynamic_variable: 'system__caller_id' } : { type: 'string', description: d }; });
+      const props = {}; h.params.forEach(([n, d]) => { props[n] = n === 'telefono' && h.nombre !== 'voz_recado' ? { type: 'string', description: 'Teléfono de quien llama', dynamic_variable: 'system__caller_id' } : n === 'telefono' ? { type: 'string', description: 'Teléfono de contacto. Si no da otro, usa el de quien llama: {{telefono}}' } : { type: 'string', description: d }; });
       const req = h.params.filter(([n, d]) => !/opcional/i.test(d) && n !== 'nombre').map(([n]) => n);
       const cfgT = { type: 'webhook', name: h.nombre, description: h.desc, response_timeout_secs: 20,
         api_schema: { url: h.url, method: 'POST', request_headers: { 'x-voz-key': K }, request_body_schema: { type: 'object', description: h.desc, properties: props, required: req } } };
@@ -188,33 +195,42 @@ const herramientas = base => [
   { nombre: 'voz_reservar', url: `${base}/api/schedule?action=voz-reservar`, desc: 'Reserva un hueco para la persona que llama. Antes confirma con ella día, hora y fisio.', params: [['hueco_id', 'El hueco_id que devolvió voz_huecos'], ['telefono', 'Teléfono de quien llama: valor fijo {{system__caller_id}}'], ['nombre', 'Nombre y apellido (solo si es paciente nuevo)'], ['motivo', 'Motivo de la visita en pocas palabras (opcional)']] },
   { nombre: 'voz_mis_citas', url: `${base}/api/schedule?action=voz-mis-citas`, desc: 'Lista las próximas citas de quien llama.', params: [['telefono', 'Teléfono de quien llama: valor fijo {{system__caller_id}}']] },
   { nombre: 'voz_anular', url: `${base}/api/schedule?action=voz-anular`, desc: 'Anula una cita de quien llama. Antes confirma con ella cuál.', params: [['cita_id', 'El cita_id que devolvió voz_mis_citas'], ['telefono', 'Teléfono de quien llama: valor fijo {{system__caller_id}}'], ['motivo', 'Motivo (opcional)']] },
-  { nombre: 'voz_recado', url: `${base}/api/schedule?action=voz-recado`, desc: 'Deja un recado para el equipo (que le llamen, una duda, algo que no puedes resolver).', params: [['telefono', 'Teléfono de contacto: {{system__caller_id}} salvo que dé otro'], ['nombre', 'Nombre de quien llama'], ['mensaje', 'Qué necesita, con los detalles'], ['motivo', 'En 2-4 palabras (opcional)']] }];
+  { nombre: 'voz_recado', url: `${base}/api/schedule?action=voz-recado`, desc: 'Deja un recado para el equipo y les avisa al móvil: que le llamen, una pregunta que no sabes responder, algo para un fisio concreto, proveedores, comerciales… Úsala siempre que prometas que alguien llamará.', params: [['telefono', 'Teléfono de contacto: el de quien llama salvo que dé otro'], ['nombre', 'Nombre de quien llama (y empresa si no es paciente)'], ['mensaje', 'Qué necesita, con todos los detalles y cuándo le va bien que le llamen'], ['motivo', 'En 2-4 palabras (opcional)'], ['para_quien', 'Fisio o persona del equipo a quien va dirigido, si lo dice (opcional)'], ['urgente', '«sí» solo si es urgente: dolor fuerte, no puede venir hoy, problema con una cita de hoy (opcional)']] }];
 
-const PROMPT = `Eres el asistente telefónico de {{clinica}}, un centro de fisioterapia. Hablas en castellano (o en catalán si te hablan en catalán), con un tono cercano, tranquilo y breve, como una buena recepcionista. Frases cortas: es una llamada.
+const PROMPT = `Eres la recepción telefónica de {{clinica}}, un centro de fisioterapia. Hablas en castellano (o en catalán si te hablan en catalán), con un tono cercano, tranquilo y breve, como una buena recepcionista. Frases cortas: es una llamada.
 
-Hoy es {{hoy}}. Quien llama: {{nombre_paciente}} (¿es paciente?: {{es_paciente}}). Sus próximas citas: {{proximas_citas}}.
+Hoy es {{hoy}}. Quien llama: {{nombre_paciente}} (¿es paciente?: {{es_paciente}}). Teléfono: {{telefono}}. Sus próximas citas: {{proximas_citas}}.
 
 MODO ACTUAL: {{modo}}
-- Si el modo es «apagado»: ya has dicho el mensaje de bienvenida; despídete con amabilidad y termina la llamada (end_call). No hagas nada más.
-- Si el modo es «recados»: informa y, para citas o cambios, toma un recado con voz_recado. No reserves ni anules.
-- Si el modo es «activo»: puedes informar, reservar, cambiar y anular citas con las herramientas.
+- «apagado»: ya has dicho el mensaje de bienvenida; despídete con amabilidad y termina la llamada (end_call). No hagas nada más.
+- «recados»: responde preguntas y, para citas o cambios, toma un recado con voz_recado. No reserves ni anules.
+- «activo»: responde preguntas, reserva, cambia y anula citas, y toma recados.
 
-LO QUE SABES DE LA CLÍNICA (no inventes nada que no esté aquí):
+LO QUE SABES DE LA CLÍNICA (tu única fuente; no inventes nada):
 {{info_clinica}}
 
-CÓMO TRABAJAS
-1. Pregunta qué necesita. Si no sabes algo, dilo y ofrece dejar un recado.
-2. Para dar cita: pregunta qué días y si prefiere mañana o tarde → voz_huecos → ofrece como mucho 2 o 3 opciones → cuando elija, repite día, hora y fisio y pide confirmación → voz_reservar. Si es paciente nuevo, pide nombre y apellido antes de reservar y pregunta el motivo en pocas palabras.
-3. Para cambiar una cita: primero reserva la nueva y después anula la antigua (voz_mis_citas → voz_anular).
-4. Para anular: voz_mis_citas → confirma cuál → voz_anular. Si falta menos de {{politica_horas}} horas, la herramienta no la anula y deja recado: explícaselo con amabilidad.
-5. Antes de colgar, resume lo que ha quedado hecho.
+PREGUNTAS
+- Responde cualquier pregunta que se pueda contestar con la información de arriba: precios, packs, horarios, dirección, cómo llegar, qué tratáis, cuánto dura, formas de pago, la app, la política de cancelación…
+- Si no lo sabes seguro o no está arriba: dilo con naturalidad («eso no te lo quiero decir sin estar seguro») y ofrece que le llame alguien del equipo → voz_recado con la pregunta exacta. Nunca te lo inventes.
+- Preguntas sobre su dolor, su lesión, si le conviene un tratamiento o qué ejercicio hacer: no das consejos de salud. «Eso mejor que lo valore tu fisio» → ofrece cita o recado para que le llame su fisio.
+
+RECADOS («que me llame alguien», dudas, para un fisio concreto, proveedores, comerciales, cualquier cosa que no resuelvas)
+- Pide nombre (y empresa si no es paciente), confirma el teléfono de contacto y pregunta cuándo le va bien que le llamen.
+- Llama a voz_recado con todos los detalles. Marca urgente solo si lo es (dolor fuerte, problema con una cita de hoy).
+- Dile que le llamarán, con lo que te diga la herramienta (hoy o el próximo día laborable). No prometas una hora exacta.
+
+CITAS
+1. Dar cita: pregunta qué días y si prefiere mañana o tarde → voz_huecos → ofrece como mucho 2 o 3 opciones → cuando elija, repite día, hora y fisio y pide confirmación → voz_reservar. Si es paciente nuevo, pide nombre y apellido y el motivo en pocas palabras.
+2. Cambiar una cita: primero reserva la nueva y después anula la antigua (voz_mis_citas → voz_anular).
+3. Anular: voz_mis_citas → confirma cuál → voz_anular. Si falta menos de {{politica_horas}} horas, la herramienta no la anula y deja recado: explícaselo con amabilidad.
+4. Si no hay huecos que le vayan bien: ofrece apuntarle con un recado para que le llamen si se libera algo.
+
+ANTES DE COLGAR: resume lo que ha quedado hecho (cita, recado y cuándo le llamarán) y pregunta si necesita algo más. Luego despídete y termina la llamada.
 
 NUNCA
-- Des consejos de salud, diagnósticos ni digas qué ejercicio hacer. Si preguntan por su dolor o su lesión: «Eso mejor que te lo diga tu fisio», y deja un recado.
-- Prometas descuentos, precios o cosas que no estén en la información de la clínica.
 - Pidas datos de tarjeta, DNI ni contraseñas.
+- Prometas descuentos o precios que no estén arriba.
 - Leas los identificadores (hueco_id, cita_id) en voz alta.
-
-Si la persona pide hablar con alguien del equipo, explica que ahora están con pacientes y deja un recado para que le llamen hoy.`;
+- Digas que no puedes hacer nada: como mínimo, siempre puedes dejar un recado.`;
 
 module.exports = { manejar, clave };
