@@ -39,8 +39,9 @@ async function manejar(req, res, D) {
       await D.guardarAjuste('voz', nuevo, String(q.quien || 'panel').slice(0, 60));
       return res.status(200).json({ ok: true, cfg: nuevo });
     }
-    const log = (await D.ajuste('voz_log', [])) || [];
-    return res.status(200).json({ ok: true, cfg, modos: MODOS, clave: clave(), base, log: log.slice(0, 60), prompt: PROMPT, herramientas: herramientas(base) });
+    if (q.op === 'montar') return montar(q, res, D, base);
+    const log = (await D.ajuste('voz_log', [])) || [], EL = (await D.ajuste('voz_el', null)) || {};
+    return res.status(200).json({ ok: true, cfg, modos: MODOS, clave: clave(), base, log: log.slice(0, 60), prompt: PROMPT, herramientas: herramientas(base), montado: EL.agent_id ? { agent_id: EL.agent_id, cuando: EL.cuando || '', clave: !!EL.key } : null });
   }
 
   // El resto lo llama ElevenLabs: con la clave del asistente
@@ -138,6 +139,47 @@ async function manejar(req, res, D) {
     }
     return res.status(404).json({ ok: false });
   } catch (e) { console.error('voz', action, e && e.message); return res.status(200).json({ ok: false, mensaje: 'Ha fallado algo en el sistema. Toma un recado con voz_recado.' }); }
+}
+
+// «Configurar automáticamente»: con la clave de la API de ElevenLabs (la pega dirección en el panel, se guarda aquí y no se vuelve a enseñar)
+// crea (o actualiza) las 5 herramientas, el agente en español y el webhook de inicio de llamada.
+async function montar(q, res, D, base) {
+  const prev = (await D.ajuste('voz_el', null)) || {}, key = String(q.key || '').trim() || prev.key || '';
+  if (!/^[A-Za-z0-9_\-]{20,}$/.test(key)) return res.status(200).json({ ok: false, error: 'Pega la clave de la API de ElevenLabs (Settings › API keys).' });
+  const api = async (path, method, body) => { const r = await fetch('https://api.elevenlabs.io' + path, { method, headers: { 'xi-api-key': key, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const t = await r.text(); let j = {}; try { j = JSON.parse(t); } catch (e) {} if (!r.ok) { const d = j.detail; throw new Error(`ElevenLabs ${r.status} en ${path}: ` + (typeof d === 'string' ? d : d && d.message ? d.message : JSON.stringify(d || t).slice(0, 400))); } return j; };
+  const pasos = [];
+  try {
+    const K = clave(), tool_ids = [], viejos = prev.tool_ids || {};
+    for (const h of herramientas(base)) {
+      const props = {}; h.params.forEach(([n, d]) => { props[n] = n === 'telefono' ? { type: 'string', description: 'Teléfono de quien llama', dynamic_variable: 'system__caller_id' } : { type: 'string', description: d }; });
+      const req = h.params.filter(([n, d]) => !/opcional/i.test(d) && n !== 'nombre').map(([n]) => n);
+      const cfgT = { type: 'webhook', name: h.nombre, description: h.desc, response_timeout_secs: 20,
+        api_schema: { url: h.url, method: 'POST', request_headers: { 'x-voz-key': K }, request_body_schema: { type: 'object', description: h.desc, properties: props, required: req } } };
+      let id = viejos[h.nombre];
+      if (id) { try { await api(`/v1/convai/tools/${id}`, 'PATCH', { tool_config: cfgT }); } catch (e) { id = null; } }
+      if (!id) id = (await api('/v1/convai/tools', 'POST', { tool_config: cfgT })).id;
+      viejos[h.nombre] = id; tool_ids.push(id);
+    }
+    pasos.push('Herramientas creadas: ' + Object.keys(viejos).join(', '));
+    const C = await D.conf().catch(() => ({})), marca = ((C.clinica || {}).marca) || 'FISIO365';
+    const conversation_config = { agent: { first_message: '{{saludo}}', language: 'es',
+        prompt: { prompt: PROMPT, tool_ids, built_in_tools: { end_call: {} } },
+        dynamic_variables: { dynamic_variable_placeholders: { modo: 'activo', saludo: `Hola, has llamado a ${marca}. Soy el asistente automático de la clínica. ¿En qué te puedo ayudar?`, clinica: marca, hoy: 'hoy', telefono: '', es_paciente: 'no', nombre_paciente: '', proximas_citas: 'ninguna', politica_horas: '24', info_clinica: `Clínica ${marca}.` } } },
+      tts: { model_id: 'eleven_flash_v2_5' } };
+    const platform_settings = { overrides: { enable_conversation_initiation_client_data_from_webhook: true } };
+    let agent_id = prev.agent_id;
+    if (agent_id) { try { await api(`/v1/convai/agents/${agent_id}`, 'PATCH', { name: `Recepción ${marca}`, conversation_config, platform_settings }); } catch (e) { if (/404/.test(e.message)) agent_id = null; else throw e; } }
+    if (!agent_id) agent_id = (await api('/v1/convai/agents/create', 'POST', { name: `Recepción ${marca}`, conversation_config, platform_settings })).agent_id;
+    pasos.push('Agente listo: Recepción ' + marca);
+    await api('/v1/convai/settings', 'PATCH', { conversation_initiation_client_data_webhook: { url: `${base}/api/schedule?action=voz-inicio`, request_headers: { 'x-voz-key': K } } });
+    pasos.push('Webhook de inicio de llamada puesto');
+    await D.guardarAjuste('voz_el', { key, agent_id, tool_ids: viejos, cuando: new Date().toISOString() }, 'panel');
+    return res.status(200).json({ ok: true, agent_id, pasos });
+  } catch (e) {
+    if (key !== prev.key) await D.guardarAjuste('voz_el', Object.assign({}, prev, { key }), 'panel').catch(() => {});
+    return res.status(200).json({ ok: false, pasos, error: String(e.message || e).slice(0, 600) });
+  }
 }
 
 // Las herramientas tal como hay que darlas de alta en ElevenLabs (para copiarlas desde el panel)
