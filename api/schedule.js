@@ -4723,7 +4723,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
   }
 
   // ── ASISTENTE DE LLAMADAS (ElevenLabs): ver api/_voz.js ──
-  if (/^voz-/.test(action || '')) return require('./_voz').manejar(req, res, { at, ajuste, guardarAjuste, conf, avisar: pagoAvisar });
+  if (/^voz-/.test(action || '')) return require('./_voz').manejar(req, res, { at, ajuste: async (k, def) => { try { const d = await at(`${AJ_T}?filterByFormula=${encodeURIComponent(`{CLAVE}='${k}'`)}`); const L = (d.records || []).sort((a, b) => String(b.createdTime || '').localeCompare(String(a.createdTime || ''))); const v = L.length ? JSON.parse(L[0].fields.VALOR || 'null') : null; return v != null ? v : def; } catch (e) { return ajuste(k, def); } }, guardarAjuste, conf, avisar: pagoAvisar }); // lee los ajustes del asistente sin la caché de 60 s (encender/apagar vale al momento)
   // ── PANEL: SEGUIMIENTO (lista de pacientes a llamar) y LLAMADAS ──
   if (action && action.startsWith('seg-')) {
     const q = req.method === 'POST' ? (req.body || {}) : req.query;
