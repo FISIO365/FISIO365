@@ -6325,7 +6325,10 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           if (q.op === 'quitar') { L = L.filter(x => x.t !== q.titular || (q.f && x.f !== q.f)); }
           else {
             const pt = await at(`${PACIENTES}/${q.titular}`); const T = pt.fields || {};
-            if (pcLeer(T['PACK COMPARTE']).length) return res.status(200).json({ ok: false, error: 'Este paciente ya usa el pack de otra persona: compártelo desde la ficha de quien lo pagó' });
+            // Los packs compartidos en los que ya está el titular (con lo usado): si usa el de otra persona y aún le quedan, no puede compartir el suyo
+            let grupo = [];
+            try { const sh = await compartidos(q.titular); if (sh.length) { const todas = await citasDeMiembros([...new Set(sh.flatMap(x => x.miembros))], ['REALIZADA', 'CITA PERDIDA'], sh.map(x => x.d || '').sort()[0] || ''); const cb = repartoCompartido(sh, todas); grupo = sh.map(x => ({ ...x, ultima: x.orden.length ? [...todas.filter(c => x.orden.includes(c.id))].sort((a, b) => b.k.localeCompare(a.k))[0].k.slice(0, 10) : '' })); } } catch (e) {}
+            if (grupo.some(x => x.t !== q.titular && x.quedan > 0)) return res.status(200).json({ ok: false, error: 'Este paciente aún usa el pack de otra persona: compártelo desde la ficha de quien lo pagó, o espera a que se acabe' });
             const fs = await todosT(FACTURAS_TABLE, `filterByFormula=${encodeURIComponent(`AND({ESTADO}='Emitida',{PacienteId}='${q.titular}')`)}`).catch(() => []);
             const sesF = f => (f['EN PACK'] ? [] : [[f['CONCEPTO 1'], f['Nº SESIONES 1']], [f['CONCEPTO 2'], f['Nº SESIONES 2']]]).reduce((t, [c, n]) => t + (/^Sesi/i.test(nmA(c) || '') ? Number(n) || 0 : 0), 0);
             const pk = fs.filter(r => sesF(r.fields) > 1).sort((a, b) => String(b.fields['FECHA DE COBRO'] || b.fields['FECHA'] || '').localeCompare(String(a.fields['FECHA DE COBRO'] || a.fields['FECHA'] || '')))[0];
@@ -6335,6 +6338,9 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
             // Pack cobrado fuera del panel: se dice cuántas sesiones le quedan y se comparten desde hoy
             const nuevo = qd > 0 && qd <= 60 ? { t: q.titular, f: 'ext' + Date.now(), n: qd, tot: tt > 0 ? tt : qd, off: tt > 0 ? us : 0, d: hoyF } : pk ? { t: q.titular, f: pk.id, n: sesF(pk.fields), d: String(pk.fields['FECHA DE COBRO'] || pk.fields['FECHA'] || hoyF).slice(0, 10) } : nP - uP > 1 ? { t: q.titular, f: 'previo', n: nP - uP, d: '' } : null;
             if (!nuevo) return res.status(200).json({ ok: false, sinPack: true, error: 'No tiene ningún pack cobrado desde el panel' });
+            // Ya compartían un pack que se ha acabado: el nuevo sigue justo donde acabó aquel (así las sesiones de entre medias, de los dos, cuentan en el nuevo)
+            const viejo = grupo.filter(x => x.quedan <= 0 && x.miembros.includes(q.con) && x.ultima).sort((a, b) => b.ultima.localeCompare(a.ultima))[0];
+            if (viejo && nuevo.f !== 'previo' && !/^ext/.test(nuevo.f) && (!nuevo.d || viejo.ultima < nuevo.d)) nuevo.d = viejo.ultima;
             if (L.some(x => x.t === nuevo.t && x.f === nuevo.f)) return res.status(200).json({ ok: false, error: 'Ya lo comparten' });
             L.push(nuevo);
           }
