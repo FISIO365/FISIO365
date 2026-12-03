@@ -207,7 +207,13 @@ async function montar(q, res, D, base) {
     pasos.push('Agente listo: Recepción ' + marca);
     await api('/v1/convai/settings', 'PATCH', { conversation_initiation_client_data_webhook: { url: `${base}/api/schedule?action=voz-inicio`, request_headers: { 'x-voz-key': K } } });
     pasos.push('Webhook de inicio de llamada puesto');
-    await D.guardarAjuste('voz_el', { key, agent_id, tool_ids: viejos, cuando: new Date().toISOString() }, 'panel');
+    // Aviso al acabar cada llamada (resumen y conversación para «Llamadas» del panel). Si falla, no para lo demás.
+    try {
+      let wid = prev.webhook_id;
+      if (!wid) { const w = await api('/v1/workspace/webhooks', 'POST', { settings: { auth_type: 'hmac', name: 'Panel FISIO365 · llamadas', webhook_url: `${base}/api/schedule?action=voz-fin&k=${K}` } }); wid = w.webhook_id || w.id; }
+      if (wid) { await api('/v1/convai/settings', 'PATCH', { webhooks: { post_call_webhook_id: wid, events: ['transcript'] } }); prev.webhook_id = wid; pasos.push('Aviso de fin de llamada puesto (las llamadas salen en el panel)'); }
+    } catch (e) { pasos.push('Ojo: el aviso de fin de llamada no se ha podido poner solo (' + String(e.message).slice(0, 160) + '). Las llamadas funcionan igual; ponlo a mano con la URL de fin.'); }
+    await D.guardarAjuste('voz_el', { key, agent_id, tool_ids: viejos, webhook_id: prev.webhook_id || '', cuando: new Date().toISOString() }, 'panel');
     return res.status(200).json({ ok: true, agent_id, pasos });
   } catch (e) {
     if (key !== prev.key) await D.guardarAjuste('voz_el', Object.assign({}, prev, { key }), 'panel').catch(() => {});
