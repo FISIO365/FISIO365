@@ -4718,6 +4718,8 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
     catch (e) { return res.status(500).json({ ok: false, error: e.message }); }
   }
 
+  // ── ASISTENTE DE LLAMADAS (ElevenLabs): ver api/_voz.js ──
+  if (/^voz-/.test(action || '')) return require('./_voz').manejar(req, res, { at, ajuste, guardarAjuste, conf });
   // ── PANEL: SEGUIMIENTO (lista de pacientes a llamar) y LLAMADAS ──
   if (action && action.startsWith('seg-')) {
     const q = req.method === 'POST' ? (req.body || {}) : req.query;

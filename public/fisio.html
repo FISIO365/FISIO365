@@ -694,6 +694,7 @@ button.fp-mas{background:none;border:none;font-family:var(--font);cursor:pointer
 .gv-it{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:baseline;padding:7px 4px 7px 12px;font-size:12.5px;color:#5f554e;background:#faf7f4;border-radius:10px;margin:0 0 4px}.gv-it span{white-space:nowrap;color:#9b8b80}.gv-it p{margin:0;word-break:break-word}.gv-it b{white-space:nowrap;color:#1a1a1a;font-weight:600}.gv-g[open]{padding-bottom:8px}
 .hz-modal{position:fixed;inset:0;z-index:990;background:rgba(26,26,26,.4);display:flex;align-items:flex-end;justify-content:center;padding:12px}@media(min-width:700px){.hz-modal{align-items:center}}
 .dcv-m .hz-card{max-width:760px}.dcv-ver{border:1px solid #ece4dc;border-radius:14px;overflow:hidden;background:#faf7f4;margin:4px 0 14px}.dcv-ver img{display:block;max-width:100%;max-height:62vh;margin:0 auto;object-fit:contain}.dcv-ver iframe{display:block;width:100%;height:62vh;border:0;background:#fff}.dcv-no{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:34px 18px}.dcv-no b{font-size:14px;word-break:break-word}.dcv-no small{font-size:12.5px;color:#7d6a60;line-height:1.45}.dcv-bts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dcv-bts.uno{grid-template-columns:1fr}.dcv-bts button{width:100%;margin:0;font-family:var(--font);font-weight:600;font-size:14px;line-height:1.2;border-radius:99px;padding:13px 10px;cursor:pointer;-webkit-appearance:none;appearance:none;white-space:nowrap}.dcv-pes{border:1.5px solid #e6ddd5;background:#fff;color:#1a1a1a}.dcv-dl{border:1.5px solid #c2552e;background:#c2552e;color:#fff}.dcv-dl:disabled{opacity:.6}.dcv-m .hz-x{color:#1a1a1a;font-size:14px}
+.vz-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 14px}.vz-seg button{font-family:var(--font);text-align:left;border:1.5px solid #ece3da;background:#fff;border-radius:14px;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:2px}.vz-seg button b{font-size:13.5px;color:#1a1a1a}.vz-seg button small{font-size:11.5px;color:#8a7a70;line-height:1.35}.vz-seg button.on{border-color:#c2552e;background:#fdf1eb}.vz-seg button.on b{color:#c2552e}@media(max-width:600px){.vz-seg{grid-template-columns:1fr}}.vz-log{display:flex;flex-direction:column;gap:8px}.vz-ll{border:1px solid #f0e8e1;border-radius:12px;padding:9px 12px}.vz-ll>div{display:flex;justify-content:space-between;gap:8px}.vz-ll b{font-size:13px}.vz-ll small{font-size:11.5px;color:#9a8a80;white-space:nowrap}.vz-ll p{margin:4px 0 0;font-size:12.5px;color:#5e5048;line-height:1.45}.vz-det{margin-top:14px;border-top:1px solid #f1ece7;padding-top:10px}.vz-det summary{cursor:pointer;font-weight:600;font-size:13.5px;color:#c2552e}.vz-pasos{font-size:13px;color:#4a3f38;padding-left:18px;line-height:1.55}.vz-pasos code,.vz-tool code{background:#f7f1ec;border-radius:5px;padding:0 4px;font-size:12px}.vz-cp{display:flex;align-items:center;gap:10px;border:1px solid #f0e8e1;border-radius:12px;padding:8px 10px;margin:6px 0}.vz-cp>div{flex:1;min-width:0;display:flex;flex-direction:column}.vz-cp span{font-size:11.5px;color:#9a8a80}.vz-cp code{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vz-pr code{white-space:pre-wrap;max-height:90px;overflow:auto}.vz-cp button{flex:none;font:600 12px var(--font);border:1.5px solid #ece3da;background:#fff;border-radius:99px;padding:7px 12px;cursor:pointer}.vz-tool{border:1px solid #f0e8e1;border-radius:14px;padding:10px 12px;margin:8px 0}.vz-tool>b{font-size:13.5px}.vz-tool>small{display:block;font-size:12px;color:#7d6a60}.vz-tool ul{margin:6px 0 0;padding-left:18px;font-size:12px;color:#4a3f38}
 .hz-card{background:#fff;border-radius:22px;padding:18px;width:100%;max-width:520px;max-height:88vh;max-height:calc(100% - 4px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;box-sizing:border-box}
 .hz-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:15px}.hz-x{border:none;background:#f3efea;width:32px;height:32px;border-radius:50%;cursor:pointer}
 .hz-lab{font-size:12px;font-weight:600;color:var(--muted);margin:12px 0 6px}.hz-lab span{font-weight:400}
@@ -9910,7 +9911,33 @@ function apEditor(card,app,guardarConf){
    guardarConf('app',{servicios:S,promos:P.filter(x=>x.titulo)},e.target);};};
  pinta();}
 async function admConf(){if(!ADM.conf){const r=await (await fetch(`/api/schedule?action=seg-config&pwd=${encodeURIComponent(apiPwd)}`)).json().catch(()=>({}));if(!r.ok)return null;ADM.conf=r.conf;ADM.legalBase=r.legalBase||{};ADM.cx=r.conexiones||{};ADM.rev=r.personalizar||{};ADM.demo=!!r.demo;ADM.resWeb=r.reservasWeb||'';}return ADM.conf;}
- async function guardarConf(seccion,valor,b){const t0=b.textContent;b.disabled=true;b.textContent='Guardando…';const r=await admPost('seg-adm-config',{seccion,valor});b.disabled=false;b.textContent=t0;
+ // Asistente de llamadas (ElevenLabs): encender, apagar o «solo recados» desde aquí, lo que sabe de la clínica, las últimas llamadas y los datos para conectarlo
+async function vzEditor(el){if(!el)return;el.innerHTML='<div class="adm-h"><b>Asistente de llamadas</b><small>Cargando…</small></div>';
+ let r;try{r=await agPost('voz-panel',{op:'leer'});}catch(e){r={};}if(!r.ok){el.innerHTML='<div class="adm-h"><b>Asistente de llamadas</b><small>No se ha podido cargar.</small></div>';return;}
+ const c=r.cfg,cp=(t,v)=>`<div class="vz-cp"><div><span>${t}</span><code>${escH(v)}</code></div><button type="button" data-v="${escH(v)}">Copiar</button></div>`;
+ const hora=iso=>{try{return new Date(iso).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}catch(e){return '';}};
+ el.innerHTML=`<div class="adm-h"><b>Asistente de llamadas</b><small>Cuando el móvil de la clínica no contesta, coge la llamada un asistente de voz. Desde aquí lo enciendes o lo apagas sin tocar el móvil.</small></div>
+  <div class="vz-seg">${Object.entries(r.modos).map(([k,t])=>`<button type="button" data-m="${k}" class="${c.modo===k?'on':''}"><b>${k==='activo'?'Encendido':k==='recados'?'Solo recados':'Apagado'}</b><small>${escH(t.replace(/^[^:]*:\s*/,''))}</small></button>`).join('')}</div>
+  <div class="hz-lab">Mensaje cuando está apagado <small style="font-weight:400;color:#a3968c">(vacío = el de siempre: «ahora no podemos atenderte, pide tu cita en la app o escríbenos por WhatsApp»)</small></div><textarea class="seg-n vz-msg" rows="2">${escH(c.mensaje)}</textarea>
+  <div class="hz-lab">Lo que debe saber además <small style="font-weight:400;color:#a3968c">(precios, horarios y política ya los coge de Ajustes; aquí lo demás: aparcamiento, mutuas, qué traer…)</small></div><textarea class="seg-n vz-ex" rows="4">${escH(c.extra)}</textarea>
+  <div class="hz-bts"><button type="button" class="hz-ok vz-g">Guardar</button></div>
+  <div class="hz-lab" style="margin-top:14px">Últimas llamadas</div>
+  <div class="vz-log">${(r.log||[]).length?(r.log||[]).slice(0,15).map(x=>`<div class="vz-ll"><div><b>${escH(x.nombre||x.tel||'Número oculto')}</b><small>${hora(x.f)}${x.dur?' · '+Math.max(1,Math.round(x.dur/60))+' min':''}</small></div><p>${escH(x.resumen||'Sin resumen')}</p></div>`).join(''):'<p class="fp-mu" style="font-size:13px;margin:0">Todavía no ha cogido ninguna llamada. Los recados que apunte salen también en Call-in.</p>'}</div>
+  <details class="vz-det"><summary>Conectarlo con ElevenLabs (se hace una vez)</summary>
+   <ol class="vz-pasos"><li>En ElevenLabs › Agents crea un agente en español. <b>Primer mensaje</b>: <code>{{saludo}}</code>. <b>Prompt</b>: el de abajo.</li>
+   <li>En Settings del agente activa <b>«Fetch conversation initiation data for inbound Twilio calls»</b> y pon la URL de inicio. Añade la cabecera <code>x-voz-key</code> con la clave.</li>
+   <li>Crea las 5 herramientas tipo <b>Webhook</b> (POST, cuerpo JSON) con su URL, la cabecera <code>x-voz-key</code> y los parámetros de abajo. Activa también la herramienta de sistema <b>End call</b>.</li>
+   <li>En Settings › Post-call webhook pon la URL de fin.</li>
+   <li>Conecta el número (Twilio) al agente y desvía el móvil de la clínica a ese número «si no contesta».</li></ol>
+   ${cp('Clave (cabecera x-voz-key)',r.clave)}${cp('URL de inicio',r.base+'/api/schedule?action=voz-inicio')}${cp('URL de fin (post-call)',r.base+'/api/schedule?action=voz-fin&k='+r.clave)}${cp('Primer mensaje','{{saludo}}')}
+   <div class="vz-cp vz-pr"><div><span>Prompt del agente</span><code>${escH(r.prompt)}</code></div><button type="button" data-v="${escH(r.prompt)}">Copiar</button></div>
+   ${(r.herramientas||[]).map(h=>`<div class="vz-tool"><b>${escH(h.nombre)}</b><small>${escH(h.desc)}</small>${cp('URL',h.url)}<ul>${h.params.map(([n,d])=>`<li><code>${escH(n)}</code> ${escH(d)}</li>`).join('')}</ul></div>`).join('')}
+  </details>`;
+ el.querySelectorAll('.vz-cp button').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.v);toast('Copiado',true);}catch(e){toast('No se ha podido copiar',false);}});
+ const guarda=async(cf,b)=>{if(b)b.disabled=true;const x=await agPost('voz-panel',{op:'guardar',cfg:cf,quien:(typeof fisioNombre!=='undefined'?fisioNombre:'')}).catch(()=>({}));if(b)b.disabled=false;if(!x.ok){toast('No se ha podido guardar',false);return false;}Object.assign(c,x.cfg);return true;};
+ el.querySelectorAll('.vz-seg button').forEach(b=>b.onclick=async()=>{if(b.classList.contains('on'))return;if(await guarda({modo:b.dataset.m})){el.querySelectorAll('.vz-seg button').forEach(y=>y.classList.toggle('on',y===b));toast(b.dataset.m==='activo'?'Asistente encendido':b.dataset.m==='recados'?'Asistente en «solo recados»':'Asistente apagado',true);}});
+ el.querySelector('.vz-g').onclick=async e=>{if(await guarda({mensaje:el.querySelector('.vz-msg').value,extra:el.querySelector('.vz-ex').value},e.currentTarget))toast('Guardado',true);};}
+async function guardarConf(seccion,valor,b){const t0=b.textContent;b.disabled=true;b.textContent='Guardando…';const r=await admPost('seg-adm-config',{seccion,valor});b.disabled=false;b.textContent=t0;
   if(!r.ok){toast(r.error||'No se ha podido guardar',false);return false;}ADM.conf=r.conf;aplicarConf(r.conf);toast('Guardado',true);return true;}
  async function pintaListas(){body.innerHTML='<div class="fac-vacio">Cargando…</div>';const c=await admConf();if(!c||ADM.tab!=='listas'){if(!c)body.innerHTML='<div class="fac-vacio">No se ha podido cargar</div>';return;}
   const L=JSON.parse(JSON.stringify(c.listas));
@@ -10094,7 +10121,8 @@ async function admConf(){if(!ADM.conf){const r=await (await fetch(`/api/schedule
    <div class="adm-card im-card"></div>
    <div class="adm-card ap-card"></div>
    <div class="adm-card lg-card"></div>
-   <div class="adm-card pl-card"></div>`;
+   <div class="adm-card pl-card"></div>
+   <div class="adm-card vz-card"></div>`;
   const $b=q=>body.querySelector(q);
   $b('.t-g').onclick=e=>guardarConf('tarjeta',{importe:$b('.t-i').value.replace(',','.'),meses:$b('.t-m').value},e.target);
   $b('.h-g').onclick=async e=>{if($b('.h-b').checked&&H.borrador&&!await admSiNo('Los tickets que se hagan desde el panel saldrán ya aprobados en Holded, con su número definitivo.'))return;guardarConf('holded',{borrador:!$b('.h-b').checked,rgpd:$b('.h-r').value},e.target);};
@@ -10140,6 +10168,7 @@ async function admConf(){if(!ADM.conf){const r=await (await fetch(`/api/schedule
   apEditor($b('.ap-card'),c.app||{servicios:[],promos:[]},guardarConf);
   lgEditor($b('.lg-card'),c.legal||{},ADM.legalBase||{},guardarConf);
   plEditor($b('.pl-card'),c.plantillas||{},guardarConf);
+  vzEditor($b('.vz-card'));
  }
  // A quién llega el resumen diario
  async function pintaMail(){const aj=await ajustesAdm();if(!aj||ADM.tab!=='mail')return;const E=(ADM.mails=ADM.mails||aj.emails.slice());
@@ -15034,6 +15063,7 @@ async function cursoEquipoUno(box,CID){const R=WIKI_RUTAS.find(x=>x.id===CID);if
 // ── School: «Enséñamelo» (lleva a la pantalla real y señala dónde tocar) y Novedades ──
 // NOVEDADES: cada cambio de la app que note el equipo se apunta aquí (lo más nuevo arriba). Ver CLAUDE.md del proyecto.
 const NOVEDADES=[
+{f:'2026-12-03',t:'Configuración › Ajustes › Asistente de llamadas: el asistente que coge el teléfono cuando no contestáis. Se enciende, se apaga o se deja en «solo recados» desde ahí, y salen las últimas llamadas con su resumen.',dir:1},
 {f:'2026-12-03',t:'Ficha › Facturas: cada cobro dice cuántas sesiones paga y lo puedes cambiar («Paga 1 sesión · cambiar»). Sirve, por ejemplo, si alguien pagó la de ese día y la siguiente en el mismo ticket.',adm:1},
 {f:'2026-12-03',t:'Packs compartidos: cuando se acaba el pack que comparten dos pacientes y uno paga otro, toca «Seguir con su pack nuevo» en Facturas de su ficha y las sesiones de los dos se descuentan del nuevo (también las que hicieron entre medias).',adm:1},
 {f:'2026-12-03',t:'Mi carpeta, más bonita: cada documento se ve en pequeño (la foto, la primera página del PDF o la hoja con lo que has escrito), las carpetas tienen forma de carpeta y el bloc de notas parece un bloc de verdad.',ver:{sec:'docs'}},
