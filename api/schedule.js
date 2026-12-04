@@ -4824,7 +4824,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
             hilo: (() => { try { const h = JSON.parse(F.HILO || '[]'); return Array.isArray(h) ? h : []; } catch (e) { return []; } })(), hiloPend: !!F['HILO PENDIENTE'] }; };
         if (action === 'seg-sug-contar') {
           const [nuevas, resp] = await Promise.all([
-            lector ? todosT(SUG, `fields[]=RESUMEN&filterByFormula=${encodeURIComponent(veApp ? "OR({ESTADO}='Nueva',{ESTADO}='Vista',{ESTADO}='',{HILO PENDIENTE})" : `AND(OR({ESTADO}='Nueva',{ESTADO}='Vista',{ESTADO}='',{HILO PENDIENTE}),${sinApp})`)}`) : [],
+            lector ? todosT(SUG, `fields[]=RESUMEN&filterByFormula=${encodeURIComponent(veApp ? "OR(AND(OR({ESTADO}='Nueva',{ESTADO}='Vista',{ESTADO}=''),LEN({NOTA}&'')=0,LEN({HILO}&'')<3),{HILO PENDIENTE})" : `AND(OR(AND(OR({ESTADO}='Nueva',{ESTADO}='Vista',{ESTADO}=''),LEN({NOTA}&'')=0,LEN({HILO}&'')<3),{HILO PENDIENTE}),${sinApp})`)}`) : [],
             todosT(SUG, `fields[]=RESUMEN&filterByFormula=${encodeURIComponent(`AND(${mias},${RESPONDIDA},NOT({RESPUESTA VISTA}))`)}`)]);
           return res.status(200).json({ ok: true, lector, nuevas: nuevas.length, respuestas: resp.length });
         }

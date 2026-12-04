@@ -9132,6 +9132,8 @@ let _sugIv=null;
 async function sugContar(){if(!fisioActual)return;
  if(!_sugIv)_sugIv=setInterval(()=>{if(!document.hidden)sugContar();},120000);
  try{const r=await comPost('seg-sug-contar');if(!r.ok)return;SUG.n={rec:r.nuevas||0,mias:r.respuestas||0};sugBadge();}catch(e){}}
+// Pendiente de contestar: nueva sin respuesta (ni nota ni mensaje en el hilo), o con un mensaje nuevo de quien la envió
+const sugPend=x=>!!x.hiloPend||(x.estado==='Nueva'&&!x.respuesta&&!(x.hilo&&x.hilo.length));
 function sugBadge(){const n=(SUG.n.rec||0)+(SUG.n.mias||0);[['sb-sug-badge',n],['pmSugN',n]].forEach(([i,v])=>{const e=$(i);if(e){e.textContent=v||'';e.style.display=v?'':'none';}});
  document.querySelectorAll('.sug-tabs i[data-n]').forEach(i=>{const v=SUG.n[i.dataset.n]||0;i.textContent=v||'';i.style.display=v?'':'none';});}
 const sugFecha=iso=>{if(!iso)return '';const d=new Date(iso),h=new Date(),k=x=>x.toLocaleDateString('en-CA',{timeZone:'Europe/Madrid'}),ay=new Date();ay.setDate(h.getDate()-1);const hm=d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'});
@@ -9226,7 +9228,7 @@ async function sugLista(body,modo){
  const pinta=()=>{const d=SUG.d;if(!d)return;
   const base=rec?d.sugerencias:d.mias,orden=x=>x.estado==='Nueva'?0:x.estado==='Aceptada'?1:2;
   const L=base.slice().sort((a,b)=>orden(a)-orden(b)||String(b.fecha).localeCompare(String(a.fecha)));
-  SUG.n.rec=d.sugerencias.filter(x=>x.estado==='Nueva'||x.hiloPend).length;SUG.n.mias=d.mias.filter(x=>(x.estado!=='Nueva'||!!x.respuesta)&&!x.respuestaVista).length;sugBadge();
+  SUG.n.rec=d.sugerencias.filter(sugPend).length;SUG.n.mias=d.mias.filter(x=>(x.estado!=='Nueva'||!!x.respuesta)&&!x.respuestaVista).length;sugBadge();
   body.innerHTML=L.length?L.map(x=>{const cer=sugCerrada(x),abierta=rec&&SUG.resp===x.id,nuevaResp=(!rec&&(x.estado!=='Nueva'||!!x.respuesta||(x.hilo||[]).length)&&!x.respuestaVista)||(rec&&x.hiloPend);
    // Conversación: después de la primera respuesta, los dos pueden seguir escribiendo en la misma sugerencia
    const H=x.hilo||[],puede=x.origen!=='Paciente'&&(!!x.respuesta||H.length||(!rec&&x.estado!=='Nueva'));
