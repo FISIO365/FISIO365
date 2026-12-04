@@ -834,6 +834,10 @@ body.solo-equipo #tabbar,body.solo-equipo #notifBtn,body.solo-equipo .nm-head sp
 
 
 .tl-sec{margin:18px 4px 10px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8a7d74}
+.th-l{background:#fff;border:1.5px solid #f0e2d8;border-radius:22px;padding:4px 16px;margin:0 0 14px}.th{display:flex;align-items:center;gap:12px;padding:13px 0}.th+.th{border-top:1px solid #f4ebe3}
+.th-k{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid #ecc3ad;display:flex;align-items:center;justify-content:center}.th-k svg{width:16px;height:16px;fill:none;stroke:#c2552e;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.th-t{flex:1;min-width:0}.th-t b{display:block;font-size:14.5px;font-weight:600;color:#1a1a1a}.th-t span{display:block;font-size:12.5px;color:#8a7d74;margin-top:1px}.th-t span::first-letter{text-transform:uppercase}
+.th-c{flex:none;font-style:normal;font-size:11px;font-weight:600;color:#a8461f;background:#fdf1ea;border-radius:99px;padding:3px 10px}
 
 
 
@@ -1051,6 +1055,7 @@ body.solo-equipo #tabbar,body.solo-equipo #notifBtn,body.solo-equipo .nm-head sp
  <div id="atlasCard"></div>
  <div class="tl-sec">Talleres en el centro</div>
  <div id="talLista"></div>
+ <div id="talHechos"></div>
  </div>
  <div id="vistaPromos" style="display:none;">
  <div class="date-h" style="margin-top:4px;"><div class="date-today" style="font-size:20px;">Promociones</div><div class="date-sub">Ofertas para pacientes de FISIO365</div></div>
@@ -1841,8 +1846,11 @@ function promosActivas(){const h=new Date().toISOString().slice(0,10);return PRO
 function htmlPromo(p,i,solo){p=promoRegalo(p);const b=p.boton?`<div class="pr-b"><button onclick="accionPromo(${i})">${escF(p.boton)}</button></div>`:'';return `<div class="pr ${p.color==='Negro'?'Negro':'Naranja'}${solo?' solo':''}">${p.etiqueta?`<div class="pr-et">${escF(p.etiqueta)}</div>`:''}<h4>${escF(p.titulo)}</h4>${p.texto?`<p>${escF(p.texto)}</p>`:''}${b}</div>`;}
 function accionPromo(i){const p=promoRegalo(PROMOS[i]);if(!p)return;if(p.accion==='reservar')return abrirReserva();if(p.accion==='chat')return showSection('mensajes');if(p.accion==='packs')return abrirPacks();if(/^(https?:|\/)/.test(p.accion||''))window.open(p.accion,'_blank');}
 // ── Talleres y cursos (los crea la clínica en el panel; se reserva y paga en /taller/<id>) ──
-let TALLERES=null;
-async function cargarTalleres(){try{const r=await (await fetch('/api/schedule?action=talleres-app&t='+Date.now())).json();TALLERES=r.ok?(r.talleres||[]):[];}catch(e){TALLERES=TALLERES||[];}return TALLERES;}
+let TALLERES=null,TAL_HECHOS=[];
+async function cargarTalleres(){try{const r=await (await fetch('/api/schedule?action=talleres-app&t='+Date.now())).json();TALLERES=r.ok?(r.talleres||[]):[];TAL_HECHOS=r.ok?(r.hechos||[]):TAL_HECHOS;}catch(e){TALLERES=TALLERES||[];}return TALLERES;}
+// «Realizados»: los talleres que ya se hicieron
+function htmlTalHechos(){if(!TAL_HECHOS.length)return '';
+ return `<div class="tl-sec">Realizados</div><div class="th-l">${TAL_HECHOS.map(T=>`<div class="th"><i class="th-k"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i><div class="th-t"><b>${talEsc(T.titulo)}</b><span>${talEsc(talFechaApp({fecha:T.fecha}))}</span>${T.fisio?`<span>${talEsc('Con '+T.fisio+' · FISIO365')}</span>`:''}</div>${T.lleno?'<em class="th-c">Completo</em>':''}</div>`).join('')}</div>`;}
 function talFechaApp(T){const D=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],M=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],d=new Date(T.fecha+'T12:00:00');return `${D[d.getDay()]} ${d.getDate()} de ${M[d.getMonth()]}${T.hora?' · '+T.hora+(T.fin?'–'+T.fin:''):''}`;}
 const talEsc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // ── Anuncios de «Talleres y cursos»: un solo molde para todos (cursos, talleres y los que vengan) ──
@@ -1908,7 +1916,8 @@ async function atlasAvisame(b){if(!patient)return;b.disabled=true;b.textContent=
   try{localStorage.setItem('f365_atlas_av_'+patient.id,'1');}catch(e){}pintarAtlasAv();}
  catch(e){b.disabled=false;b.textContent='Avisadme cuando salga';toast('No se ha podido apuntar. Inténtalo de nuevo.',false);}}
 async function pintarTalleres(){const AC=document.getElementById('atlasCard');if(AC&&!AC.innerHTML)AC.innerHTML=htmlAtlas();pintarAtlasAv();const L=document.getElementById('talLista');if(!L)return;if(!TALLERES)L.innerHTML='<div class="pr-vacio">Cargando…</div>';
- const T=await cargarTalleres();L.innerHTML=T.length?T.map(htmlTaller).join(''):'<div class="pr-vacio">Ahora mismo no hay ninguno programado. ¡Vuelve pronto!</div>';}
+ const T=await cargarTalleres();L.innerHTML=T.length?T.map(htmlTaller).join(''):'<div class="pr-vacio">Ahora mismo no hay ninguno programado. ¡Vuelve pronto!</div>';
+ const HE=document.getElementById('talHechos');if(HE)HE.innerHTML=htmlTalHechos();}
 // En Hoy: el próximo con plazas libres (se puede cerrar)
 async function pintarTalHoy(){const H=document.getElementById('talHoy');if(!H)return;const T=(await cargarTalleres()).filter(x=>x.quedan>0)[0];let k='';try{k=localStorage.getItem('f365_talx')||'';}catch(e){}
  if(!T||k===T.id){H.innerHTML='';return;}

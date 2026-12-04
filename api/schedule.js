@@ -4446,7 +4446,9 @@ module.exports = async function handler(req, res) {
     const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
     const L = (await talleresTodos()).filter(T => T.activo !== false && T.fecha >= hoy).sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
     const out = []; for (const T of L) { const ins = await tallerInscritos(T).catch(() => ({ total: 0 })); out.push({ id: T.id, tipo: T.tipo || 'taller', titulo: T.titulo, sub: T.sub || '', fecha: T.fecha, hora: T.hora || '', fin: T.fin || '', precio: Number(T.precio) || 0, plazas: Number(T.plazas) || 0, quedan: T.completo ? 0 : Math.max(0, (Number(T.plazas) || 0) - ins.total), completo: !!T.completo, fisio: T.fisio || '', practica: T.practica || [], llevar: T.llevar || '', url: `${APPU()}/taller/${T.id}-pagar` }); }
-    res.setHeader('Cache-Control', 'no-store'); return res.status(200).json({ ok: true, talleres: out });
+    // Los que ya se hicieron (los más recientes), para el apartado «Realizados»
+    const hechos = []; for (const T of (await talleresTodos()).filter(T => T.fecha < hoy).sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 8)) { const ins = await tallerInscritos(T).catch(() => ({ total: 0 })); hechos.push({ id: T.id, tipo: T.tipo || 'taller', titulo: T.titulo, fecha: T.fecha, hora: T.hora || '', fin: T.fin || '', fisio: T.fisio || '', lleno: !!T.completo || ins.total >= (Number(T.plazas) || 1) }); }
+    res.setHeader('Cache-Control', 'no-store'); return res.status(200).json({ ok: true, talleres: out, hechos });
   }
   if (action === 'taller-datos') { // datos de las personas apuntadas a un taller (tras pagar)
     const q = req.body || {}, id = String(q.t || ''), sid = String(q.s || '');

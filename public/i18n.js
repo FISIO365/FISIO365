@@ -313,6 +313,7 @@
 "Adelantos del curso": ["Avançaments del curs","Course previews"],
 "Adelantos en vídeo": ["Avançaments en vídeo","Video previews"],
 "Talleres en el centro": ["Tallers al centre","Workshops at the clinic"],
+"Realizados": ["Fets","Already held"],
 "Curso online de hernia discal lumbar": ["Curs en línia d'hèrnia discal lumbar","Online course for lumbar disc herniation"],
 "Un plan para tu espalda, paso a paso: test inicial, vídeos de cada ejercicio y tu fisio por chat.": ["Un pla per a la teva esquena, pas a pas: test inicial, vídeos de cada exercici i el teu fisio per xat.","A step-by-step plan for your back: a starting test, videos of every exercise and your physio on chat."],
 "Curiosea la app": ["Xafardeja l'app","Explore the app"],
