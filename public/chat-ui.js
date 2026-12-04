@@ -1,4 +1,4 @@
-/* FISIO365 · Chat paciente ↔ fisio (texto, fotos y PDFs)
+/* FISIO365 · Chat paciente ↔ fisio (texto, fotos, vídeos y PDFs)
    Uso: FisioChat.montar(elemento, { rol:'paciente'|'fisio', pacienteId, pacienteNombre, pwd, fisio:{id,nombre,foto}, sinFisio, alto })
    Cada conversación es de un paciente con UN fisio (como WhatsApp): solo se cargan los mensajes de ese fisio
    (y, si sinFisio=true, los antiguos que no tienen fisio).
@@ -21,6 +21,10 @@
   .fc-tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:#ffe9e9;color:#c33;border-radius:99px;padding:2px 8px;margin-bottom:4px}
   .fc-img{display:block;margin:-4px -8px 6px;border-radius:14px;overflow:hidden;max-width:240px;background:#f7e6dd}
   .fc-img img{display:block;width:100%;height:auto;max-height:280px;object-fit:cover}
+  .fc-vid{display:block;margin:-4px -8px 6px;border-radius:14px;overflow:hidden;max-width:260px;background:#000}
+  .fc-vid video{display:block;width:100%;max-height:340px}
+  .fc-prog{height:4px;border-radius:99px;background:rgba(255,255,255,.2);margin:6px 0 2px;overflow:hidden}.fc-b.ellos .fc-prog{background:#f3efea}
+  .fc-prog i{display:block;height:100%;background:#c2552e;border-radius:99px;transition:width .2s}
   .fc-pdf{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;background:rgba(217,119,79,.18);border-radius:14px;padding:10px 12px;margin:-2px -6px 6px;min-width:200px}
   .fc-b.yo .fc-pdf{background:rgba(255,255,255,.1)}
   .fc-pdf i{font-style:normal;width:36px;height:42px;border-radius:8px;background:#d9774f;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
@@ -70,7 +74,13 @@
   // Las fotos se reducen a 1600 px (suelen quedar en 300-600 KB) para que se envíen rápido
   async function prepararArchivo(file) {
     const esImg = /^image\//.test(file.type) || /\.(heic|heif)$/i.test(file.name);
-    if (!esImg && file.type !== 'application/pdf') throw new Error('Solo puedes enviar fotos o PDFs');
+    const esVid = /^video\//.test(file.type) || /\.(mp4|mov|m4v|webm)$/i.test(file.name);
+    if (esVid) { // los vídeos se suben directos al almacén (hasta 300 MB)
+      if (file.size > 300 * 1048576) throw new Error('El vídeo pesa más de 300 MB. Recórtalo un poco o mándalo en dos.');
+      const tipo = /^video\//.test(file.type) ? file.type : (/\.mov$/i.test(file.name) ? 'video/quicktime' : /\.webm$/i.test(file.name) ? 'video/webm' : 'video/mp4');
+      return { nombre: file.name || 'video.mp4', tipo, blob: file, bytes: file.size, video: true };
+    }
+    if (!esImg && file.type !== 'application/pdf') throw new Error('Solo puedes enviar fotos, vídeos o PDFs');
     if (esImg && file.type !== 'image/gif') {
       try {
         const bmp = await createImageBitmap(file);
@@ -93,7 +103,7 @@
       <div class="fc-elegir" hidden></div>
       <div class="fc-prev"><img alt="" hidden><div class="n"></div><button type="button" aria-label="Quitar archivo">×</button></div>
       <form class="fc-esc">
-        <input type="file" accept="image/*,application/pdf" hidden>
+        <input type="file" accept="image/*,application/pdf,video/*" hidden>
         <button type="button" class="fc-btn fc-adj" aria-label="Adjuntar foto o PDF"><svg viewBox="0 0 24 24"><path d="M21.4 11.1 12.2 20.3a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>
         <textarea rows="1" maxlength="4000" placeholder="Escribe un mensaje…" aria-label="Mensaje"></textarea>
         <button type="submit" class="fc-btn fc-env" aria-label="Enviar" disabled><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
@@ -128,21 +138,23 @@
       const mio = m.de === yo;
       const autor = !mio && m.de === 'fisio' && yo === 'paciente' && m.fisioNombre && !(fisio && m.fisioId === fisio.id) ? `<div class="fc-autor">${esc(m.fisioNombre)}</div>` : '';
       const puedeGuardar = yo === 'fisio' && m.de === 'paciente' && !m._enviando && !m.antiguo && /^rec[A-Za-z0-9]{14}$/.test(m.id);
-      const adj = (m.adjuntos || []).map((a, i) => (/^image\//.test(a.tipo)
+      const adj = (m.adjuntos || []).map((a, i) => (/^video\//.test(a.tipo)
+        ? `<div class="fc-vid"><video src="${esc(a.url)}#t=0.1" controls playsinline preload="metadata"></video></div>${m._enviando && m._prog != null ? `<div class="fc-prog"><i style="width:${m._prog}%"></i></div>` : ''}`
+        : /^image\//.test(a.tipo)
         ? `<a class="fc-img" href="${esc(a.url)}" target="_blank" rel="noopener"><img src="${esc(a.mini || a.url)}" alt="${esc(a.nombre)}" loading="lazy"></a>`
         : `<a class="fc-pdf" href="${esc(a.url)}" target="_blank" rel="noopener"><i>PDF</i><div><b>${esc(a.nombre)}</b><span>${a.bytes ? kb(a.bytes) + ' · ' : ''}Toca para abrir</span></div></a>`)
         + (puedeGuardar ? ((a.enFicha || guardados.has(m.id + ':' + i))
           ? `<button type="button" class="fc-guardar ok" disabled><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Guardado en su ficha</button>`
           : `<button type="button" class="fc-guardar" data-m="${esc(m.id)}" data-i="${i}"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>Guardar en su ficha</button>`) : '')).join('');
       const d = new Date(m.fecha);
-      return `<div class="fc-b ${mio ? 'yo' : 'ellos'}${m._enviando ? ' fc-enviando' : ''}">${autor}${m.etiqueta ? `<span class="fc-tag">${esc(m.etiqueta)}</span><br>` : ''}${adj}${m.texto ? enlaces(m.texto) : ''}<small class="fc-t">${m._enviando ? 'Enviando…' : d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}${mio && !m._enviando ? tic(m.leido) : ''}</small></div>`;
+      return `<div class="fc-b ${mio ? 'yo' : 'ellos'}${m._enviando ? ' fc-enviando' : ''}">${autor}${m.etiqueta ? `<span class="fc-tag">${esc(m.etiqueta)}</span><br>` : ''}${adj}${m.texto ? enlaces(m.texto) : ''}<small class="fc-t">${m._enviando ? (m._prog != null && m._prog < 100 ? 'Subiendo vídeo · ' + m._prog + ' %' : 'Enviando…') : d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}${mio && !m._enviando ? tic(m.leido) : ''}</small></div>`;
     }
     function pintar(forzarAbajo) {
       const abajo = forzarAbajo || hilo.scrollHeight - hilo.scrollTop - hilo.clientHeight < 80;
       if (!mensajes.length) {
         hilo.innerHTML = yo === 'paciente'
-          ? `<div class="fc-vacio"><b>Escríbenos cuando quieras</b>Dudas con tus ejercicios, cómo te encuentras o fotos de tus informes. También puedes enviar PDFs.</div>`
-          : `<div class="fc-vacio"><b>Aún no hay mensajes</b>Escríbele o envíale una foto o un PDF.</div>`;
+          ? `<div class="fc-vacio"><b>Escríbenos cuando quieras</b>Dudas con tus ejercicios, cómo te encuentras o fotos de tus informes. También puedes enviar vídeos y PDFs.</div>`
+          : `<div class="fc-vacio"><b>Aún no hay mensajes</b>Escríbele o envíale una foto, un vídeo o un PDF.</div>`;
         return;
       }
       let dia = '';
@@ -196,7 +208,7 @@
         adjunto = await prepararArchivo(f);
         const im = prev.querySelector('img');
         if (adjunto.img) { im.src = URL.createObjectURL(adjunto.blob); im.hidden = false; } else im.hidden = true;
-        prev.querySelector('.n').innerHTML = `${esc(adjunto.nombre)}<span>${adjunto.img ? 'Foto' : 'PDF'} · ${kb(adjunto.bytes)}</span>`;
+        prev.querySelector('.n').innerHTML = `${esc(adjunto.nombre)}<span>${adjunto.img ? 'Foto' : adjunto.video ? 'Vídeo' : 'PDF'} · ${kb(adjunto.bytes)}</span>`;
         prev.classList.add('on'); puedeEnviar();
       } catch (e) { alert(e.message); }
       preparando = false; puedeEnviar();
@@ -209,12 +221,22 @@
       const texto = ta.value.trim();
       if (preparando || (!texto && !adjunto) || (yo === 'paciente' && !fisio)) return;
       const adj = adjunto;
-      const temp = { id: 'tmp' + Date.now(), de: yo, texto, fecha: new Date().toISOString(), _enviando: true,
+      const temp = { id: 'tmp' + Date.now(), de: yo, texto, fecha: new Date().toISOString(), _enviando: true, _prog: adj && adj.video ? 0 : null,
         adjuntos: adj ? [{ url: URL.createObjectURL(adj.blob), nombre: adj.nombre, tipo: adj.tipo, bytes: adj.bytes }] : [] };
       mensajes.push(temp); pintar(true);
       ta.value = ''; ta.style.height = 'auto'; adjunto = null; prev.classList.remove('on'); puedeEnviar();
       try {
-        const archivo = adj ? { nombre: adj.nombre, tipo: adj.tipo, base64: await leerBase64(adj.blob) } : null;
+        let archivo = null;
+        if (adj && adj.video) { // 1) pedir el enlace de subida  2) subir el vídeo directo al almacén  3) mandar el mensaje con su enlace
+          const pr = await (await fetch('/api/schedule?action=video-subida', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pacienteId: o.pacienteId, pwd: o.pwd || '', nombre: adj.nombre, tipo: adj.tipo, bytes: adj.bytes }) })).json().catch(() => ({ ok: false, error: 'Error de conexión' }));
+          if (!pr.ok) throw new Error(pr.error || 'No se ha podido preparar el vídeo');
+          let ultimo = 0;
+          await new Promise((ok, ko) => { const x = new XMLHttpRequest(); x.open('PUT', pr.subir); x.setRequestHeader('Content-Type', adj.tipo); x.setRequestHeader('x-upsert', 'true');
+            x.upload.onprogress = ev => { if (!ev.lengthComputable) return; const pc = Math.round(ev.loaded / ev.total * 100); if (pc - ultimo >= 3 || pc === 100) { ultimo = pc; temp._prog = pc; pintar(false); } };
+            x.onload = () => (x.status >= 200 && x.status < 300) ? ok() : ko(new Error('No se ha podido subir el vídeo (' + x.status + ')'));
+            x.onerror = () => ko(new Error('Se ha cortado la subida del vídeo')); x.send(adj.blob); });
+          archivo = { nombre: adj.nombre, tipo: adj.tipo, bytes: adj.bytes, ref: pr.ref };
+        } else if (adj) archivo = { nombre: adj.nombre, tipo: adj.tipo, base64: await leerBase64(adj.blob) };
         const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
           action: 'enviar', de: yo, pwd: o.pwd || '', pacienteId: o.pacienteId, pacienteNombre: o.pacienteNombre || '',
           fisioId: (o.rol === 'fisio' ? o.fisio && o.fisio.id : fisio && fisio.id) || '', fisioNombre: (o.rol === 'fisio' ? o.fisio && o.fisio.nombre : fisio && fisio.nombre) || '',

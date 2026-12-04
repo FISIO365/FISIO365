@@ -4746,6 +4746,25 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
   }
 
   // ── ASISTENTE DE LLAMADAS (ElevenLabs): ver api/_voz.js ──
+  if (action === 'video-subida') { // Vídeo del chat: se sube directo al almacén (Supabase Storage) con un enlace firmado, sin pasar por aquí
+    const q = Object.assign({}, req.query || {}, req.method === 'POST' ? (req.body || {}) : {});
+    try {
+      const pwd = String(q.pwd || '').trim(), esFisio = !!pwd && pwd === String(process.env.FISIO_PASSWORD || 'FISIO365App').trim();
+      const pid = String(q.pacienteId || '');
+      if (!/^rec[A-Za-z0-9]{14}$/.test(pid)) return res.status(400).json({ ok: false, error: 'Falta el paciente' });
+      if (!esFisio) { const p = await at(`${PACIENTES}/${pid}`); if (!p || p.error) return res.status(403).json({ ok: false, error: 'No autorizado' }); }
+      const tipo = String(q.tipo || ''), bytes = Number(q.bytes) || 0, nombre = String(q.nombre || 'video.mp4').slice(0, 140);
+      if (!/^video\/(mp4|quicktime|webm|x-m4v|3gpp)$/.test(tipo)) return res.status(400).json({ ok: false, error: 'Ese formato de vídeo no vale (mejor MP4 o MOV)' });
+      if (bytes > 300 * 1048576) return res.status(413).json({ ok: false, error: 'El vídeo pesa más de 300 MB. Recórtalo un poco o mándalo en dos.' });
+      if (!PG.ALM.url) return res.status(500).json({ ok: false, error: 'Sin almacén de archivos' });
+      const crypto = require('crypto'), A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', b = crypto.randomBytes(14);
+      let id = 'att'; for (let i = 0; i < 14; i++) id += A[b[i] % 62];
+      const clave = crypto.randomBytes(16).toString('hex'), ruta = PG.rutaDe(id, nombre);
+      const d = await PG.almacen('firmar-subida', { ruta });
+      await PG.db().query('insert into archivos (id, clave, nombre, tipo, bytes, ruta) values ($1,$2,$3,$4,$5,$6)', [id, clave, nombre, tipo, bytes, ruta]);
+      return res.status(200).json({ ok: true, subir: d.url, ref: `/api/schedule?action=archivo&id=${id}&k=${clave}` });
+    } catch (e) { return res.status(200).json({ ok: false, error: /Operación desconocida/.test(e.message) ? 'Los vídeos aún no están activados' : 'No se ha podido preparar la subida: ' + e.message }); }
+  }
   if (action === 'com') { // Comunidades desde la app del paciente (api/_comunidad.js)
     const q = Object.assign({}, req.query || {}, req.method === 'POST' ? (req.body || {}) : {});
     try { return res.status(200).json(await require('./_comunidad').paciente(q, { at, PACIENTES })); } catch (e) { return res.status(200).json({ ok: false, error: 'No se ha podido: ' + e.message }); }

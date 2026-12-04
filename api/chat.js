@@ -141,7 +141,7 @@ export default async function handler(req) {
         const deFisio = f.Tipo === 'chat' ? f.De === 'fisio' : f.Tipo === 'fisio';
         if (!f.Visto && !deFisio) c.sinLeer++;
         const t = r.createdTime;
-        if (t > c.ultimo) { c.ultimo = t; c.texto = f.Texto || (f.Adjuntos?.length ? (/^image\//.test(f.Adjuntos[0].type) ? '📷 Foto' : '📄 ' + f.Adjuntos[0].filename) : ''); c.de = deFisio ? 'fisio' : 'paciente'; }
+        if (t > c.ultimo) { c.ultimo = t; c.texto = f.Texto || (f.Adjuntos?.length ? (/^image\//.test(f.Adjuntos[0].type) ? '📷 Foto' : /^video\//.test(f.Adjuntos[0].type) ? '🎬 Vídeo' : '📄 ' + f.Adjuntos[0].filename) : ''); c.de = deFisio ? 'fisio' : 'paciente'; }
       }
       const lista = Object.values(por).sort((a, b) => b.ultimo.localeCompare(a.ultimo));
       return json({ ok: true, conversaciones: lista });
@@ -185,8 +185,10 @@ export default async function handler(req) {
     if (de === 'fisio' && !esFisio) return json({ ok: false, error: 'No autorizado' }, 401);
     const txt = String(texto || '').slice(0, 4000).trim();
     if (!txt && !archivo) return json({ ok: false, error: 'Mensaje vacío' }, 400);
-    if (archivo) {
-      if (!TIPOS_OK.includes(archivo.tipo)) return json({ ok: false, error: 'Solo se pueden enviar fotos o PDFs' }, 400);
+    // Vídeo: ya subido al almacén (action=video-subida); aquí solo llega su enlace
+    const video = archivo && archivo.ref && /^video\//.test(archivo.tipo || '') && /^\/api\/schedule\?action=archivo&id=att[A-Za-z0-9]{14}&k=[0-9a-f]{32}$/.test(archivo.ref);
+    if (archivo && !video) {
+      if (!TIPOS_OK.includes(archivo.tipo)) return json({ ok: false, error: 'Solo se pueden enviar fotos, PDFs o vídeos' }, 400);
       if (!archivo.base64 || archivo.base64.length * 0.75 > MAX_BYTES) return json({ ok: false, error: 'El archivo es demasiado grande (máximo 2,5 MB)' }, 413);
     }
     try {
@@ -196,13 +198,14 @@ export default async function handler(req) {
         body: JSON.stringify({ fields: {
           PacienteId: pacienteId, PacienteNombre: pacienteNombre || '', FisioId: fisioId || '', FisioNombre: fisioNombre || '',
           Texto: txt, Fecha: fechaES(), Tipo: 'chat', De: deFisio ? 'fisio' : 'paciente',
-          Visto: deFisio, RespuestaLeida: !deFisio
+          Visto: deFisio, RespuestaLeida: !deFisio,
+          ...(video ? { Adjuntos: [{ id: archivo.ref.match(/id=(att[A-Za-z0-9]{14})/)[1] }] } : {})
         } })
       });
       const rec = await r.json();
       if (!rec.id) return json({ ok: false, error: rec.error?.message || 'No se ha podido guardar' }, 500);
       let fields = rec.fields;
-      if (archivo) {
+      if (archivo && !video) {
         const nombre = String(archivo.nombre || 'archivo').replace(/[^\w.\- ()áéíóúñÁÉÍÓÚÑ]/g, '_').slice(0, 120);
         const up = await fetch(`https://content.airtable.com/v0/${BASE_ID}/${rec.id}/${CAMPO_ADJUNTOS}/uploadAttachment`, {
           method: 'POST', headers: AT, body: JSON.stringify({ contentType: archivo.tipo, file: archivo.base64, filename: nombre })

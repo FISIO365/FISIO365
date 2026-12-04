@@ -4,6 +4,26 @@
 // Para añadir un texto nuevo: ponlo en D con su traducción [catalán, inglés]. «{}» = un trozo que cambia (nombre, número…).
 (function () {
   var D = {
+"Dudas con tus ejercicios, cómo te encuentras o fotos de tus informes. También puedes enviar vídeos y PDFs.": [
+"Dubtes amb els teus exercicis, com et trobes o fotos dels teus informes. També pots enviar vídeos i PDF.",
+"Questions about your exercises, how you're feeling or photos of your reports. You can also send videos and PDFs."
+],
+"Solo puedes enviar fotos, vídeos o PDFs": [
+"Només pots enviar fotos, vídeos o PDF",
+"You can only send photos, videos or PDFs"
+],
+"El vídeo pesa más de 300 MB. Recórtalo un poco o mándalo en dos.": [
+"El vídeo pesa més de 300 MB. Retalla'l una mica o envia'l en dos.",
+"The video is larger than 300 MB. Trim it a little or send it in two parts."
+],
+"Se ha cortado la subida del vídeo": [
+"S'ha tallat la pujada del vídeo",
+"The video upload was interrupted"
+],
+"No se ha podido preparar el vídeo": [
+"No s'ha pogut preparar el vídeo",
+"Couldn't prepare the video"
+],
 "Te invitan a una comunidad": [
 "Et conviden a una comunitat",
 "You're invited to a community"
