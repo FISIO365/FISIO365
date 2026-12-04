@@ -4827,9 +4827,8 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
             hilo: (() => { try { const h = JSON.parse(F.HILO || '[]'); return Array.isArray(h) ? h : []; } catch (e) { return []; } })(), hiloPend: !!F['HILO PENDIENTE'] }; };
         if (action === 'seg-sug-contar') {
           const [nuevas, resp] = await Promise.all([
-            lector ? todosT(SUG, `fields[]=ESTADO&fields[]=NOTA&fields[]=HILO&fields[]=${encodeURIComponent('HILO PENDIENTE')}&filterByFormula=${encodeURIComponent(veApp ? "OR(AND(OR({ESTADO}='Nueva',{ESTADO}='Vista',{ESTADO}=''),LEN({NOTA}&'')=0,LEN({HILO}&'')<3),{HILO PENDIENTE})" : `AND(OR(AND(OR({ESTADO}='Nueva',{ESTADO}='Vista',{ESTADO}=''),LEN({NOTA}&'')=0,LEN({HILO}&'')<3),{HILO PENDIENTE}),${sinApp})`)}`) : [],
-            todosT(SUG, `fields[]=ESTADO&fields[]=${encodeURIComponent('RESPUESTA VISTA')}&filterByFormula=${encodeURIComponent(`AND(${mias},${RESPONDIDA},NOT({RESPUESTA VISTA}))`)}`)]);
-          if (nuevas.length + resp.length > 1) console.log('SUG CONTAR', yo, JSON.stringify(nuevas.map(r => [r.id, r.fields.ESTADO, r.fields['HILO PENDIENTE'], (r.fields.NOTA || '').length, String(r.fields.HILO || '').length])), JSON.stringify(resp.map(r => [r.id, r.fields.ESTADO, r.fields['RESPUESTA VISTA']])));
+            lector ? todosT(SUG, `fields[]=RESUMEN&filterByFormula=${encodeURIComponent(veApp ? "OR(AND(OR({ESTADO}='Nueva',{ESTADO}='Vista',{ESTADO}=''),LEN({NOTA}&'')=0,LEN({HILO}&'')<3),{HILO PENDIENTE})" : `AND(OR(AND(OR({ESTADO}='Nueva',{ESTADO}='Vista',{ESTADO}=''),LEN({NOTA}&'')=0,LEN({HILO}&'')<3),{HILO PENDIENTE}),${sinApp})`)}`) : [],
+            todosT(SUG, `fields[]=RESUMEN&filterByFormula=${encodeURIComponent(`AND(${mias},${RESPONDIDA},NOT({RESPUESTA VISTA}))`)}`)]);
           return res.status(200).json({ ok: true, lector, nuevas: nuevas.length, respuestas: resp.length });
         }
         if (action === 'seg-sug-lista') {
