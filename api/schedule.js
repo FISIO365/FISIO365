@@ -1378,7 +1378,14 @@ function precioEspLimpio(x) {
 }
 // ── TALLERES Y CURSOS: se crean en el panel (Talleres) y salen en la app del paciente; la plaza se paga con Stripe en /taller/<id> ──
 const TALLER_SEMILLA = [{ id: 'hipopresivos', tipo: 'taller', titulo: 'Hipopresivos desde cero', sub: 'Aprende las bases de la técnica en un grupo reducido y con supervisión de una fisioterapeuta de suelo pélvico.', fecha: '2026-12-03', hora: '19:30', fin: '20:30', precio: 15, plazas: 5, fisio: 'Sara Arcusa', practica: ['Respiración costal y espiración', 'Postura y autoelongación', 'La técnica, paso a paso', 'De pie, a 4 apoyos y sentada', 'Corrección individual durante la práctica'], llevar: 'Ropa cómoda y esterilla', activo: true, desde: '2026-11-06' }];
-async function talleresTodos() { const L = await ajuste('talleres', null); return Array.isArray(L) ? L : TALLER_SEMILLA; }
+// Talleres que se dan de alta solos una vez (si dirección lo borra luego, no vuelve a salir)
+const TALLER_ALTAS = [{ id: 'hipopresivos-2', tipo: 'taller', titulo: 'Hipopresivos desde cero', sub: 'Segunda edición: aprende las bases de la técnica en un grupo reducido, con corrección individual de una fisioterapeuta de suelo pélvico.', fecha: '2026-12-18', hora: '20:00', fin: '21:00', precio: 15, plazas: 5, fisio: 'Sara Arcusa', practica: ['Respiración costal y espiración', 'Postura y autoelongación', 'La técnica, paso a paso', 'De pie, a 4 apoyos y sentada', 'Corrección individual durante la práctica'], llevar: 'Ropa cómoda y esterilla', activo: true, desde: '2026-12-04' }];
+async function talleresTodos() {
+  let L = await ajuste('talleres', null); L = Array.isArray(L) ? L : TALLER_SEMILLA;
+  const hechas = (await ajuste('talleres_altas', null)) || [], faltan = TALLER_ALTAS.filter(x => !hechas.includes(x.id));
+  if (faltan.length) { try { const nuevos = faltan.filter(x => !L.some(y => y.id === x.id)); if (nuevos.length) { L = L.concat(nuevos); await guardarAjuste('talleres', L, 'Alta automática'); } await guardarAjuste('talleres_altas', hechas.concat(faltan.map(x => x.id)), 'Alta automática'); } catch (e) {} }
+  return L;
+}
 const tallerCuando = T => { const d = new Date(T.fecha + 'T12:00:00'), D = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][d.getDay()], M = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][d.getMonth()]; return `${D} ${d.getDate()} de ${M} de ${d.getFullYear()}${T.hora ? ', ' + (T.fin ? 'de ' + T.hora + ' a ' + T.fin : 'a las ' + T.hora) : ''}`; };
 // Apuntados: pagos de Stripe de ese taller + los datos que rellenaron después
 const _tallerCache = {};
@@ -4496,7 +4503,10 @@ module.exports = async function handler(req, res) {
         try{var r=await (await fetch('/api/schedule?action=taller-datos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:${JSON.stringify(id)},s:${JSON.stringify(sid)},personas:ps})})).json();if(!r.ok)throw 0;this.style.display='none';document.getElementById('ok').style.display='block';window.scrollTo(0,0);}catch(e){b.disabled=false;b.textContent='Enviar';var m=document.getElementById('er');m.style.display='block';}};</script></body></html>`);
     }
     const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
-    if (hoy > T.fin) return res.status(200).send(pagina('Este taller ya se hizo', '¡Gracias por el interés! Escríbenos y te avisamos del próximo.', waL('Hola, avisadme del próximo ' + T.nombre) + 'Avisadme del próximo</a>'));
+    if (hoy > T.fin) { // enlace de un taller pasado: si hay otra edición del mismo, se manda allí
+      const otra = Object.values(TALLERES).filter(y => y.id !== id && y.activo && y.fin >= hoy && y.raw.titulo === T.raw.titulo).sort((a, b) => a.fin.localeCompare(b.fin))[0];
+      if (otra) { res.writeHead(302, { Location: `/taller/${otra.id}` }); return res.end(); }
+      return res.status(200).send(pagina('Este taller ya se hizo', '¡Gracias por el interés! Escríbenos y te avisamos del próximo.', waL('Hola, avisadme del próximo ' + T.nombre) + 'Avisadme del próximo</a>')); }
     if (!mPa) { // /taller/<id>: la página del taller (toda la info) con el botón para reservar → /taller/<id>-pagar
       const R = T.raw, e = escHtml, quedan = R.completo ? 0 : Math.max(0, T.plazas - (await tallerInscritos(R).catch(() => ({ total: 0 }))).total), base = `${APPU()}/taller/${id}`;
       const cuando = T.cuando.replace(/^./, c => c.toUpperCase()), pr = String(R.precio).replace('.', ',') + ' €', tipo = R.tipo === 'curso' ? 'Curso' : 'Taller';
