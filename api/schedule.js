@@ -4756,7 +4756,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
       const tipo = String(q.tipo || ''), bytes = Number(q.bytes) || 0, nombre = String(q.nombre || 'video.mp4').slice(0, 140);
       if (!/^video\/(mp4|quicktime|webm|x-m4v|3gpp)$/.test(tipo)) return res.status(400).json({ ok: false, error: 'Ese formato de vídeo no vale (mejor MP4 o MOV)' });
       if (bytes > 300 * 1048576) return res.status(413).json({ ok: false, error: 'El vídeo pesa más de 300 MB. Recórtalo un poco o mándalo en dos.' });
-      if (!PG.ALM.url) return res.status(500).json({ ok: false, error: 'Sin almacén de archivos' });
+      const PG = require('./_pg'); if (!PG.ALM.url) return res.status(500).json({ ok: false, error: 'Sin almacén de archivos' });
       const crypto = require('crypto'), A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', b = crypto.randomBytes(14);
       let id = 'att'; for (let i = 0; i < 14; i++) id += A[b[i] % 62];
       const clave = crypto.randomBytes(16).toString('hex'), ruta = PG.rutaDe(id, nombre);
