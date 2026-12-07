@@ -9218,6 +9218,7 @@ ${fuera ? `<p style="font-size:13px;color:#9a3d1d">${fuera} facturas de gastos n
     // Tarjetas regalo por recomendar: se pueden usar varias en el mismo cobro (p. ej. dos de 10 € = 20 €)
     const tjIds = [...new Set((Array.isArray(q.tarjetaIds) ? q.tarjetaIds : q.tarjetaId ? [q.tarjetaId] : []).map(String).filter(Boolean))].slice(0, 20);
     if (tjIds.length) {
+      const pr = await at(`${PACIENTES}/${pac}`);
       const act = await tarjetasActivas(pr.fields || {});
       tarjetas = tjIds.map(id => act.find(t => t.id === id)).filter(Boolean);
       if (tarjetas.length !== tjIds.length) return res.status(200).json({ ok: false, error: tjIds.length > 1 ? 'Alguna de esas tarjetas regalo ya no está disponible (usada o caducada).' : 'Esa tarjeta regalo ya no está disponible (usada o caducada).' });
