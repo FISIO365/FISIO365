@@ -9209,19 +9209,22 @@ ${fuera ? `<p style="font-size:13px;color:#9a3d1d">${fuera} facturas de gastos n
       const D = q.desglose.map(x => ({ m: String(x.m || '').trim().slice(0, 30), v: r2(String(x.v || '').replace(',', '.')) })).filter(x => x.m && x.v > 0);
       const totL = r2(lineas.reduce((t, l) => t + Number(l.uds || 0) * Number(l.precio || 0), 0));
       if (D.length < 2) return res.status(400).json({ ok: false, error: 'Pon al menos dos formas de pago con su importe' });
-      if (Math.abs(r2(D.reduce((t, x) => t + x.v, 0)) - totL) > 0.01 && !q.tarjetaId && !q.descuento) return res.status(200).json({ ok: false, error: `Las formas de pago suman ${r2(D.reduce((t, x) => t + x.v, 0))} € y el total es ${totL} €` });
+      if (Math.abs(r2(D.reduce((t, x) => t + x.v, 0)) - totL) > 0.01 && !q.tarjetaId && !(q.tarjetaIds || []).length && !q.descuento) return res.status(200).json({ ok: false, error: `Las formas de pago suman ${r2(D.reduce((t, x) => t + x.v, 0))} € y el total es ${totL} €` });
       desglose = D.map(x => `${x.m}: ${x.v}`).join(' · '); q.modoPago = 'Varias';
     }
     if (q.modoPago === PEND_PAGO && (q.pack || q.porSesion || q.gratis || desglose)) return res.status(200).json({ ok: false, error: 'Un pack o un pago en varias formas no se puede dejar pendiente: elige cómo paga' });
     if (q.dni && normDni(q.dni).length >= 8) await at(`${PACIENTES}/${pac}`, { method: 'PATCH', body: JSON.stringify({ fields: { DNI: String(q.dni).trim().toUpperCase() } }) });
-    let descuento = null, tarjeta = null;
-    if (q.tarjetaId) {
-      const pr = await at(`${PACIENTES}/${pac}`);
-      tarjeta = (await tarjetasActivas(pr.fields || {})).find(t => t.id === q.tarjetaId);
-      if (!tarjeta) return res.status(200).json({ ok: false, error: 'Esa tarjeta regalo ya no está disponible (usada o caducada).' });
-      const impT = Number((await conf().catch(() => CONF_DEF)).tarjeta.importe) || 10;
-      if (lineas.reduce((t, l) => t + Number(l.uds || 0) * Number(l.precio || 0), 0) < impT) return res.status(200).json({ ok: false, error: `El cobro tiene que ser de más de ${impT} € para descontar la tarjeta.` });
-      descuento = { importe: impT, texto: 'Tarjeta regalo por recomendar' + (tarjeta.por ? ' a ' + tarjeta.por.split(' ')[0] : '') };
+    let descuento = null, tarjetas = [];
+    // Tarjetas regalo por recomendar: se pueden usar varias en el mismo cobro (p. ej. dos de 10 € = 20 €)
+    const tjIds = [...new Set((Array.isArray(q.tarjetaIds) ? q.tarjetaIds : q.tarjetaId ? [q.tarjetaId] : []).map(String).filter(Boolean))].slice(0, 20);
+    if (tjIds.length) {
+      const act = await tarjetasActivas(pr.fields || {});
+      tarjetas = tjIds.map(id => act.find(t => t.id === id)).filter(Boolean);
+      if (tarjetas.length !== tjIds.length) return res.status(200).json({ ok: false, error: tjIds.length > 1 ? 'Alguna de esas tarjetas regalo ya no está disponible (usada o caducada).' : 'Esa tarjeta regalo ya no está disponible (usada o caducada).' });
+      const impT = Number((await conf().catch(() => CONF_DEF)).tarjeta.importe) || 10, impTot = r2(impT * tarjetas.length);
+      if (lineas.reduce((t, l) => t + Number(l.uds || 0) * Number(l.precio || 0), 0) < impTot) return res.status(200).json({ ok: false, error: tarjetas.length > 1 ? `El cobro tiene que ser de al menos ${impTot} € para descontar ${tarjetas.length} tarjetas.` : `El cobro tiene que ser de más de ${impT} € para descontar la tarjeta.` });
+      const por = [...new Set(tarjetas.map(t => (t.por || '').split(' ')[0]).filter(Boolean))];
+      descuento = { importe: impTot, texto: (tarjetas.length > 1 ? `${tarjetas.length} tarjetas regalo por recomendar` : 'Tarjeta regalo por recomendar') + (por.length ? ' a ' + por.join(' y ') : '') };
     }
     // Descuento a mano (cumpleaños 10 %, otro % o €): una línea en negativo en la factura
     if (q.descuento && !q.pack && !q.gratis) {
@@ -9274,10 +9277,10 @@ ${fuera ? `<p style="font-size:13px;color:#9a3d1d">${fuera} facturas de gastos n
     emitiendo = turno.catch(() => {});
     try { const r = await turno;
       if (q.descuento && /Regalo de cumpleaños/i.test(String(q.descuento.texto || '')) && !q.pack && !q.gratis) { const hoyU = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date()); await marcarCumpleUsado(pac, hoyU, q.quien).catch(() => false); }
-      if (tarjeta) { const hoyT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date()); const fT = { CANJEADA: hoyT };
+      for (const tarjeta of tarjetas) { const hoyT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date()); const fT = { CANJEADA: hoyT };
         if (!tarjeta.codigo) { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; fT['CÓDIGO'] = 'F365-' + Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join(''); fT.CADUCA = tarjeta.caduca; }
         await at(`tblr27u3cvtzfyqI6/${tarjeta.id}`, { method: 'PATCH', body: JSON.stringify({ fields: fT }) }).catch(() => {}); }
-      return res.status(200).json({ ok: true, tarjeta: !!tarjeta, num: r.num, borrador: !!r.borrador, total: r.total, otro: r.otro }); }
+      return res.status(200).json({ ok: true, tarjeta: tarjetas.length > 0, tarjetas: tarjetas.length, num: r.num, borrador: !!r.borrador, total: r.total, otro: r.otro }); }
     catch (e) {
       try { await at(`${FACTURAS_TABLE}/${rec}`, { method: 'PATCH', body: JSON.stringify({ fields: { [FF.estado]: 'Error' }, typecast: true }) }); } catch (x) {}
       return res.status(200).json({ ok: false, error: e.message });
