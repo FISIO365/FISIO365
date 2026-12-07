@@ -1407,6 +1407,29 @@ async function tallerInscritos(T, fresco) {
 // Mi equipo: con menos de 16 años el parte para el club lo acepta su padre, su madre o su tutor
 const menorDe16 = c => { c = String(c || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(c)) return false; const h = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); return (+h.slice(0, 4) - +c.slice(0, 4) - (h.slice(5) < c.slice(5) ? 1 : 0)) < 16; };
 // ── CUMPLEAÑOS: tarjeta animada para mandar por WhatsApp (/cumple/recID-R-firma; R=1 lleva el regalo del 10 % del mes) ──
+// El regalo del 10 % de cumpleaños se gasta una vez: al cobrar con «Cumpleaños · 10 %» (o al marcarlo a mano) se apunta la fecha (u)
+// y deja de salir en la agenda, en la ficha y en las notas de sus próximas citas
+async function marcarCumpleUsado(pid, fecha, quien, deshacer) {
+  if (!/^rec[A-Za-z0-9]{14}$/.test(pid || '')) return false;
+  let ok = false;
+  for (let i = 0; i < 5 && !ok; i++) {
+    if (i) await new Promise(r => setTimeout(r, 300 + Math.random() * 700));
+    _aj = { t: 0, v: null }; const fel = Object.assign({}, (await ajuste('cumples_felicitados', {})) || {}), fe = fel[pid];
+    if (!fe || typeof fe !== 'object' || !fe.r) return false;
+    const nv = Object.assign({}, fe); if (deshacer) { delete nv.u; delete nv.uQuien; } else { nv.u = fecha; nv.uQuien = String(quien || '').slice(0, 60); }
+    fel[pid] = nv; await guardarAjuste('cumples_felicitados', fel, String(quien || '').slice(0, 60));
+    await new Promise(r => setTimeout(r, 500));
+    _aj = { t: 0, v: null }; const v = ((await ajuste('cumples_felicitados', {})) || {})[pid];
+    ok = !!v && (deshacer ? !v.u : v.u === fecha);
+  }
+  if (ok && !deshacer) try { // quita la nota del regalo de sus próximas citas
+    const cs = await todosT('tblTPlcuiSjQngkaD', `filterByFormula=${encodeURIComponent(`AND(FIND('${pid}',ARRAYJOIN({PacienteRec})),FIND('Regalo de cumpleaños',{NOTAS}))`)}&fields[]=NOTAS&fields[]=ESTADO`);
+    for (const c of cs.filter(c => /PENDIENTE|DUDOSA/.test(String(nmA(c.fields.ESTADO)))).slice(0, 10)) {
+      const n = String(c.fields.NOTAS || '').split('\n').filter(l => !/Regalo de cumpleaños/.test(l)).join('\n').trim();
+      await at(`tblTPlcuiSjQngkaD/${c.id}`, { method: 'PATCH', body: JSON.stringify({ fields: { NOTAS: n } }) }).catch(() => {}); }
+  } catch (e) {}
+  return ok;
+}
 function firmaCumple(pid, r) { return require('crypto').createHmac('sha256', String(process.env.AIRTABLE_TOKEN || 'fisio365')).update('cumple:' + pid + ':' + (r ? 1 : 0)).digest('hex').slice(0, 10); }
 const enlaceCumple = (pid, r) => `${APPU()}/cumple/${pid}-${r ? 1 : 0}-${firmaCumple(pid, r)}`;
 // La tarta, en línea fina (la misma en la página y en la vista previa)
@@ -2550,6 +2573,13 @@ async function stripeApi(path, form) {
 }
 // Plazo para pagar por adelantado: hasta 24 h antes de la cita (como mínimo 2 h desde ahora y nunca después de la cita)
 function madridOffMs(ts) { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Madrid', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ts)).map(x => [x.type, x.value])); return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - Math.floor(ts / 60e3) * 60e3; }
+// ¿El plazo es el normal (24 h antes de la cita)? Si la cita es muy pronto, el plazo es más corto
+function pagoPlazo24(fecha, hora, limite) {
+  const f = String(fecha || '').slice(0, 10), m = String(hora || '').match(/(\d{1,2}):(\d{2})/), l = new Date(limite || 0).getTime();
+  if (!m || !/^\d{4}-\d{2}-\d{2}$/.test(f) || !l) return false;
+  const g = Date.UTC(+f.slice(0, 4), +f.slice(5, 7) - 1, +f.slice(8, 10), +m[1], +m[2]), cita = g - madridOffMs(g);
+  return Math.abs(l - (cita - 24 * 3600e3)) < 3 * 60e3;
+}
 function pagoLimite(fecha, hora) {
   const ahora = Date.now(), min = ahora + 2 * 3600e3, f = String(fecha || '').slice(0, 10), m = String(hora || '').match(/(\d{1,2}):(\d{2})/);
   if (!m || !/^\d{4}-\d{2}-\d{2}$/.test(f)) return new Date(min).toISOString();
@@ -2809,7 +2839,7 @@ if(D.estado!=='PENDIENTE DE PAGO'){C.innerHTML='<h1>Vaya…</h1><p class="sub">E
 var sel=-1;if((D.opciones||[]).length>1){D.opciones.forEach(function(o,i){if(sel<0&&Math.abs(o.v-D.importe)<0.01)sel=i;});if(sel<0)sel=0;D.importe=D.opciones[sel].v;}
 var lim=new Date(D.limite);
 function resto(){var ms=lim-new Date();if(ms<=0)return 'Plazo terminado';var h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);if(h>=24)return 'Te guardamos el hueco hasta el '+DL[lim.getDay()]+' '+lim.getDate()+' a las '+String(lim.getHours()).padStart(2,'0')+':'+String(lim.getMinutes()).padStart(2,'0');return 'Te guardamos el hueco '+(h?h+' h '+m+' min':m+' min')+' más';}
-C.innerHTML='<svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><rect class="p" x="6" y="11" width="36" height="26" rx="5"/><path class="p" d="M6 19h36M13 29h8"/></svg><h1 class="fi" style="animation-delay:.3s">Reserva tu cita'+(D.pila?', '+esc(D.pila):'')+'</h1><p class="sub fi" style="animation-delay:.4s">Para guardarte el hueco, '+((D.opciones||[]).length>1?'se paga por adelantado: la sesión o, si te va mejor, un pack.':'la sesión se paga por adelantado.')+'</p>'
+C.innerHTML='<svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><rect class="p" x="6" y="11" width="36" height="26" rx="5"/><path class="p" d="M6 19h36M13 29h8"/></svg><h1 class="fi" style="animation-delay:.3s">Reserva tu cita'+(D.pila?', '+esc(D.pila):'')+'</h1><p class="sub fi" style="animation-delay:.4s">Para guardarte el hueco, '+((D.opciones||[]).length>1?'se paga por adelantado: la sesión o, si te va mejor, un pack.':'la sesión se paga por adelantado.')+'</p><p class="sub fi" style="animation-delay:.45s;margin-top:-6px">'+(D.plazo24?'Tienes hasta <b>24 h antes de la cita</b> para pagar: hasta el <b>'+DL[lim.getDay()]+' '+lim.getDate()+' a las '+String(lim.getHours()).padStart(2,'0')+':'+String(lim.getMinutes()).padStart(2,'0')+'</b>. Si no, el hueco queda libre.':'Como tu cita es muy pronto, tienes hasta el <b>'+DL[lim.getDay()]+' '+lim.getDate()+' a las '+String(lim.getHours()).padStart(2,'0')+':'+String(lim.getMinutes()).padStart(2,'0')+'</b> para pagar. Si no, el hueco queda libre.')+'</p>'
  +cita+'<div class="fi" style="animation-delay:.6s">'+((D.opciones||[]).length>1?'<p class="elt">¿Qué quieres pagar?</p><div class="ops">'+D.opciones.map(function(o,i){var ahorro=o.s>1?(function(){var u=D.opciones.find(function(x){return x.s===1&&x.g===o.g;});return u?Math.round(u.v*o.s-o.v):0;})():0;return '<button type="button" class="op'+(i===sel?' on':'')+'" data-i="'+i+'"><span><b>'+esc(o.t.charAt(0).toUpperCase()+o.t.slice(1))+'</b>'+(ahorro>0?'<small>Te ahorras '+ahorro+' €</small>':o.s>1?'':'<small style="color:#8a7d74">Solo esta cita</small>')+'</span><em>'+eur(o.v)+'</em></button>';}).join('')+'</div>':'<div class="imp">'+eur(D.importe)+'</div>')+'<div class="reloj"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span id="rl">'+resto()+'</span></div>'
  +'<div class="pol"><b>Si necesitas cambiar o cancelar</b>, avísanos con <b>24 h de antelación</b> y movemos tu cita sin problema (o te devolvemos el pago). Si no avisas a tiempo o no vienes, la sesión se considera realizada y el pago no se devuelve.</div>'
  +'<label class="chk" id="ck"><input type="checkbox" id="ac">Entiendo y acepto estas condiciones</label>'
@@ -4194,7 +4224,7 @@ module.exports = async function handler(req, res) {
     }
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     const elige = /elige el paciente/.test(String(F['PAGO REGISTRO'] || '')) && !/Elige: /.test(String(F['PAGO REGISTRO'] || '')), opciones = elige ? (await pagoOpciones()).map(o => ({ t: o.t, s: o.s, g: o.g, v: o.v })) : [];
-    return res.status(200).send(paginaPago({ opciones, url: enlacePago(id), pila: pac.pila, fisio, fecha, hora, importe, limite: F['PAGO LÍMITE'] || '', estado, caducado: caducado && estado !== 'PAGADO', iban: PAGO_IBAN, titular: PAGO_TITULAR, concepto: `Cita ${fecha.split('-').reverse().slice(0, 2).join('/')} ${String(pac.nombre || '').toLowerCase().replace(/(^|\s)\S/g, x => x.toUpperCase()).split(' ').slice(0, 2).join(' ')}`.trim().slice(0, 60) }));
+    return res.status(200).send(paginaPago({ opciones, url: enlacePago(id), pila: pac.pila, fisio, fecha, hora, importe, limite: F['PAGO LÍMITE'] || '', plazo24: pagoPlazo24(fecha, hora, F['PAGO LÍMITE']), estado, caducado: caducado && estado !== 'PAGADO', iban: PAGO_IBAN, titular: PAGO_TITULAR, concepto: `Cita ${fecha.split('-').reverse().slice(0, 2).join('/')} ${String(pac.nombre || '').toLowerCase().replace(/(^|\s)\S/g, x => x.toUpperCase()).split(' ').slice(0, 2).join(' ')}`.trim().slice(0, 60) }));
   }
   // Encuesta de alta (antes «paciente feliz» en Tally): enlace personal por paciente, misma lógica que la de primera visita
   if (action === 'fin-og' || action === 'fin') {
@@ -6236,7 +6266,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           return out.sort((a, b) => (a.fecha + (a.hora || '')).localeCompare(b.fecha + (b.hora || '')));
         };
         // Regalo de cumpleaños (10 %) vigente para ese paciente en esa fecha: 30 días desde su cumple, si le felicitamos con regalo
-        const regaloCumple = async (pid, fecha) => { const fe = ((await ajuste('cumples_felicitados', {})) || {})[pid]; if (!fe || typeof fe !== 'object' || !fe.r || !okF(fe.f)) return null; const hasta = masDias(fe.f, 30); return fecha >= fe.f && fecha <= hasta ? { desde: fe.f, hasta } : null; };
+        const regaloCumple = async (pid, fecha) => { const fe = ((await ajuste('cumples_felicitados', {})) || {})[pid]; if (!fe || typeof fe !== 'object' || !fe.r || fe.u || !okF(fe.f)) return null; const hasta = masDias(fe.f, 30); return fecha >= fe.f && fecha <= hasta ? { desde: fe.f, hasta } : null; };
         const notaRegalo = h => `🎂 Regalo de cumpleaños: 10 % en esta sesión o en un pack (vale hasta el ${+h.slice(8)}/${+h.slice(5, 7)})`;
         const quienDa = q => ({ 'DADA POR': String(q.quien || '').trim().slice(0, 60) || 'Panel', 'DADA EL': new Date().toISOString() });
         const tiposDe = async (names) => { // nombres → ids de TIPO DE CITA (se crean si no existen)
@@ -6782,7 +6812,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
             if (faltan.length) await porLotes(PACIENTES, faltan, 'FULL NAME', nomP); revisar = await revisarCitas(todas, [q.fecha], id => nomP[id]); } catch (e) { revisar = []; } }
           // Cumpleaños (solo en la vista de un día): hoy (dif 0) o en los 3 días de antes o después
           // regalo: le felicitamos con el regalo de cumpleaños y la cita es de ese mismo mes (para acordarse del descuento)
-          const cumples = {}; if (okF(q.fecha)) { const f0 = new Date(q.fecha + 'T12:00:00'), fel = (await ajuste('cumples_felicitados', {})) || {}; pids.forEach(id => { const c = cumP[id], fe = fel[id] && typeof fel[id] === 'object' ? fel[id] : null, rg = !!(fe && fe.r && /^\d{4}-\d{2}-\d{2}$/.test(fe.f || '') && q.fecha >= fe.f && q.fecha <= masDias(fe.f, 30)); if (!/^\d{4}-\d{2}-\d{2}$/.test(c || '')) return; for (let n = -3; n <= 3; n++) { const d = new Date(f0); d.setDate(d.getDate() + n); const f = d.toISOString().slice(0, 10), md = c.slice(5) === '02-29' && +f.slice(0, 4) % 4 ? '02-28' : c.slice(5); if (f.slice(5) === md) { const e = +f.slice(0, 4) - +c.slice(0, 4); cumples[id] = { dif: n, fecha: f, edad: e > 0 && e < 110 ? e : 0, felicitado: !!(fe && fe.f === f), regalo: rg, enlace: enlaceCumple(id, 0), enlaceR: enlaceCumple(id, 1) }; break; } } if (!cumples[id] && rg) cumples[id] = { dif: null, fecha: fe.f, regalo: true, felicitado: true }; }); }
+          const cumples = {}; if (okF(q.fecha)) { const f0 = new Date(q.fecha + 'T12:00:00'), fel = (await ajuste('cumples_felicitados', {})) || {}; pids.forEach(id => { const c = cumP[id], fe = fel[id] && typeof fel[id] === 'object' ? fel[id] : null, rg = !!(fe && fe.r && !fe.u && /^\d{4}-\d{2}-\d{2}$/.test(fe.f || '') && q.fecha >= fe.f && q.fecha <= masDias(fe.f, 30)); if (!/^\d{4}-\d{2}-\d{2}$/.test(c || '')) return; for (let n = -3; n <= 3; n++) { const d = new Date(f0); d.setDate(d.getDate() + n); const f = d.toISOString().slice(0, 10), md = c.slice(5) === '02-29' && +f.slice(0, 4) % 4 ? '02-28' : c.slice(5); if (f.slice(5) === md) { const e = +f.slice(0, 4) - +c.slice(0, 4); cumples[id] = { dif: n, fecha: f, edad: e > 0 && e < 110 ? e : 0, felicitado: !!(fe && fe.f === f), regalo: rg, enlace: enlaceCumple(id, 0), enlaceR: enlaceCumple(id, 1) }; break; } } if (!cumples[id] && rg) cumples[id] = { dif: null, fecha: fe.f, regalo: true, felicitado: true }; }); }
           // Citas de quien tiene el regalo de cumpleaños vigente que aún no lo llevan apuntado en las notas (dadas antes de que se apuntara solo)
           { const conR = Object.entries(cumples).filter(([, x]) => x.regalo).map(([id]) => id); if (conR.length) { const fel = (await ajuste('cumples_felicitados', {})) || {};
             for (const r of rows.filter(r => conR.includes((r.fields['RELACIÓN - CITA'] || [])[0]) && /PENDIENTE|DUDOSA/.test(String(nmA(r.fields.ESTADO))) && !/Regalo de cumpleaños/.test(r.fields.NOTAS || '')).slice(0, 10)) {
@@ -6859,6 +6889,12 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
             if (ok) { delete _tallerCache[T.id]; return res.status(200).json({ ok: true }); }
           }
           return res.status(200).json({ ok: false, error: 'No se ha podido guardar, prueba otra vez' });
+        }
+        if (action === 'seg-agenda-cumple-usado') { // el regalo del 10 % ya se ha gastado (o deshacerlo)
+          if (!okId(q.pacienteId)) return res.status(400).json({ ok: false });
+          const hoyU = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
+          const ok = await marcarCumpleUsado(q.pacienteId, hoyU, q.quien, !!q.deshacer).catch(() => false);
+          return res.status(200).json({ ok, error: ok ? '' : 'No se ha podido apuntar' });
         }
         if (action === 'seg-agenda-cumple') { // apuntar que ya se le ha felicitado (q.fecha = el día de su cumple)
           if (!okId(q.pacienteId) || !okF(q.fecha)) return res.status(400).json({ ok: false });
@@ -9180,6 +9216,7 @@ ${fuera ? `<p style="font-size:13px;color:#9a3d1d">${fuera} facturas de gastos n
     const turno = emitiendo.then(() => emitirFactura(rec, q.quien, q.fisioElegido ? String(q.fisio || '') : undefined, descuento));
     emitiendo = turno.catch(() => {});
     try { const r = await turno;
+      if (q.descuento && /Regalo de cumpleaños/i.test(String(q.descuento.texto || '')) && !q.pack && !q.gratis) { const hoyU = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date()); await marcarCumpleUsado(pac, hoyU, q.quien).catch(() => false); }
       if (tarjeta) { const hoyT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date()); const fT = { CANJEADA: hoyT };
         if (!tarjeta.codigo) { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; fT['CÓDIGO'] = 'F365-' + Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join(''); fT.CADUCA = tarjeta.caduca; }
         await at(`tblr27u3cvtzfyqI6/${tarjeta.id}`, { method: 'PATCH', body: JSON.stringify({ fields: fT }) }).catch(() => {}); }
