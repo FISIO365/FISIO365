@@ -1600,7 +1600,9 @@ function repartirLotes(claves, lotes) {
   return out;
 }
 const valeCodigo = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; const b = require('crypto').randomBytes(6); for (let i = 0; i < 6; i++) s += A[b[i] % A.length]; return 'R-' + s; };
-const valeVista = r => { const F = r.fields || {}; return { id: r.id, codigo: F['CÓDIGO'] || '', para: F.PARA || '', de: F.DE || '', comprador: F.COMPRADOR || '', email: F.EMAIL || '', tel: F['TELÉFONO'] || '', tipo: F.TIPO || '', n: F.SESIONES || 0, importe: F.IMPORTE || 0, idioma: F.IDIOMA || '', entrega: F.ENTREGA || '', emailDestino: F['EMAIL DESTINO'] || '', fecha: F['FECHA ENVÍO'] || '', pago: F.PAGO || '', estado: F.ESTADO || '', pagado: F.PAGADO || '', enviada: F.ENVIADA || '', enviadaDestino: F['ENVIADA DESTINO'] || '', canjeada: F.CANJEADA || '', caduca: F.CADUCA || '', creado: F.CREADO || '', factura: F.FACTURA || '', ticket: String(F.TICKET || '').split(' · ')[0], ocasion: valeOc(F), link: enlaceVale(r.id) }; };
+// Día en que se pagó (de «PAGADO»: «7/12/26, 17:10 · tarjeta»), en AAAA-MM-DD
+const valePagoF = F => { const m = String(F.PAGADO || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (!m) return ''; const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; };
+const valeVista = r => { const F = r.fields || {}; return { id: r.id, codigo: F['CÓDIGO'] || '', para: F.PARA || '', de: F.DE || '', comprador: F.COMPRADOR || '', email: F.EMAIL || '', tel: F['TELÉFONO'] || '', tipo: F.TIPO || '', n: F.SESIONES || 0, importe: F.IMPORTE || 0, idioma: F.IDIOMA || '', entrega: F.ENTREGA || '', emailDestino: F['EMAIL DESTINO'] || '', fecha: F['FECHA ENVÍO'] || '', pago: F.PAGO || '', estado: F.ESTADO || '', pagado: F.PAGADO || '', enviada: F.ENVIADA || '', enviadaDestino: F['ENVIADA DESTINO'] || '', canjeada: F.CANJEADA || '', caduca: F.CADUCA || '', creado: F.CREADO || '', factura: F.FACTURA || '', ticket: String(F.TICKET || '').split(' · ')[0], pagoF: valePagoF(F), ocasion: valeOc(F), link: enlaceVale(r.id) }; };
 // Email (Brevo) con el botón para ver la tarjeta
 async function valeMail(to, subject, saludo, texto, boton, url) {
   if (!process.env.BREVO_API_KEY || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(to || ''))) return false;
@@ -5614,6 +5616,9 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
         const r = await at(`${VALES}/${id}`); if (r.error) return res.status(404).json({ ok: false, error: 'No encontrado' }); let F = r.fields || {};
         const quien = String(q.quien || '').trim().split(/\s+/)[0];
         if (q.op === 'pagado') { const md = VALE_MODOS[q.modo]; const via = md ? md.toLowerCase() : q.via === 'centro' ? 'en el centro' : q.via === 'tarjeta' ? 'tarjeta' : 'transferencia'; await valePagado(id, F, via, quien || 'el panel', md || ''); }
+        else if (q.op === 'ticket-fuera') { // el ticket ya se hizo aparte (a mano en Holded): solo se apunta
+          if (F.TICKET) return res.status(200).json({ ok: false, error: 'Ya tiene ticket' });
+          await at(`${VALES}/${id}`, { method: 'PATCH', body: JSON.stringify({ fields: { TICKET: 'Hecho aparte', REGISTRO: (String(F.REGISTRO || '') + `\n${pagoAhora()} · Ticket hecho aparte${quien ? ' · ' + quien : ''}`).trim() } }) }); }
         else if (q.op === 'ticket') { // vale pagado que se quedó sin ticket (p. ej. los de antes de esto)
           if (F.ESTADO !== 'PAGADO') return res.status(200).json({ ok: false, error: 'Aún no está pagado' });
           if (!(Number(F.IMPORTE) > 0)) return res.status(200).json({ ok: false, error: 'Es gratis: no lleva ticket' });
