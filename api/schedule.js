@@ -1600,7 +1600,7 @@ function repartirLotes(claves, lotes) {
   return out;
 }
 const valeCodigo = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; const b = require('crypto').randomBytes(6); for (let i = 0; i < 6; i++) s += A[b[i] % A.length]; return 'R-' + s; };
-const valeVista = r => { const F = r.fields || {}; return { id: r.id, codigo: F['CÓDIGO'] || '', para: F.PARA || '', de: F.DE || '', comprador: F.COMPRADOR || '', email: F.EMAIL || '', tel: F['TELÉFONO'] || '', tipo: F.TIPO || '', n: F.SESIONES || 0, importe: F.IMPORTE || 0, idioma: F.IDIOMA || '', entrega: F.ENTREGA || '', emailDestino: F['EMAIL DESTINO'] || '', fecha: F['FECHA ENVÍO'] || '', pago: F.PAGO || '', estado: F.ESTADO || '', pagado: F.PAGADO || '', enviada: F.ENVIADA || '', enviadaDestino: F['ENVIADA DESTINO'] || '', canjeada: F.CANJEADA || '', caduca: F.CADUCA || '', creado: F.CREADO || '', factura: F.FACTURA || '', ocasion: valeOc(F), link: enlaceVale(r.id) }; };
+const valeVista = r => { const F = r.fields || {}; return { id: r.id, codigo: F['CÓDIGO'] || '', para: F.PARA || '', de: F.DE || '', comprador: F.COMPRADOR || '', email: F.EMAIL || '', tel: F['TELÉFONO'] || '', tipo: F.TIPO || '', n: F.SESIONES || 0, importe: F.IMPORTE || 0, idioma: F.IDIOMA || '', entrega: F.ENTREGA || '', emailDestino: F['EMAIL DESTINO'] || '', fecha: F['FECHA ENVÍO'] || '', pago: F.PAGO || '', estado: F.ESTADO || '', pagado: F.PAGADO || '', enviada: F.ENVIADA || '', enviadaDestino: F['ENVIADA DESTINO'] || '', canjeada: F.CANJEADA || '', caduca: F.CADUCA || '', creado: F.CREADO || '', factura: F.FACTURA || '', ticket: String(F.TICKET || '').split(' · ')[0], ocasion: valeOc(F), link: enlaceVale(r.id) }; };
 // Email (Brevo) con el botón para ver la tarjeta
 async function valeMail(to, subject, saludo, texto, boton, url) {
   if (!process.env.BREVO_API_KEY || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(to || ''))) return false;
@@ -1640,12 +1640,57 @@ async function valeEntregar(id, F, forzar) {
   if (Object.keys(f).length) await at(`${VALES}/${id}`, { method: 'PATCH', body: JSON.stringify({ fields: f }) }).catch(() => {});
   return Object.assign({}, F, f);
 }
-async function valePagado(id, F, via, quien) {
+// El vale pagado lleva su ticket de venta (en Holded; desde el día del cambio, factura del panel), a nombre de quien lo compra:
+// así cuenta como ingreso el día que se paga. Al canjearlo no se vuelve a facturar (sus sesiones salen como «Vale 1/5»). Los de 0 € no llevan.
+const VALE_MODOS = { tarjeta: 'Tarjeta', efectivo: 'Efectivo', bizum: 'Bizum', transferencia: 'Transferencia', stripe: 'Stripe' };
+async function valeTicket(id, F, quien, modo) {
+  if (F.TICKET || F.ESTADO !== 'PAGADO' || !(Number(F.IMPORTE) > 0)) return F;
+  const MODO = await FACX.modo().catch(() => ({})), propio = !!MODO.propio;
+  if (!propio && !HOLDED_KEY) throw new Error('Holded todavía no está conectado');
+  const turno = emitiendo.then(async () => {
+    const r0 = await at(`${VALES}/${id}`); const G = r0.fields || F; if (G.TICKET) return G; // ya lo hizo otro a la vez
+    const CF = await conf().catch(() => CONF_DEF), borradorH = CF.holded.borrador !== false, rgpdH = String(CF.holded.rgpd || TEXTO_RGPD);
+    const imp = Math.round(Number(G.IMPORTE) * 100) / 100, n = Number(G.SESIONES || 1), tipo = String(G.TIPO || '').trim();
+    const concepto = `Vale regalo · ${VALE_T.es.ses(n)} de ${tipo.toLowerCase()} · ${G['CÓDIGO'] || ''}`.slice(0, 150);
+    // A quién: sus datos de factura si los dejó al comprarlo (razón social, NIF, dirección); si no, ticket a nombre de quien lo compró
+    const fa = String(G.FACTURA || '').split('\n').map(x => x.trim()), nifF = normDni(String(fa[1] || '').replace(/^NIF:\s*/i, ''));
+    const datos = fa[0] && nifF ? { name: fa[0], code: nifF, address: fa[2] || '' } : { name: String(G.COMPRADOR || G.DE || G.PARA || 'Cliente').trim(), code: '', email: String(G.EMAIL || '').trim(), mobile: String(G['TELÉFONO'] || '').trim(), sinDni: true };
+    const pacId = await pacDeCliente({ nif: datos.code, email: datos.email, tel: datos.mobile }).catch(() => null);
+    const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
+    const ivaDe = /avanzada/i.test(tipo) ? 'Sesión de fisioterapia avanzada' : /suelo/i.test(tipo) ? 'Sesión de suelo pélvico' : /readapt/i.test(tipo) ? 'Sesión de readaptación deportiva' : 'Sesión de fisioterapia';
+    const pagos = { modo: modo || '' }, cli = { nombre: datos.name, nif: datos.code || '', direccion: datos.address || '', email: datos.email || '' };
+    let num, hid = '';
+    if (propio) {
+      const r = await FACX.desdeCobro({ real: true, cobro: 'vale-' + id, paciente: pacId, fecha: hoy, otro: !!datos.code, cliente: cli, lineas: [{ concepto, uds: 1, precio: imp, ivaDe }], fisio: '', nota: '', por: quien || '', pagos });
+      num = r.codigo; await vfEnviarSuave();
+    } else {
+      const ult = await holded('/sales-receipts?limit=1&sort=-date&approval_status=approved').catch(() => ({})), l0 = (((ult.items || [])[0] || {}).lines || [])[0];
+      const taxes = l0 && Array.isArray(l0.taxes) && l0.taxes.length ? l0.taxes.map(t => typeof t === 'string' ? t : (t && (t.key || t.id))).filter(Boolean) : null;
+      const contactId = await contactoHolded(datos, pacId); if (!contactId) throw new Error('No se ha podido crear el cliente en Holded');
+      const it = { name: concepto, units: 1, price: imp }; if (taxes) it.taxes = taxes;
+      const doc = await holdedPost('/sales-receipts', { contact_id: contactId, contact_name: datos.name, date: hoy, notes: [`Tarjeta regalo para ${G.PARA || '—'}`, rgpdH].join('\n\n\n'), currency: 'EUR', language: 'es', items: [it] });
+      if (!doc.id) throw new Error('Holded no ha devuelto el ticket creado'); hid = String(doc.id);
+      let creado = await holded('/sales-receipts/' + hid).catch(() => ({}));
+      if (!borradorH && !creado.document_number) { await holdedPost('/sales-receipts/' + hid + '/approve', {}).catch(() => {}); creado = await holded('/sales-receipts/' + hid).catch(() => creado); }
+      num = creado.document_number || 'Borrador';
+      // Copia en la facturación propia (en paralelo; si falla, el ticket sigue igual)
+      try { await FACX.desdeCobro({ cobro: 'vale-' + id, paciente: pacId, fecha: hoy, otro: !!datos.code, cliente: cli, lineas: [{ concepto, uds: 1, precio: imp, ivaDe }], fisio: '', nota: '', holded: hid, holdedNum: creado.document_number ? String(num) : '', por: quien || '', pagos }); await vfEnviarSuave(); } catch (e) { console.log('Facturación propia (vale):', e.message); }
+    }
+    const f = { TICKET: [num, hid].filter(Boolean).join(' · '), REGISTRO: (String(G.REGISTRO || '') + `\n${pagoAhora()} · Ticket ${num}${quien ? ' · ' + quien : ''}`).trim() };
+    await at(`${VALES}/${id}`, { method: 'PATCH', body: JSON.stringify({ fields: f }) }).catch(() => {});
+    _ingH = { t: 0, k: '', v: null }; // el panel de control lo ve ya
+    return Object.assign({}, G, f);
+  });
+  emitiendo = turno.catch(() => {});
+  return turno;
+}
+async function valePagado(id, F, via, quien, modo) {
   if (F.ESTADO === 'PAGADO') return F;
   const reg = (String(F.REGISTRO || '') + `\n${pagoAhora()} · Pagado (${via})${quien ? ' · apuntado por ' + quien : ''}`).trim();
   const u = await at(`${VALES}/${id}`, { method: 'PATCH', body: JSON.stringify({ fields: { ESTADO: 'PAGADO', PAGADO: `${pagoAhora()} · ${via}`, REGISTRO: reg } }) });
   if (u.error) throw new Error(u.error.message || 'Airtable');
-  const F2 = await valeEntregar(id, u.fields || Object.assign({}, F, { ESTADO: 'PAGADO' }));
+  let F2 = await valeEntregar(id, u.fields || Object.assign({}, F, { ESTADO: 'PAGADO' }));
+  try { F2 = await valeTicket(id, F2, quien || '', modo || VALE_MODOS[via] || ''); } catch (e) { console.log('ticket vale', e.message); await pagoAvisar('', '⚠️ Vale regalo sin ticket', `El de ${F.COMPRADOR || '—'} (${valeEur(F.IMPORTE)}) está pagado pero no se ha podido hacer su ticket: ${e.message}. Hazlo desde Mensajes › Regalos.`, 'valet-' + id).catch(() => {}); }
   if (!quien) await pagoAvisar('', `🎁 Vale regalo pagado: ${valeEur(F.IMPORTE)}`, `Para ${F.PARA || '—'}, de ${F.COMPRADOR || '—'} · ${VALE_T.es.ses(F.SESIONES || 1)} de ${F.TIPO || ''}${F.ENTREGA === 'impresa' ? ' · hay que imprimirla' : ''}.`, 'vale-' + id);
   return F2;
 }
@@ -1653,7 +1698,7 @@ async function valeVerificarStripe(id, F, sid) {
   sid = sid || String(F.STRIPE || ''); if (!/^cs_[A-Za-z0-9_]+$/.test(sid) || F.ESTADO === 'PAGADO') return F.ESTADO === 'PAGADO';
   const s = await stripeApi('checkout/sessions/' + sid).catch(() => null);
   if (!s || s.payment_status !== 'paid' || (s.metadata || {}).vale !== id) return false;
-  await valePagado(id, Object.assign({}, F, { REGISTRO: (String(F.REGISTRO || '') + `\n${pagoAhora()} · Stripe ${s.payment_intent || sid}`).trim() }), 'tarjeta');
+  await valePagado(id, Object.assign({}, F, { REGISTRO: (String(F.REGISTRO || '') + `\n${pagoAhora()} · Stripe ${s.payment_intent || sid}`).trim() }), 'tarjeta', '', 'Stripe');
   return true;
 }
 // Lo llama el resumen diario (cron): los vales que hay que mandar hoy a quien los recibe
@@ -5559,14 +5604,21 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           REGISTRO: `${pagoAhora()} · Hecha a mano en el centro · ${q.via === 'gratis' ? 'gratis (donación)' : 'pagada (' + via + ')'}${quien ? ' · apuntada por ' + quien : ''}` };
         const c = await at(VALES, { method: 'POST', body: JSON.stringify({ fields: f, typecast: true }) });
         if (c.error || !c.id) return res.status(200).json({ ok: false, error: 'No se ha podido guardar. Inténtalo de nuevo.' });
-        return res.status(200).json({ ok: true, vale: valeVista(c) });
+        let F3 = c.fields || f, aviso = '';
+        if (imp > 0) try { F3 = await valeTicket(c.id, F3, quien, VALE_MODOS[q.via]); } catch (e) { aviso = 'La tarjeta está creada, pero no se ha podido hacer su ticket: ' + e.message + '. Dale a «Hacer ticket» en la lista.'; }
+        return res.status(200).json({ ok: true, vale: valeVista({ id: c.id, fields: F3 }), aviso });
       }
       if (action === 'seg-vale-op') {
         if (req.method !== 'POST') return res.status(405).json({ ok: false });
         const id = String(q.id || ''); if (!/^rec[A-Za-z0-9]{14}$/.test(id)) return res.status(400).json({ ok: false });
         const r = await at(`${VALES}/${id}`); if (r.error) return res.status(404).json({ ok: false, error: 'No encontrado' }); let F = r.fields || {};
         const quien = String(q.quien || '').trim().split(/\s+/)[0];
-        if (q.op === 'pagado') { const via = q.via === 'centro' ? 'en el centro' : q.via === 'tarjeta' ? 'tarjeta' : 'transferencia'; await valePagado(id, F, via, quien || 'el panel'); }
+        if (q.op === 'pagado') { const md = VALE_MODOS[q.modo]; const via = md ? md.toLowerCase() : q.via === 'centro' ? 'en el centro' : q.via === 'tarjeta' ? 'tarjeta' : 'transferencia'; await valePagado(id, F, via, quien || 'el panel', md || ''); }
+        else if (q.op === 'ticket') { // vale pagado que se quedó sin ticket (p. ej. los de antes de esto)
+          if (F.ESTADO !== 'PAGADO') return res.status(200).json({ ok: false, error: 'Aún no está pagado' });
+          if (!(Number(F.IMPORTE) > 0)) return res.status(200).json({ ok: false, error: 'Es gratis: no lleva ticket' });
+          if (!VALE_MODOS[q.modo]) return res.status(200).json({ ok: false, error: 'Elige cómo se pagó' });
+          try { await valeTicket(id, F, quien, VALE_MODOS[q.modo]); } catch (e) { return res.status(200).json({ ok: false, error: 'No se ha podido hacer el ticket: ' + e.message }); } }
         else if (q.op === 'reenviar') { if (F.ESTADO !== 'PAGADO') return res.status(200).json({ ok: false, error: 'Aún no está pagado' }); await valeEntregar(id, F, true); }
         else if (q.op === 'borrar') { // solo dirección: quita el vale de la lista (p. ej. una prueba o un duplicado)
           const eqB = await at(`tbl2mLUrnaKCFTs6g?filterByFormula=${encodeURIComponent(`LOWER(TRIM({Name}))='${String(q.nombre || '').trim().toLowerCase().replace(/'/g, "\\'")}'`)}&maxRecords=1`).catch(() => ({})), yB = (eqB.records || [])[0];
