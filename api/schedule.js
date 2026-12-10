@@ -9108,8 +9108,8 @@ ${fuera ? `<p style="font-size:13px;color:#9a3d1d">${fuera} facturas de gastos n
         if (F['HOLDED ID']) facPanel[F['HOLDED ID']] = x; if (s0 && !x.enPack && !x.grupo && s0 <= 3) sueltos.push(x); });
       sueltos.sort((a, b) => b.fecha.localeCompare(a.fecha));
       // Packs cobrados enteros que se facturan por sesión: cuántas sesiones llevan factura
-      const porSesion = filasP.filter(r => r.fields['POR SESION'] && !r.fields['EN PACK']).map(r => { const F = r.fields, fac = filasP.filter(x => x.id !== r.id && x.fields['PACK GRUPO'] === r.id).length;
-        return { grupo: r.id, concepto: nmA(F['CONCEPTO 1']) || '', n: Number(F['Nº SESIONES 1'] || 0), total: Number(F['PACK TOTAL'] || F['TOTAL'] || 0), fecha: String(F['FECHA DE COBRO'] || F['FECHA'] || '').slice(0, 10), facturadas: fac, modo: nmA(F['MODO DE PAGO']) || '' }; })
+      const porSesion = filasP.filter(r => r.fields['POR SESION'] && !r.fields['EN PACK']).map(r => { const F = r.fields, hijas = filasP.filter(x => x.id !== r.id && x.fields['PACK GRUPO'] === r.id), fac = hijas.length, ultima = hijas.map(x => String(x.fields['FECHA DE COBRO'] || x.fields['FECHA'] || '').slice(0, 10)).sort().pop() || '';
+        return { grupo: r.id, concepto: nmA(F['CONCEPTO 1']) || '', n: Number(F['Nº SESIONES 1'] || 0), total: Number(F['PACK TOTAL'] || F['TOTAL'] || 0), fecha: String(F['FECHA DE COBRO'] || F['FECHA'] || '').slice(0, 10), facturadas: fac, ultima, modo: nmA(F['MODO DE PAGO']) || '' }; })
         .sort((a, b) => b.fecha.localeCompare(a.fecha));
       // Sesiones gratis (no van a Holded): se ven en la ficha junto a las facturas
       const gratis = (await capTodos(FACTURAS_TABLE, `filterByFormula=${encodeURIComponent(`AND({ESTADO}='Emitida',{PacienteId}='${pac}',{MODO DE PAGO}='Gratis')`)}`).catch(() => [])).map(r => { const f = r.fields;
