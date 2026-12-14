@@ -12588,7 +12588,10 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
    const M=mtvDe((sp&&sp.motivo)||P.porQueMotivo)||mtvDeTxt(P.porQue);
    // Cómo está ahora
    let e=null;
-   if(sp)e={f:sp.fecha,k:M&&!M.rojo?M.k:'nosabe',t:`Llamar${sp.quien?' · '+sp.quien:''}`,mot:M&&!M.rojo?M:null,s:String(P.porQue||sp.nota||'').replace(/^[^:]{2,25}:\s*/,''),bts:[['res','Apuntar llamada',1],...(segTel(P.whatsapp||P.tel||P.telf||'')?[['wa','WhatsApp']]:[]),...(M&&!M.rojo?[['ed','Cambiar día o fisio']]:[])],quitar:1};
+   // Con motivo elegido sale su etiqueta; si solo hay explicación escrita (de antes de los motivos) ya cuenta como explicado: no se pide motivo.
+   // La explicación no se repite aquí: está abajo, en «Todo lo que ha pasado»
+   const yaExpl=!!String(P.porQue||'').trim();
+   if(sp)e={f:sp.fecha,k:M&&!M.rojo?M.k:'nosabe',t:`Llamar${sp.quien?' · '+sp.quien:''}`,mot:M&&!M.rojo?M:null,sinMot:!(M&&!M.rojo)&&!yaExpl,bts:[['res','Apuntar llamada',1],...(segTel(P.whatsapp||P.tel||P.telf||'')?[['wa','WhatsApp']]:[]),['ed','Cambiar']],quitar:1};
    else if(fut)e={f:fut.fecha,k:'otra',ok:1,t:`Tiene cita${fut.hora?' a las '+String(fut.hora).slice(0,5):''}`,s:fut.fisio?'Con '+agNom(fut.fisio):'',bts:[]};
    else if(P.porQue||M)e={k:M?M.k:'nota',t:M?M.t:'Explicación apuntada',s:[String(P.porQue||'').replace(/^[^:]{2,25}:\s*/,''),[P.porQueFisio,fT(P.porQueFecha)].filter(Boolean).join(' · ')].filter(Boolean).join(' · '),bts:[['exp','Cambiar']]};
    else if(hubo)e={k:'nosabe',rojo:1,t:'Sin próxima cita · sin explicar',s:'Nadie ha apuntado por qué',bts:[['exp','Explicar']]};
@@ -12603,7 +12606,7 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
    const it=x=>`<div class="fsg-it"><span class="fsg-ic">${ico(x.k)}</span><div><b>${escH(x.t)}</b>${x.s||x.f?`<small>${escH([x.f&&!/ del /.test(x.t)?fT(x.f)+(x.h?' '+String(x.h).slice(0,5):''):'',x.s].filter(Boolean).join(' · '))}</small>`:''}</div></div>`;
    box.innerHTML=`<div class="fp-bt"><h3>Seguimiento</h3></div>
     ${e?`<div class="fsg-est${e.rojo?' rojo':e.ok?' ok':''}"><div class="fsg-top">${e.f?(()=>{const t=new Date(String(e.f).slice(0,10)+'T12:00:00');return `<div class="fsg-cal"><small>${['dom','lun','mar','mié','jue','vie','sáb'][t.getDay()]}</small><b>${t.getDate()}</b><small>${['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][t.getMonth()]}</small></div>`;})():`<span class="fsg-ic fsg-ic-g">${ico(e.k)}</span>`}
-     <div class="fsg-tx"><b>${escH(e.t)}</b>${e.quitar?(e.mot?`<button type="button" class="fsg-mot" data-a="mot">${MTV_SVG(e.mot.k)}<span>${escH(e.mot.t)}</span></button>`:`<button type="button" class="fsg-mot fsg-sel" data-a="mot"><span>＋ Seleccionar motivo</span></button>`):''}${e.s?`<p class="fsg-q">${escH(e.s)}</p>`:''}</div></div>
+     <div class="fsg-tx"><b>${escH(e.t)}</b>${e.quitar?(e.mot?`<button type="button" class="fsg-mot" data-a="mot">${MTV_SVG(e.mot.k)}<span>${escH(e.mot.t)}</span></button>`:e.sinMot?`<button type="button" class="fsg-mot fsg-sel" data-a="mot"><span>＋ Seleccionar motivo</span></button>`:''):''}${e.s?`<p class="fsg-q">${escH(e.s)}</p>`:''}</div></div>
      ${e.bts.length?`<div class="fsg-bts">${e.bts.map(([k,t,pr])=>`<button type="button" data-a="${k}"${pr?' class="pr"':''}>${t}</button>`).join('')}</div>`:''}${e.quitar?'<button type="button" class="fsg-quitar">Quitar de «Por llamar»</button>':''}</div>`:''}
     ${R.length?`<div class="fsg-lab">Todo lo que ha pasado</div><div class="fsg-lst fsg-tl">${R.slice(0,6).map(it).join('')}${R.length>6?`<details class="fsg-mas"><summary>Ver todo (${R.length})</summary>${R.slice(6).map(it).join('')}</details>`:''}</div>`:(e?'':'<p class="fp-mu" style="margin:0">Aún no hay nada apuntado.</p>')}`;
    const itSeg=sp2=>({id:sp2.id,pacienteId:id,nombre:P.nombre,fecha:sp2.fecha,nota:sp2.nota,responsable:sp2.quien,motivo:sp2.motivo,tel:P.whatsapp||P.tel||P.telf||'',intentos:(()=>{let n=0;for(const u of (d.llamadas||[])){if(/^NC/i.test(String(u.resultado||'')))n++;else break;}return n;})(),ult:d.llamadas&&d.llamadas[0],hist:(d.llamadas||[]).slice(1,8)});
@@ -12614,7 +12617,7 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
     if(a==='res'&&sp2&&sp2.id)return abrirResultadoSeg(itSeg(sp2),recargarSeg);
     if(a==='wa')return waFicha();
     if(a==='mot'&&sp2&&sp2.id)return abrirMotivoSeg(itSeg(sp2),recargarSeg);
-    if(a==='ed'&&sp2&&sp2.id){const M2=mtvDe(sp2.motivo);return M2&&!M2.rojo?abrirEditarSeg(itSeg(sp2),recargarSeg):abrirMotivoSeg(itSeg(sp2),recargarSeg);}
+    if(a==='ed'&&sp2&&sp2.id)return abrirEditarSeg(itSeg(sp2),recargarSeg);
     abrirExplicar({id,nombre:P.nombre,ultima:(d.citas||[]).filter(c=>/REALIZADA/i.test(c.estado)).map(c=>c.fecha).sort().pop()||'',nota:P.porQue||'',motivo:P.porQueMotivo||''},recargarSeg);});
   };
   pinta();}
@@ -13158,10 +13161,11 @@ async function renderSeguimiento(wrap,o){o=o||{};
  if(!o.sinCon){const cbox=ce('div','seg-con');box.before(cbox);segContactos(cbox);}
  let tab='pend',filtroFisio=(()=>{try{const g=sessionStorage.getItem('f365_llq');if(g!=null)return g;}catch(e){}return '__yo';})(),datos=null,perH='30',diaH='',segYaCargo=false,resF='',antF=false,busq='',motF=(()=>{try{return sessionStorage.getItem('f365_llm')||'';}catch(e){return '';}})(),Lpend=[];
  // Motivo de cada llamada: icono y texto (las que no tienen salen en rojo «Sin motivo», con botón para ponerlo)
- const motK=x=>{const M=mtvDe(x.motivo);return M&&!M.rojo?M.k:'sin';};
- const mtvLinea=x=>{const M=mtvDe(x.motivo),ok=!!(M&&!M.rojo);return `<p class="tk-mtv${ok?'':' rojo'}">${MTV_SVG(ok?M.k:'nosabe')}<span>${escH(ok?M.t:'Sin motivo')}${ok&&M.wa?' · mejor por WhatsApp':ok&&M.fis?' · que le llame su fisio':''}${x.intentos?` <span class="tk-int">· ${x.intentos===1?'1 vez':x.intentos+' veces'} sin contestar</span>`:''}</span>${ok?'':`<button type="button" class="tk-mtvb" data-id="${x.id}">Poner motivo</button>`}</p>`;};
+ const motK=x=>{const M=mtvDe(x.motivo);return M&&!M.rojo?M.k:String(x.nota||'').trim()&&!/^Recuperado de las llamadas antiguas|nadie apuntó por qué|^Sin próxima cita y no sabemos/i.test(String(x.nota))?'expl':'sin';};
+ const notaPropia=x=>{const t=String(x.nota||'').trim();return !!t&&!/^Recuperado de las llamadas antiguas|nadie apuntó por qué|^Sin próxima cita y no sabemos/i.test(t);};
+ const mtvLinea=x=>{const M=mtvDe(x.motivo),ok=!!(M&&!M.rojo);if(!ok&&notaPropia(x))return x.intentos?`<p class="tk-mtv"><span class="tk-int">${x.intentos===1?'1 vez':x.intentos+' veces'} sin contestar</span></p>`:'';return `<p class="tk-mtv${ok?'':' rojo'}">${MTV_SVG(ok?M.k:'nosabe')}<span>${escH(ok?M.t:'Sin motivo')}${ok&&M.wa?' · mejor por WhatsApp':ok&&M.fis?' · que le llame su fisio':''}${x.intentos?` <span class="tk-int">· ${x.intentos===1?'1 vez':x.intentos+' veces'} sin contestar</span>`:''}</span>${ok?'':`<button type="button" class="tk-mtvb" data-id="${x.id}">Poner motivo</button>`}</p>`;};
  const chipsMot=L=>{const c={};L.forEach(x=>{const k=motK(x);c[k]=(c[k]||0)+1;});if(motF&&!c[motF])c[motF]=0;
-  return `<label class="ll-sel ${motF?'on':''}">${MTV_SVG(motF&&motF!=='sin'?motF:'nosabe')}<span class="ll-pre">Motivo:</span><select class="sg-motf"><option value="">Cualquier motivo</option>${[...MTV.filter(z=>!z.rojo).map(z=>[z.k,z.t]),['sin','Sin motivo']].filter(([k])=>c[k]!=null).map(([k,t])=>`<option value="${k}" ${motF===k?'selected':''}>${escH(t)} (${c[k]})</option>`).join('')}</select><i>▾</i></label>`;};
+  return `<label class="ll-sel ${motF?'on':''}">${MTV_SVG(motF&&motF!=='sin'?motF:'nosabe')}<span class="ll-pre">Motivo:</span><select class="sg-motf"><option value="">Cualquier motivo</option>${[...MTV.filter(z=>!z.rojo).map(z=>[z.k,z.t]),['expl','Explicado a mano'],['sin','Sin motivo']].filter(([k])=>c[k]!=null).map(([k,t])=>`<option value="${k}" ${motF===k?'selected':''}>${escH(t)} (${c[k]})</option>`).join('')}</select><i>▾</i></label>`;};
  const normB=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const esAntigua=x=>/^Recuperado de las llamadas antiguas/i.test(String(x&&x.nota||''));
  const RES_K=r=>{r=String(r||'').toUpperCase().trim();return !r?'sin':/^NO VOLVER/.test(r)?'novol':/^NC/.test(r)?'nc':/^VOLVER/.test(r)?'volver':/PENDIENTE/.test(r)?'pend':/RECUPERADA/.test(r)?'rec':/^ALTA/.test(r)?'alta':'otro';};
