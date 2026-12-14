@@ -316,6 +316,7 @@ ul.tc li.fl b::after{content:' →';color:#c2552e}
 .seg-r{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:#f1ede9;white-space:nowrap}.seg-r.ok{background:#e8f5ec;color:#16803c}.seg-r.no{background:#fdecea;color:#b42318}
 .mtv-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-bottom:10px}.mtv-g button{display:flex;align-items:center;gap:8px;font-family:var(--font);font-size:13px;line-height:1.25;padding:9px 10px;border-radius:12px;border:1.5px solid var(--border);background:#fff;cursor:pointer;text-align:left;color:var(--black)}.mtv-g button.on{border-color:#c2552e;background:#fdeee4;color:#c2552e;font-weight:600}.mtv-g button.rojo .mtv-i{stroke:#d93025}.mtv-g button[hidden]{display:none}
 .ll-2 .sg-ant{grid-column:1/-1}.ll-sel .mtv-i{stroke:currentColor;width:16px;height:16px;stroke-width:2}
+.ag-x.sx{background:#fdf0ee!important;color:#b3261e!important;box-shadow:inset 0 0 0 1px #f1c3bd}.ag-xsx{display:inline-flex;align-items:center;gap:3px;margin-left:auto;font-style:normal;font-size:10.5px;font-weight:700;color:#c0392b;text-decoration:none;white-space:nowrap;flex:none}.ag-xsx .mtv-i{width:12px;height:12px;stroke:#d93025;stroke-width:1.8}
 .mtv-i{width:19px;height:19px;flex:none;fill:none;stroke:#c2552e;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .mtv.falta .mtv-g button:not(.on){border-color:#e0a59f}.mtv.falta .mtv-txt{border-color:#e0a59f}
 .mtv-res{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;line-height:1.45;color:#5b4f47;background:#faf6f1;border:1px solid var(--border);border-radius:12px;padding:9px 11px;margin:8px 0 4px}.mtv-res svg{width:16px;height:16px;flex:none;margin-top:1px;fill:none;stroke:#c2552e;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.mtv-res.rojo{background:#fdf0ee;color:#9b2c22}.mtv-res.rojo svg{stroke:#d93025}
@@ -8245,7 +8246,7 @@ function renderAgenda(wrap){
    <span class="ag-rg"><input type="date" class="ag-in ag-d1"><span>a</span><input type="date" class="ag-in ag-d2"></span></div>
   <div class="ag-bar2"><button type="button" class="ag-recb"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg>Mensajes</button><button type="button" class="ag-recb ag-pdfb"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4M9 15l2 2 4-4"/></svg>Enviar huecos</button><label class="ag-sel"><span class="ag-selt"></span><select class="ag-fs"></select></label><label class="ag-sel ag-fil"><span class="ag-filt"></span><select class="ag-fis">${AG_FIL.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label><span class="ag-res"></span></div>
   <button type="button" class="ag-rev" hidden></button>
-  <button type="button" class="ag-fac" hidden></button>
+  <button type="button" class="ag-fac" hidden></button><button type="button" class="ag-fac mal ag-sxa" hidden></button>
   <div class="ag-grid"><div class="fac-vacio">Cargando agenda…</div></div>`;
  wrap.appendChild(card);
  try{agOnline(card.querySelector('.ag-onl'),f=>{AG.vista='dia';AG.fecha=f;cargar();});}catch(e){}
@@ -8317,7 +8318,7 @@ function renderAgenda(wrap){
   if(agEsLibre(c.estado)){const ne=AG.dia&&AG.dia.hoy&&(c.fecha||AG.fecha)>=AG.dia.hoy?capPrio(AG.dia.espera||[],{fecha:c.fecha||AG.fecha,hora:c.hora,fisio:c.fisio},AG.dia.hoy).length:0;
    return `<button type="button" class="ag-c lib${/SIN BOMBA/.test(c.estado)?' lsb':''}${agRevIds().has(c.id)?' ag-rvl':''}" data-id="${c.id}">${agRevIds().has(c.id)?'<i class="ag-rvi">Revisar</i> ':''}${/SIN BOMBA/.test(c.estado)?AG_SINB_IC+'Libre · bomba no disponible':AG_BOMBA_IC+'Libre'}${conFisio?` · ${escH(agNom(c.fisio))}`:''}${(()=>{const of=AG.dia&&AG.dia.hoy&&(c.fecha||AG.fecha)>=AG.dia.hoy?(AG.dia.espera||[]).filter(x=>capOfrecido(x,{fecha:c.fecha||AG.fecha,hora:c.hora,fisio:c.fisio})):[];return of.length?`<em class="ag-esp ag-espof">Ofrecido a ${escH(capNomF(String(capTit(of[0].nombre)).split(' ')[0]))}${of.length>1?' +'+(of.length-1):''}</em>`:ne?`<em class="ag-esp">${ne} en espera</em>`:'';})()}</button>`;}
   return `<button type="button" class="ag-c blq" data-id="${c.id}">${escH(agEstNom(c.estado))}${conFisio?` · ${escH(agNom(c.fisio))}`:''}${c.notas?` · ${escH(c.notas)}`:''}</button>`;};
- const fuera=c=>{const e=agEstInfo(c.estado);return `<button type="button" class="ag-x ${e.c}" data-id="${c.id}"><em class="ag-badge ${e.c}">${e.i} ${e.t}</em><span>${escH(c.paciente||'—')}</span></button>`;};
+ const fuera=c=>{const e=agEstInfo(c.estado),sx=!!(AG.dia&&AG.dia.sinExp&&AG.dia.sinExp.has(c.id));return `<button type="button" class="ag-x ${e.c}${sx?' sx':''}" data-id="${c.id}"><em class="ag-badge ${e.c}">${e.i} ${e.t}</em><span>${escH(c.paciente||'—')}</span>${sx?`<i class="ag-xsx">${MTV_SVG('nosabe')}Sin explicar</i>`:''}</button>`;};
  function pintar(){
   const V=AG.vista,todas=(AG.dia&&AG.dia.citas)||[],cols=opcionesFisio(todas);
   const ver=AG.fisio?[AG.fisio]:cols;
@@ -8329,6 +8330,9 @@ function renderAgenda(wrap){
    if(AG.fil==='sinfac'&&!sin.length&&Object.keys(pg).length){AG.fil='';try{$c('.ag-fis').value='';$c('.ag-filt').textContent=AG_FIL[0][1];}catch(e){}toast('✓ Ya está todo facturado',true);setTimeout(pintar,0);return;}
    if(V==='lista'||!hechas.length){fb.hidden=true;}else{fb.hidden=false;fb.className='ag-fac '+(sin.length?'mal':'ok');fb.innerHTML=sin.length?(AG.fil==='sinfac'?`Viendo solo las ${sin.length} sin factura <u>Ver todas las citas</u>`:`⚠ ${sin.length} sesión${sin.length===1?'':'es'} hecha${sin.length===1?'':'s'} sin factura <u>Ver</u>`):`✓ Todas las sesiones hechas están facturadas (${hechas.length})`;
     fb.onclick=sin.length?()=>{AG.fil=AG.fil==='sinfac'?'':'sinfac';pintar();}:null;}}}
+  // Sin explicar: aviso arriba (las canceladas salen pequeñas y así no se pasan); al tocarlo, la lista para explicarlas
+  {const sb=$c('.ag-sxa');if(sb){const se=(AG.dia&&AG.dia.sinExp)||new Set(),L=todas.filter(c=>se.has(c.id)&&(V==='lista'?(!AG.fisio||c.fisio===AG.fisio):ver.includes(c.fisio)));
+   sb.hidden=!L.length;if(L.length){sb.innerHTML=`⚠ ${L.length} sin explicar: no tienen otra cita y nadie ha apuntado por qué <u>Ver</u>`;sb.onclick=()=>agSinExpLista(L,()=>{window.__agFresco=true;cargar();});}}}
   $c('.ag-res').textContent=V==='lista'?`${C.length} resultado${C.length===1?'':'s'}${AG.dia&&AG.dia.limitado?' (solo las 2.500 más recientes)':''}`:`${act} cita${act===1?'':'s'}${lib?` · ${lib} libre${lib===1?'':'s'}`:''}`;
   // Con un filtro puesto la agenda puede salir casi vacía: se dice cuál y se quita de un toque
   if(AG.fil){const rs=$c('.ag-res'),qf=document.createElement('button');qf.type='button';qf.className='ag-qfil';qf.textContent=`Solo «${(AG_FIL.find(x=>x[0]===AG.fil)||['',''])[1]}» · ver todas ✕`;qf.onclick=()=>{AG.fil='';try{$c('.ag-fis').value='';$c('.ag-filt').textContent=AG_FIL[0][1];}catch(e){}pintar();};rs.appendChild(document.createTextNode(' '));rs.appendChild(qf);}
@@ -8797,6 +8801,16 @@ function agAbrirCita(c,onDone){
     fetch('/api/schedule?action=seg-crear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,pacienteId:c.pacienteId,fecha:f7,nota:`${nota0}Tiene pack y dijo que avisaría: ${pkTxt}. Si no ha dicho nada, escríbele.`,responsable:String(c.fisio||''),motivo:'pack',quien:miNombreCorto()})}).then(x=>x.json()).then(d=>{if(!d.ok)throw 0;SEG_PAC[c.pacienteId]=SEG_PAC[c.pacienteId]||{fecha:f7,quien:''};try{_dtC.d=null;_dtC.t=0;_dtC.fresco=true;contarTareas();}catch(_){}}).catch(()=>toast('La cita está guardada, pero no se ha podido apuntar el aviso de 7 días',false));}
    else if(nv&&nv.mot!=='otra')nohAplicar(c,nv).then(ok=>{if(!ok)toast('La cita está guardada, pero no se ha podido apuntar el motivo. Hazlo desde su ficha',false);else{try{_dtC.d=null;_dtC.t=0;_dtC.fresco=true;contarTareas();}catch(_){}onDone&&onDone();}});}
   catch(err){b.disabled=false;b.textContent='Guardar';toast(err.message,false);}};
+}
+// Lista de las citas sin explicar de la agenda que se está viendo: cada una con «Explicar» (abre los motivos)
+function agSinExpLista(L,onDone){
+ const fT=f=>{const d=new Date(f+'T12:00:00');return ['dom','lun','mar','mié','jue','vie','sáb'][d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1);};
+ const m=hzModal(`<div class="hz-top"><div><small>Agenda</small><b>Sin explicar (${L.length})</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
+  <p class="fp-mu" style="font-size:13px;margin:0 0 10px">No tienen otra cita y nadie ha apuntado por qué. Si no se explican, mañana entran solas en «Por llamar».</p>
+  <div class="seg-tabla">${L.map(c=>{const e=agEstInfo(c.estado);return `<div class="tk"><div class="tk-m"><b class="tk-nom">${escH(c.paciente||'Paciente')}</b><p class="tk-meta">${escH((e.t||'Hecha')+' · '+fT(c.fecha||AG.fecha)+(c.hora?' a las '+String(c.hora).slice(0,5):'')+(c.fisio?' · '+agNom(c.fisio):''))}</p><div class="tk-pie"><span></span><div class="tk-a"><button type="button" class="tk-b sx-ex" data-id="${c.id}">Explicar</button></div></div></div></div>`;}).join('')}</div>`);
+ m.querySelector('.hz-x').onclick=()=>m.remove();
+ m.querySelectorAll('.sx-ex').forEach(b=>b.onclick=()=>{const c=L.find(x=>x.id===b.dataset.id);if(!c)return;
+  abrirExplicar({id:c.pacienteId,nombre:c.paciente,ultima:c.fecha||AG.fecha,fisio:c.fisio,nota:''},()=>{const tk=b.closest('.tk');if(tk){tk.style.opacity='.4';b.replaceWith(Object.assign(document.createElement('span'),{className:'rd-gris',textContent:'✓ Explicado'}));}try{AG.dia.sinExp.delete(c.id);}catch(_){}onDone&&onDone();});});
 }
 function agNuevaCitaPac(p,onDone){
  const eq=agEquipo(),yo=String((fisioActual&&fisioActual.nombre)||'').split(' ')[0].toLowerCase();
@@ -15356,7 +15370,7 @@ async function cursoEquipoUno(box,CID){const R=WIKI_RUTAS.find(x=>x.id===CID);if
 const NOVEDADES=[
 {f:'2026-12-14',t:'Motivos: nuevo botón «Otro motivo» para los que no encajan en ninguno. Lo explicas y entra en «Por llamar» en una semana (puedes cambiar el día).'},
 {f:'2026-12-14',aviso:1,t:'Al cancelar, marcar No asistió o dejar «Por reagendar» ahora eliges el motivo con su icono (está malo, de viaje, trabajo, le cuesta pagar…) y lo explicas: el motivo decide solo si entra en «Por llamar», cuándo y para qué fisio.',ver:{sec:'agenda'}},
-{f:'2026-12-14',aviso:1,t:'Agenda: las citas canceladas, sin venir o últimas sesiones que nadie ha explicado salen en rojo con «Sin explicar». Toca «Explicar» en la cita; si nadie lo hace, al día siguiente entran solas en «Por llamar».',ver:{sec:'agenda'}},
+{f:'2026-12-14',aviso:1,t:'Agenda: las citas canceladas, sin venir o últimas sesiones que nadie ha explicado salen en rojo con «Sin explicar», y arriba de la agenda un aviso con cuántas hay y la lista para explicarlas. Toca «Explicar»; si nadie lo hace, al día siguiente entran solas en «Por llamar».',ver:{sec:'agenda'}},
 {f:'2026-12-14',aviso:1,t:'Por llamar: cada llamada es siempre de un fisio (el de su última cita) y lleva el icono de su motivo. Al apuntar el resultado eliges Ha cogido cita, No contesta (a la segunda te propone cerrar con un WhatsApp), Le he escrito o Ha contestado sin cita.',ver:{sec:'tar',pasos:[{el:'.tar-top .seg-tabs button[data-v="seg"]',txt:'Aquí están las llamadas.'}]}},
 {f:'2026-12-14',t:'Por llamar: nuevo filtro por motivo y botón «PDF de esta lista» para sacar listas de gente para llamar (por ejemplo, todos los «Ha mejorado»).',ver:{sec:'tar',pasos:[{el:'.tar-top .seg-tabs button[data-v="seg"]',txt:'Llamadas.'},{el:'.sg-pdfl',txt:'Aquí sacas la lista en PDF.',click:['.tar-top .seg-tabs button[data-v="seg"]']}]}},
 {f:'2026-12-14',t:'Cada mañana a las 8:30 te llega al móvil cuántas llamadas tienes para hoy (y cuántas atrasadas). Al tocarlo se abren tus llamadas.'},
