@@ -6732,7 +6732,8 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           const atlas = Object.keys(AI).map(id => Object.assign({ id }, AI[id])).sort((a, b) => String(b.cuando).localeCompare(String(a.cuando)));
           const TI = (await ajuste('taller_interesados', {})) || {};
           const interes = Object.keys(TI).map(id => Object.assign({ id }, TI[id])).sort((a, b) => String(b.cuando).localeCompare(String(a.cuando)));
-          return res.status(200).json({ ok: true, hoy: hoyF, talleres: out, atlas, interes });
+          const anuncios = (await ajuste('taller_anuncios', {})) || {};
+          return res.status(200).json({ ok: true, hoy: hoyF, talleres: out, atlas, interes, anuncios });
         }
         if (action === 'seg-agenda-cumples') {
           // Cumpleaños para felicitar por WhatsApp: los de hoy, los que se quedaron sin felicitar (3 días atrás) y los próximos 7
@@ -7069,6 +7070,20 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
             if (q.quitar) delete M[id]; else M[id] = Object.assign({}, M[id], { avisado: q.avisado ? new Date().toISOString() : null, avisadoPor: String(q.quien || '').slice(0, 40) });
             try { await guardarAjuste('taller_interesados', M, String(q.quien || 'panel')); return res.status(200).json({ ok: true }); } catch (e) {} }
           return res.status(500).json({ ok: false, error: 'No se ha podido guardar' });
+        }
+        if (action === 'seg-agenda-taller-anunciar') { // aviso al móvil a TODOS los pacientes con la app y los avisos activados (dirección lo manda desde Talleres y cursos)
+          const T = (await talleresTodos()).find(x => x.id === q.id); if (!T) return res.status(404).json({ ok: false, error: 'No existe ese taller' });
+          const pacs = await todosT('tbldBVgClS4HY2mOJ', `filterByFormula=${encodeURIComponent('{PushSubscription}!=""')}&fields[]=PushSubscription`);
+          const subs = []; pacs.forEach(p => { try { const x = JSON.parse(p.fields.PushSubscription); if (x && x.endpoint) subs.push(x); } catch (e) {} });
+          const A = (await ajuste('taller_anuncios', {})) || {}, ya = A[T.id] || null;
+          if (q.contar) return res.status(200).json({ ok: true, n: subs.length, ya });
+          const title = String(q.titulo || '').trim().slice(0, 80), body = String(q.texto || '').trim().slice(0, 200);
+          if (!title || !body) return res.status(400).json({ ok: false, error: 'Falta el título o el texto' });
+          const { enviar } = require('./_push'); let n = 0;
+          for (let i = 0; i < subs.length; i += 25) { const r = await Promise.all(subs.slice(i, i + 25).map(sub => enviar(sub, { title, body, url: '/?s=talleres', tag: 'taller-' + T.id }).catch(() => false))); n += r.filter(Boolean).length; }
+          const reg = { cuando: new Date().toISOString(), quien: String(q.quien || '').slice(0, 60), n, de: subs.length, titulo: title, texto: body };
+          _aj = { t: 0, v: null }; const A2 = Object.assign({}, (await ajuste('taller_anuncios', {})) || {}); A2[T.id] = reg; await guardarAjuste('taller_anuncios', A2, reg.quien || 'panel').catch(() => {});
+          return res.status(200).json({ ok: true, n, de: subs.length });
         }
         if (action === 'seg-agenda-taller-guardar') { // crear, cambiar o quitar un taller o curso
           let L = (await talleresTodos()).slice(); const t = (v, m) => String(v || '').trim().slice(0, m);
