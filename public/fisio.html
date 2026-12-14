@@ -3796,7 +3796,7 @@ async function renderTalleres(wrap){
 // Aviso al móvil a todos los pacientes con la app (solo dirección): se ve el texto y a cuántos llega antes de mandarlo
 async function talAnunciar(T,onSave){
  const d=new Date(T.fecha+'T12:00:00'),dia=`${REC_DIAS[d.getDay()]} ${d.getDate()} de ${d.toLocaleDateString('es-ES',{month:'long'})}`;
- const x={titulo:`🧘 Vuelve «${T.titulo}»`,texto:`${dia.replace(/^./,c=>c.toUpperCase())}${T.hora?', de '+T.hora.replace(':00','')+(T.fin?' a '+T.fin.replace(':00','')+' h':' h'):''}${T.fisio?', con '+T.fisio.split(' ')[0]:''}. Solo ${T.plazas} plazas. Toca aquí para reservar la tuya.`};
+ const x={titulo:`🧘 Vuelve «${T.titulo}»`,texto:`${dia.replace(/^./,c=>c.toUpperCase())}${T.hora?', de '+T.hora.replace(':00','')+(T.fin?' a '+T.fin.replace(':00','')+' h':' h'):''}${T.fisio?', con '+T.fisio.split(' ')[0]:''}. ${(()=>{const q=Math.max(0,(+T.plazas||0)-(T.total||0));return q===1?'Queda 1 plaza':q&&q<(+T.plazas)?'Quedan '+q+' plazas':'Solo '+T.plazas+' plazas';})()}. Toca aquí para reservar la tuya.`};
  const m=hzModal(`<div class="hz-top"><div><small>Aviso a todos los pacientes</small><b>${escH(T.titulo)}</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
   <p class="tal-tx" style="margin-top:0">Les llega al móvil como cualquier aviso de la app y, al tocarlo, se abre «Talleres y cursos» para reservar. Úsalo una vez por taller para que no parezca spam.</p>
   <div class="hz-lab">Título</div><input type="text" class="seg-n tal-i tal-an" data-k="titulo" maxlength="80" autocomplete="off" value="${escH(x.titulo)}">
