@@ -3553,17 +3553,27 @@ async function citasSinExplicar(rows) {
   if (!cand.length || cand.length > 400) return [];
   const cp = [...new Set(cand.map(r => r.fields['RELACIÓN - CITA'][0]))], f0 = cand.map(fC).sort()[0], ps = [], sg = [], cs = [];
   for (let i = 0; i < cp.length; i += 40) { const l = cp.slice(i, i + 40); const [a, b, c] = await Promise.all([
-    todosT(PACIENTES, `filterByFormula=${encodeURIComponent('OR(' + l.map(id => `RECORD_ID()='${id}'`).join(',') + ')')}&fields[]=${encodeURIComponent('POR QUÉ NO REAGENDA')}&fields[]=${encodeURIComponent('POR QUÉ MOTIVO')}&fields[]=${encodeURIComponent('POR QUÉ FECHA')}`),
+    todosT(PACIENTES, `filterByFormula=${encodeURIComponent('OR(' + l.map(id => `RECORD_ID()='${id}'`).join(',') + ')')}&fields[]=${encodeURIComponent('POR QUÉ NO REAGENDA')}&fields[]=${encodeURIComponent('POR QUÉ MOTIVO')}&fields[]=${encodeURIComponent('POR QUÉ FECHA')}&fields[]=ESTADO`),
     todosT(SEGt, `filterByFormula=${encodeURIComponent(`AND(NOT({HECHO}),OR(${l.map(id => `FIND('${id}',ARRAYJOIN({PacRec}))`).join(',')}))`)}&fields[]=PacRec`),
     todosT(CIT_T, `filterByFormula=${encodeURIComponent(`AND(IS_AFTER({FECHA},'${f0}'),OR(${l.map(id => `FIND('${id}',ARRAYJOIN({PacienteRec}))`).join(',')}))`)}&fields[]=FECHA&fields[]=ESTADO&fields[]=${encodeURIComponent('RELACIÓN - CITA')}`)]);
     ps.push(...a); sg.push(...b); cs.push(...c); }
   const porQ = {}; ps.forEach(p => { const t = String(p.fields['POR QUÉ NO REAGENDA'] || '').trim(), m = String(p.fields['POR QUÉ MOTIVO'] || ''); if (t || m) porQ[p.id] = { app: m === 'app' || /^\s*reserva por la app/i.test(t), f: String(p.fields['POR QUÉ FECHA'] || '').slice(0, 10) }; });
+  // También cuenta como explicado: cerrado en Pendientes con su motivo («próxima cita»), alguien le llamó o escribió después,
+  // o el paciente está de alta, dejó el tratamiento o no llegó a venir
+  const [llam, resu, estT] = await Promise.all([
+    todosT('tbla5rZTwMkMpAiaI', `filterByFormula=${encodeURIComponent(`IS_AFTER({FECHA},'${f0}')`)}&fields[]=FECHA&fields[]=PACIENTE`).catch(() => []),
+    resueltos().catch(() => new Map()),
+    at('tbldOsLe8iw78Wun7?fields[]=ESTADO&pageSize=100').catch(() => ({}))]);
+  const llamDe = {}; llam.forEach(r => { const f = String(r.fields.FECHA || ''), dm = f.includes('T') ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date(f)) : f.slice(0, 10); (r.fields.PACIENTE || []).forEach(id => { if (!llamDe[id] || dm > llamDe[id]) llamDe[id] = dm; }); });
+  const cerrados = new Set((estT.records || []).filter(x => /^(ALTA|ABANDONO|NO ACUDIÓ)$/i.test(String(x.fields.ESTADO || '').trim())).map(x => x.id));
+  const cerrado = new Set(ps.filter(p => (p.fields.ESTADO || []).some(id => cerrados.has(id))).map(p => p.id));
   const enSeg = new Set(sg.flatMap(r => r.fields.PacRec || []));
   const desp = {}; cs.forEach(c => { if (!/^(PENDIENTE|REALIZADA|CITA DUDOSA|CONFIRMADA)/.test(eC(c))) return; (c.fields['RELACIÓN - CITA'] || []).forEach(id => { const f = fC(c); if (!desp[id] || f > desp[id]) desp[id] = f; }); });
   const mv = (f, n) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   return cand.filter(r => { const id = r.fields['RELACIÓN - CITA'][0], f = fC(r), pq = porQ[id];
     if (enSeg.has(id) || (desp[id] && desp[id] > f)) return false;
     if (pq && (pq.app || !pq.f || pq.f >= mv(f, -30))) return false;
+    if (cerrado.has(id) || (llamDe[id] && llamDe[id] >= f) || resDe(resu, 'proxima', id, f)) return false;
     return true; });
 }
 // Cada mañana: las citas de los últimos días que nadie explicó entran solas en «Por llamar» (motivo «No lo sabemos»), para su fisio
