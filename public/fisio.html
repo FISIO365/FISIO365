@@ -12600,6 +12600,9 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
    const R=[];
    (d.citas||[]).forEach(c=>{const x=String(c.estado||'').toUpperCase();const q=/CANCELADA/.test(x)?['calx','Canceló la cita']:/NO ASIST/.test(x)?['novino','No vino a la cita']:/PERDIDA/.test(x)?['calx','Cita perdida']:/REPROGRAMADA/.test(x)?['rep','Cambió la cita']:/REAGENDAR/.test(x)?['calx','Cita por reagendar']:null;
     if(q)R.push({f:c.fecha,h:c.hora,k:q[0],cita:1,t:`${q[1]} del ${fT(c.fecha)}${c.hora?' a las '+String(c.hora).slice(0,5):''}`,s:c.fisio?'Con '+agNom(c.fisio):''});});
+   // Su última sesión hecha (y cuántas lleva), para saber de dónde viene el seguimiento
+   {const re=(d.citas||[]).filter(c=>/REALIZADA/i.test(c.estado)&&c.fecha<=hoy).sort((a,b)=>(b.fecha+b.hora).localeCompare(a.fecha+a.hora));
+    if(re.length){const u=re[0];R.push({f:u.fecha,h:u.hora,k:'alta',t:`Última sesión · lleva ${re.length} ${re.length===1?'sesión hecha':'sesiones hechas'}`,s:u.fisio?'Con '+agNom(u.fisio):''});}}
    const mot=(f,q,t)=>{const m=mtvDeTxt(t);R.push({f:String(f||'').slice(0,10),mot:1,mk:m?m.k:'',k:m?m.k:'nota',mt:m?m.t:'',mx:m?String(t).slice(m.t.length+1).trim():t,q,t:m?'Motivo: '+m.t:'Explicación apuntada',s:[q,m?String(t).slice(m.t.length+1).trim():t].filter(Boolean).join(' · ')});};
    (P.porQueHist||[]).forEach(x=>{if(x&&x.t&&x.t!==P.porQue)mot(x.f,x.q,x.t);});if(P.porQue)mot(P.porQueFecha,P.porQueFisio,P.porQue);
    // Si le dieron cita (agenda, enlace o app) sale solo de «Por llamar»: aquí se ve como «Ha cogido cita», no como una llamada
