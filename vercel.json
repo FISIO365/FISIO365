@@ -383,6 +383,10 @@
     {
       "path": "/api/cron?serie=1",
       "schedule": "30 7 * * 1-5"
+    },
+    {
+      "path": "/api/cron?pend=1",
+      "schedule": "20 7 * * 1-5"
     }
   ]
 }

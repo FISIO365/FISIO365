@@ -3594,6 +3594,60 @@ async function entradaPorLlamar(desde, hasta) {
   return n;
 }
 const SEGt_ = 'tblu9YxiktpAh5w87';
+// Lo que sigue sin hacer AHORA de los check-lists de los últimos nd días (sin domingos): historias, ejercicios, app, cobros, citas sin marcar…
+async function pendAhora(nd) {
+  const hoyF = hoyMad(), dias = [];
+  for (let i = 1; i <= nd; i++) { const t = new Date(hoyF + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() - i); if (t.getUTCDay() !== 0) dias.push(t.toISOString().slice(0, 10)); }
+  const SKIP = new Set(['llamadas', 'tareas', 'chat']), M = new Map();
+  for (let i = 0; i < dias.length; i += 6) {
+    const R = await Promise.all(dias.slice(i, i + 6).map(f => cierreDia(f).then(o => [f, o]).catch(() => [f, {}])));
+    R.forEach(([f, o]) => Object.entries(o || {}).forEach(([fisio, x]) => (x.checks || []).filter(c => !c.aviso && !SKIP.has(c.k)).forEach(c => (c.items || []).forEach(it => {
+      const fz = it.para || fisio, key = fisioKey(fz) + '|' + c.k + '|' + (it.id || it.nombre); const ya = M.get(key);
+      if (!ya || f < ya.fecha) M.set(key, { fisio: fz, k: c.k, t: c.t, id: it.id || '', nombre: it.nombre || '', extra: it.para ? 'te lo pasó ' + (it.paraPor || 'un compañero') : (it.extra || ''), fecha: f });
+    }))));
+  }
+  return [...M.values()];
+}
+// Cada mañana (laborables): a cada fisio, una tarea con lo que le quedó por cerrar de los últimos 14 días. Solo si tiene algo.
+// La de ayer se cierra sola (si algo sigue pendiente, vuelve a salir en la de hoy)
+async function tareasPendFisios(forzar) {
+  const hoy = hoyMad(); if (!forzar && (await ajuste('pend_fisios_enviado', '')) === hoy) return { ya: true };
+  await guardarAjuste('pend_fisios_enviado', hoy, 'cron');
+  const COMt = 'tbl2qRD3WsvQVPrwX', F = await fisiosActivos(), mv = (f, n) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const dm = f => +String(f).slice(8, 10) + '/' + +String(f).slice(5, 7), nomC = n => { n = String(n || '').trim(); return n && n === n.toUpperCase() ? n.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : n; };
+  const [pend, citas, llam] = await Promise.all([
+    pendAhora(14).catch(e => { console.error('pendAhora', e.message); return []; }),
+    todosT(CIT_T, `filterByFormula=${encodeURIComponent(`AND(NOT(IS_BEFORE({FECHA},'${mv(hoy, -14)}')),IS_BEFORE({FECHA},'${hoy}'))`)}&fields[]=FECHA&fields[]=ESTADO&fields[]=HORA&fields[]=PREF.&fields[]=${encodeURIComponent('RELACIÓN - CITA')}`).catch(() => []),
+    llamadasPorFisio().catch(() => ({}))]);
+  const sx = await citasSinExplicar(citas).catch(() => []);
+  const ids = [...new Set(sx.map(r => r.fields['RELACIÓN - CITA'][0]))], nomP = {};
+  for (let i = 0; i < ids.length; i += 40) (await todosT(PACIENTES, `filterByFormula=${encodeURIComponent('OR(' + ids.slice(i, i + 40).map(id => `RECORD_ID()='${id}'`).join(',') + ')')}&fields[]=${encodeURIComponent('FULL NAME')}`).catch(() => [])).forEach(p => { nomP[p.id] = nomC(p.fields['FULL NAME']); });
+  // Texto de cada cosa, por bloques: cobros, clínica, seguimiento y app/papeles
+  const ORD = { cobrar: 1, marcar: 2, historia: 3, sx: 4, llam: 5, ejercicios: 6, app: 7, consent: 8 };
+  const TX = { cobrar: x => `Facturar la sesión de ${nomC(x.nombre)} (${dm(x.fecha)})`, marcar: x => `Marcar la cita de ${nomC(x.nombre)} del ${dm(x.fecha)}: hecha o no vino`, historia: x => `Actualizar la historia clínica de ${nomC(x.nombre)} (sesión del ${dm(x.fecha)})`,
+    ejercicios: x => `Poner los ejercicios en la app a ${nomC(x.nombre)}`, app: x => `Enviarle la app a ${nomC(x.nombre)}`, consent: x => `Que firme el consentimiento ${nomC(x.nombre)}` };
+  const por = {}; const add = (k, o) => { if (!F[k]) return; (por[k] = por[k] || []).push(o); };
+  pend.forEach(x => { if (TX[x.k]) add(fisioKey(x.fisio), { o: ORD[x.k], f: x.fecha, t: TX[x.k](x) }); });
+  { const visto = new Set(); sx.sort((a, b) => String(b.fields.FECHA).localeCompare(String(a.fields.FECHA))).forEach(r => { const pid = r.fields['RELACIÓN - CITA'][0]; if (visto.has(pid)) return; visto.add(pid);
+    const e = String(nmA(r.fields.ESTADO) || '').toUpperCase(), f = String(r.fields.FECHA || '').slice(0, 10), q = /CANCEL/.test(e) ? 'canceló' : /NO ASIST/.test(e) ? 'no vino' : /REAGENDAR/.test(e) ? 'quedó por reagendar' : 'vino';
+    add(pilaK(r.fields['PREF.']), { o: 4, f, t: `Explicar por qué ${nomP[pid] || 'un paciente'} no tiene próxima cita (${q} el ${dm(f)})` }); }); }
+  Object.entries(llam).forEach(([k, x]) => { if (x.atr) add(k, { o: 5, f: '', t: `Hacer ${x.atr === 1 ? 'la llamada atrasada' : 'las ' + x.atr + ' llamadas atrasadas'} (Llamadas)` }); });
+  // Las de días anteriores se cierran
+  const viejas = await todosT(COMt, `filterByFormula=${encodeURIComponent("AND({HILO}='',{ESTADO}!='Cerrada',FIND('\"pendFisio\"',{DATOS}&''))")}&fields[]=ESTADO`).catch(() => []);
+  for (let i = 0; i < viejas.length; i += 10) await at(COMt, { method: 'PATCH', body: JSON.stringify({ records: viejas.slice(i, i + 10).map(r => ({ id: r.id, fields: { ESTADO: 'Cerrada' } })) }) }).catch(() => {});
+  let n = 0;
+  for (const [k, L] of Object.entries(por)) {
+    L.sort((a, b) => a.o - b.o || String(a.f).localeCompare(String(b.f)));
+    const nombre = F[k], items = L.slice(0, 40).map(x => ({ t: x.t }));
+    const d = await at(COMt, { method: 'POST', body: JSON.stringify({ typecast: true, records: [{ fields: {
+      ASUNTO: `Para cerrar: ${L.length} ${L.length === 1 ? 'cosa pendiente' : 'cosas pendientes'}`, TIPO: 'Tareas', DE: 'FISIO365', PARA: nombre, FECHA: new Date().toISOString(), MODO: 'hacer', 'REQUIERE ACCIÓN': true, 'FECHA LÍMITE': hoy,
+      CUERPO: `Buenos días, ${nombre}. Esto es lo que te quedó pendiente de los últimos días. Ve marcando lo que vayas arreglando; mañana te llegará otra con lo que siga sin hacer.${L.length > 40 ? `\n\n(Salen las 40 primeras de ${L.length}.)` : ''}`,
+      DATOS: JSON.stringify({ pendFisio: { fecha: hoy, n: L.length }, items }), 'LEÍDO': '{}', HECHO: '{}', RECIBIDO: '{}', ESTADO: 'Abierta' } }] }) }).catch(() => ({ error: 1 }));
+    if (!d.error) n++;
+  }
+  return { fisios: n, viejas: viejas.length };
+}
+
 // Aviso de la mañana: cuántas llamadas tiene cada fisio para hoy (y atrasadas) → { pila: { hoy, atr } }
 async function llamadasPorFisio() {
   const hoy = hoyMad(), pend = await todosT(SEGt_, `filterByFormula=${encodeURIComponent(`AND(NOT({HECHO}),NOT(IS_AFTER({FECHA DE LLAMADA},'${hoy}')))`)}&fields[]=RESPONSABLE&fields[]=${encodeURIComponent('FECHA DE LLAMADA')}`);
@@ -7369,17 +7423,8 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
         return res.status(200).json({ ok: true, items: R });
       }
       if (action === 'seg-pend-ahora') { // Panel de control: lo que sigue sin hacer AHORA de los check-lists de los últimos días (historias, ejercicios, app, cobros, citas sin marcar, sin reagendar…)
-        const nd = Math.min(30, Math.max(1, Number(q.dias) || 14)), dias = [];
-        for (let i = 1; i <= nd; i++) { const t = new Date(hoyF + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() - i); if (t.getUTCDay() !== 0) dias.push(t.toISOString().slice(0, 10)); }
-        const SKIP = new Set(['llamadas', 'tareas', 'chat']), M = new Map(), RS = await resueltos();
-        for (let i = 0; i < dias.length; i += 6) {
-          const R = await Promise.all(dias.slice(i, i + 6).map(f => cierreDia(f).then(o => [f, o]).catch(() => [f, {}])));
-          R.forEach(([f, o]) => Object.entries(o || {}).forEach(([fisio, x]) => (x.checks || []).filter(c => !c.aviso && !SKIP.has(c.k)).forEach(c => (c.items || []).forEach(it => {
-            const fz = it.para || fisio, key = fisioKey(fz) + '|' + c.k + '|' + (it.id || it.nombre); const ya = M.get(key);
-            if (!ya || f < ya.fecha) M.set(key, { fisio: fz, k: c.k, t: c.t, id: it.id || '', nombre: it.nombre || '', extra: it.para ? 'te lo pasó ' + (it.paraPor || 'un compañero') : (it.extra || ''), fecha: f });
-          }))));
-        }
-        return res.status(200).json({ ok: true, dias: nd, items: [...M.values()] });
+        const nd = Math.min(30, Math.max(1, Number(q.dias) || 14));
+        return res.status(200).json({ ok: true, dias: nd, items: await pendAhora(nd) });
       }
       if (action === 'seg-checklists-rango') { // Panel de control: check-lists enviadas por fisio frente a los días que trabajó (sesiones hechas)
         const ok = x => /^\d{4}-\d{2}-\d{2}$/.test(x || ''); if (!ok(q.desde) || !ok(q.hasta)) return res.status(400).json({ ok: false });
@@ -9665,6 +9710,7 @@ module.exports.cierreDia = cierreDia;
 module.exports.entradaPorLlamar = entradaPorLlamar;
 module.exports.citasSinExplicar = citasSinExplicar;
 module.exports.llamadasPorFisio = llamadasPorFisio;
+module.exports.tareasPendFisios = tareasPendFisios;
 module.exports.valesDelDia = valesDelDia;
 module.exports.avisosReservarDelDia = avisosReservarDelDia;
 module.exports.emailsResumen = emailsResumen;

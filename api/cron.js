@@ -256,6 +256,11 @@ module.exports = async function handler(req, res) {
   const esCron = req.headers['authorization'] === `Bearer ${process.env.CRON_SECRET}`;
   const esPanel = false;
   if (!esCron) return res.status(401).json({ ok: false });
+  // Pendientes de cada fisio: 7:20 UTC de lunes a viernes. Una tarea con lo que le quedó por cerrar (solo si tiene algo)
+  if (/pend=1/.test(req.url || '')) {
+    try { const r = await SCH.tareasPendFisios(/forzar=1/.test(req.url || '')); console.log('pendientes fisios', JSON.stringify(r)); return res.status(200).json({ ok: true, ...r }); }
+    catch (e) { console.log('pendientes fisios', e.message); return res.status(500).json({ ok: false, error: e.message }); }
+  }
   // Serie de formación (School): 7:30 UTC de lunes a viernes = 8:30 en invierno. Aviso del módulo de hoy a los fisios
   if (/serie=1/.test(req.url || '')) {
     const S = require('./_serie.json'), hoy = madrid(0);
