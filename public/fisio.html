@@ -364,6 +364,7 @@ ul.tc li.fl b::after{content:' →';color:#c2552e}
 .fsg-edb{order:3;flex:none;align-self:center;width:30px;height:30px;border-radius:50%;border:1px solid #efd9cc;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.75}.fsg-it.ed:hover .fsg-edb{opacity:1;border-color:#c2552e}.fsg-edb svg{width:14px;height:14px;fill:none;stroke:#c2552e;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 .fsg-tl .fsg-it.ed:not(:last-of-type)::before{left:22.5px}
 .ag-sgr[hidden],.ag-decl[hidden],.ag-noh[hidden],.ag-sgo[hidden],.ag-pkn[hidden],.ag-mtv[hidden]{display:none!important}
+.fsg-it small.fsg-l1{color:#7a4a33;font-weight:500}.fsg-it small.fsg-l3{color:#c2552e;font-weight:500;margin-top:2px}
 .mtv-i{width:19px;height:19px;flex:none;fill:none;stroke:#c2552e;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .mtv.falta .mtv-g button:not(.on){border-color:#e0a59f}.mtv.falta .mtv-txt{border-color:#e0a59f}
 .mtv-res{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;line-height:1.45;color:#5b4f47;background:#faf6f1;border:1px solid var(--border);border-radius:12px;padding:9px 11px;margin:8px 0 4px}.mtv-res svg{width:16px;height:16px;flex:none;margin-top:1px;fill:none;stroke:#c2552e;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.mtv-res.rojo{background:#fdf0ee;color:#9b2c22}.mtv-res.rojo svg{stroke:#d93025}
@@ -12618,7 +12619,7 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
    {const px=(d.citas||[]).filter(c=>c.fecha>=hoy&&!/CANCEL|REPROGRAM|REALIZADA|NO ASIST|PERDIDA|REAGENDAR/i.test(c.estado)).sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora))[0];
     if(px)R.push({f:px.fecha,h:px.hora,ed:'c:'+px.id,k:'otra',t:`Próxima cita: ${fT(px.fecha)}${px.hora?' a las '+String(px.hora).slice(0,5):''}`,s:px.fisio?'Con '+agNom(px.fisio):''});}
    // Cuándo entró en «Por llamar» (con su motivo y para quién); la salida ya sale como llamada o «volvió a reservar»
-   (d.seguimiento||[]).forEach(x=>{if(!x.creado)return;const m=mtvDe(x.motivo),ok=m&&!m.rojo;R.push({f:x.creado,ed:!x.hecho?'s:'+x.id:'',k:ok?m.k:'tel',t:'Entró en «Por llamar»'+(ok?' · '+m.t:''),s:[x.quien?'Para '+x.quien:'',x.fecha?'llamar el '+fT(x.fecha):'',String(x.nota||'').replace(/^Recuperado de las llamadas antiguas[^\n]*/,'').trim()].filter(Boolean).join(' · ')});});
+   (d.seguimiento||[]).forEach(x=>{if(!x.creado)return;const m=mtvDe(x.motivo),ok=m&&!m.rojo;R.push({f:x.creado,seg:1,ed:!x.hecho?'s:'+x.id:'',k:ok?m.k:'tel',t:'Entró en «Por llamar»'+(ok?' · '+m.t:''),sc:'Entra en «Por llamar»'+(x.fecha?': llamar el '+fT(x.fecha):'')+(x.quien?' · '+x.quien:''),s:[x.quien?'Para '+x.quien:'',x.fecha?'llamar el '+fT(x.fecha):'',String(x.nota||'').replace(/^Recuperado de las llamadas antiguas[^\n]*/,'').trim()].filter(Boolean).join(' · ')});});
    // Su última sesión hecha (y cuántas lleva), para saber de dónde viene el seguimiento
    {const re=(d.citas||[]).filter(c=>/REALIZADA/i.test(c.estado)&&c.fecha<=hoy).sort((a,b)=>(b.fecha+b.hora).localeCompare(a.fecha+a.hora));
     if(re.length){const u=re[0];R.push({f:u.fecha,h:u.hora,ed:'c:'+u.id,k:'alta',t:`Última sesión · lleva ${re.length} ${re.length===1?'sesión hecha':'sesiones hechas'}`,s:u.fisio?'Con '+agNom(u.fisio):''});
@@ -12630,14 +12631,17 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
    // El motivo va junto a la cita que lo provocó (cancelada, no vino, por reagendar…): un solo punto con su icono
    {const dd=(x,y)=>Math.abs((new Date(x+'T12:00:00')-new Date(y+'T12:00:00'))/864e5);
     R.filter(x=>x.mot&&x.f).sort((a,b)=>b.f.localeCompare(a.f)).forEach(m=>{let best=null;R.filter(c=>c.cita&&!c.conMot).forEach(c=>{const d0=dd(c.f,m.f);if(d0<=14&&(!best||d0<best.d))best={c,d:d0};});
-     if(best){const c=best.c;c.conMot=1;c.k=m.mk||c.k;c.mot2=m.mt?'Motivo: '+m.mt:'';c.s=[c.mot2,m.mx,c.s,m.q?'Apuntó '+m.q+' el '+fT(m.f):''].filter(Boolean).join(' · ');if(m.ed)c.ed2='m';m.quitar=1;}});
+     if(best){const c=best.c;c.conMot=1;c.k=m.mk||c.k;c.mot2=m.mt?'Motivo: '+m.mt:'';c.l1=[c.mot2,m.mx].filter(Boolean).join(' · ');c.s=[c.s,m.q?'apuntó '+m.q+' el '+fT(m.f):''].filter(Boolean).join(' · ');if(m.ed)c.ed2='m';m.quitar=1;}});
+    // Y su entrada en «Por llamar» (consecuencia de lo mismo) va en ese mismo punto
+    R.filter(x=>x.seg&&x.f).forEach(g=>{let best=null;R.filter(c=>c.cita&&!c.conSeg).forEach(c=>{const d0=dd(c.f,g.f);if(d0<=14&&(!best||d0<best.d))best={c,d:d0};});
+     if(best){const c=best.c;c.conSeg=1;c.l3='→ '+g.sc;if(!c.ed2&&!c.ed)c.ed=g.ed;g.quitar=1;}});
     for(let i=R.length-1;i>=0;i--)if(R[i].quitar)R.splice(i,1);}
    R.sort((a,b)=>(String(b.f)+(b.h||'')).localeCompare(String(a.f)+(a.h||'')));
    // Separadores por mes («Diciembre 2026»…) para seguir el recorrido
    const MESL=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
    const mesDe=x=>x&&x.f?String(x.f).slice(0,7):'';
    const conMes=(L,prev)=>{let m0=prev;return L.map(x=>{const k=mesDe(x);let h='';if(k&&k!==m0){m0=k;h=`<div class="fsg-mes">${MESL[+k.slice(5,7)-1]} ${k.slice(0,4)}</div>`;}return h+it(x);}).join('');};
-   const it=x=>`<div class="fsg-it${x.ed||x.ed2?' ed':''}"${x.ed||x.ed2?` data-ed="${escH(x.ed2||x.ed)}" data-ed1="${escH(x.ed||'')}"`:''}><span class="fsg-ic">${ico(x.k)}</span>${x.ed||x.ed2?'<button type="button" class="fsg-edb" aria-label="Editar"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>':''}<div><b>${escH(x.t)}</b>${x.s||x.f?`<small>${escH([x.f&&!/ del /.test(x.t)?fT(x.f)+(x.h?' '+String(x.h).slice(0,5):''):'',x.s].filter(Boolean).join(' · '))}</small>`:''}</div></div>`;
+   const it=x=>`<div class="fsg-it${x.ed||x.ed2?' ed':''}"${x.ed||x.ed2?` data-ed="${escH(x.ed2||x.ed)}" data-ed1="${escH(x.ed||'')}"`:''}><span class="fsg-ic">${ico(x.k)}</span>${x.ed||x.ed2?'<button type="button" class="fsg-edb" aria-label="Editar"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>':''}<div><b>${escH(x.t)}</b>${x.l1?`<small class="fsg-l1">${escH(x.l1)}</small>`:''}${x.s||x.f?`<small>${escH([x.f&&!/ del /.test(x.t)?fT(x.f)+(x.h?' '+String(x.h).slice(0,5):''):'',x.s].filter(Boolean).join(' · '))}</small>`:''}${x.l3?`<small class="fsg-l3">${escH(x.l3)}</small>`:''}</div></div>`;
    box.innerHTML=`<div class="fp-bt"><h3>Seguimiento</h3></div>
     ${e?`<div class="fsg-est${e.rojo?' rojo':e.ok?' ok':''}"><div class="fsg-top">${e.f?(()=>{const t=new Date(String(e.f).slice(0,10)+'T12:00:00');return `<div class="fsg-cal"><small>${['dom','lun','mar','mié','jue','vie','sáb'][t.getDay()]}</small><b>${t.getDate()}</b><small>${['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][t.getMonth()]}</small></div>`;})():`<span class="fsg-ic fsg-ic-g">${ico(e.k)}</span>`}
      <div class="fsg-tx"><b>${escH(e.t)}</b>${e.quitar?(e.mot?`<button type="button" class="fsg-mot" data-a="mot">${MTV_SVG(e.mot.k)}<span>${escH(e.mot.t)}</span></button>`:e.sinMot?`<button type="button" class="fsg-mot fsg-sel" data-a="mot"><span>＋ Seleccionar motivo</span></button>`:''):''}${e.s?`<p class="fsg-q">${escH(e.s)}</p>`:''}</div></div>
