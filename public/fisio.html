@@ -8808,8 +8808,10 @@ function agSinExpLista(L,onDone){
  const fT=f=>{const d=new Date(f+'T12:00:00');return ['dom','lun','mar','mié','jue','vie','sáb'][d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1);};
  const m=hzModal(`<div class="hz-top"><div><small>Agenda</small><b>Sin explicar (${L.length})</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
   <p class="fp-mu" style="font-size:13px;margin:0 0 10px">No tienen otra cita y nadie ha apuntado por qué. Si no se explican, mañana entran solas en «Por llamar».</p>
-  <div class="seg-tabla">${L.map(c=>{const e=agEstInfo(c.estado);return `<div class="tk"><div class="tk-m"><b class="tk-nom">${escH(c.paciente||'Paciente')}</b><p class="tk-meta">${escH((e.t||'Hecha')+' · '+fT(c.fecha||AG.fecha)+(c.hora?' a las '+String(c.hora).slice(0,5):'')+(c.fisio?' · '+agNom(c.fisio):''))}</p><div class="tk-pie"><span></span><div class="tk-a"><button type="button" class="tk-b sx-ex" data-id="${c.id}">Explicar</button></div></div></div></div>`;}).join('')}</div>`);
+  <div class="seg-tabla">${L.map(c=>{const e=agEstInfo(c.estado);return `<div class="tk"><div class="tk-m"><b class="tk-nom sx-fi" data-id="${c.id}" style="cursor:pointer">${escH(c.paciente||'Paciente')}</b><p class="tk-meta">${escH((e.t||'Hecha')+' · '+fT(c.fecha||AG.fecha)+(c.hora?' a las '+String(c.hora).slice(0,5):'')+(c.fisio?' · '+agNom(c.fisio):''))}</p><div class="tk-pie"><button type="button" class="seg-ed tk-ed sx-fi" data-id="${c.id}">Ver ficha</button><div class="tk-a"><button type="button" class="tk-b sx-ex" data-id="${c.id}">Explicar</button></div></div></div></div>`;}).join('')}</div>`);
  m.querySelector('.hz-x').onclick=()=>m.remove();
+ // Su ficha se abre encima; al cerrarla vuelves a esta lista tal cual
+ m.querySelectorAll('.sx-fi').forEach(b=>b.onclick=()=>{const c=L.find(x=>x.id===b.dataset.id);if(c&&c.pacienteId)fichaEncima(c.pacienteId,c.paciente);});
  m.querySelectorAll('.sx-ex').forEach(b=>b.onclick=()=>{const c=L.find(x=>x.id===b.dataset.id);if(!c)return;
   abrirExplicar({id:c.pacienteId,nombre:c.paciente,ultima:c.fecha||AG.fecha,fisio:c.fisio,nota:''},()=>{const tk=b.closest('.tk');if(tk){tk.style.opacity='.4';b.replaceWith(Object.assign(document.createElement('span'),{className:'rd-gris',textContent:'✓ Explicado'}));}try{AG.dia.sinExp.delete(c.id);}catch(_){}onDone&&onDone();});});
 }
