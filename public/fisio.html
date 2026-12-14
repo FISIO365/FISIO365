@@ -8826,9 +8826,10 @@ function agAbrirCita(c,onDone){
  m.querySelector('.hz-ok').onclick=async e=>{const b=e.target;
   // El motivo elegido decide lo de siempre: seguimiento (con fecha y nota), «avisará · tiene pack», ya tiene otra cita o no hace falta
   let mtvV=null;if(hayQueElegir()){if(!mtv.valida())return;mtvV=mtv.get();const M=mtvV.M;dec=M.tipo;
+   if(mtvV.noLlamar)dec='no';
    if(dec==='seg'){sgf.value=mtvV.fecha;sgn.value=(segNota()+(mtvV.txt?M.t+': '+mtvV.txt:M.rojo?'No sabemos por qué.':'')).trim();}else if(dec==='pack')pkn.querySelector('textarea').value=mtvV.txt;}
   if(hayQueElegir()&&!dec){sgr.classList.remove('falta');void sgr.offsetWidth;sgr.classList.add('falta');sgr.scrollIntoView({behavior:'smooth',block:'center'});toast(/^(CANCELADA|POR REAGENDAR)$/.test(est)?'Elige una: Seguimiento, No hace falta o Avisará · tiene pack':'Elige «Seguimiento» o «No hace falta»',false);return;}
-  const dec0=hayQueElegir()?dec:'',nota0=segNota(),nv=dec0==='no'?(mtvV?{mot:mtvV.M.noh,txt:mtvV.txt,mk:mtvV.k}:nohLee()):null;
+  const dec0=hayQueElegir()?dec:'',nota0=segNota(),nv=dec0==='no'?(mtvV?{mot:mtvV.noLlamar?'mtv':mtvV.M.noh,txt:mtvV.txt,mk:mtvV.k}:nohLee()):null;
   if(nv&&!nohValida(noh,nv))return;
   const pkTxt=dec0==='pack'?pkn.querySelector('textarea').value.trim():'';
   if(dec0==='pack'&&pkTxt.length<3){pkn.classList.remove('falta');void pkn.offsetWidth;pkn.classList.add('falta');pkn.querySelector('textarea').focus();toast('Explica por qué no puede venir',false);return;}
@@ -9004,28 +9005,30 @@ function mtvPicker(root,o){o=o||{};let k='';
   <div class="hz-lab mtv-lt"></div><textarea class="seg-n mtv-txt" rows="2"></textarea><div class="mtv-res"></div></div></div>`;
  const g=root.querySelector('.mtv'),det=g.querySelector('.mtv-det'),cu=g.querySelector('.mtv-cu'),q=g.querySelector('.mtv-q'),ops=g.querySelector('.mtv-ops'),fi=g.querySelector('.mtv-f'),ta=g.querySelector('.mtv-txt'),rs=g.querySelector('.mtv-res'),lt=g.querySelector('.mtv-lt');
  if(o.txt0)ta.value=o.txt0;
- const fLlamar=()=>{const M=mtvDe(k);if(!M||M.tipo!=='seg')return '';if(M.rojo)return segIso(1);const v=fi.value||segIso(M.d);return M.vuelta?agMover(v,1):v;};
+ let noLl=false;
+ const fLlamar=()=>{const M=mtvDe(k);if(!M||M.tipo!=='seg'||noLl)return '';if(M.rojo)return segIso(1);const v=fi.value||segIso(M.d);return M.vuelta?agMover(v,1):v;};
  const pinta=()=>{const M=mtvDe(k);g.querySelectorAll('.mtv-g button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));det.hidden=!M;if(!M)return;
   const conF=M.tipo==='seg'&&!M.rojo;cu.hidden=!conF;
   if(conF){q.textContent=M.q||'¿Cuándo le llamamos?';const L=M.ops||[[1,'Mañana'],[7,'En 1 semana'],[14,'En 2 semanas'],[30,'En 1 mes']];
-   ops.innerHTML=L.map(([d,t])=>`<button type="button" data-d="${d}" class="${segIso(d)===fi.value?'on':''}">${t}</button>`).join('');ops.querySelectorAll('button').forEach(b=>b.onclick=()=>{fi.value=segIso(+b.dataset.d);pinta();});}
+   ops.innerHTML=L.map(([d,t])=>`<button type="button" data-d="${d}" class="${!noLl&&segIso(d)===fi.value?'on':''}">${t}</button>`).join('')+`<button type="button" data-d="no" class="${noLl?'on':''}">No hace falta llamar</button>`;ops.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.d==='no')noLl=true;else{noLl=false;fi.value=segIso(+b.dataset.d);}pinta();});fi.hidden=noLl;fi.style.display=noLl?'none':'';}
   const sinTxt=M.tipo==='otra',opc=!!M.rojo;lt.hidden=ta.hidden=sinTxt;lt.innerHTML=opc?'Explícalo <span>(opcional)</span>':'Explícalo';ta.placeholder=M.ej?'Ej.: '+M.ej:'Lo que sepas';
   const quien=o.fisio?capTit(String(o.fisio).split(' ')[0]):'su fisio',f=fLlamar();
-  const txt=M.tipo==='seg'?(M.rojo?`Entra en «Por llamar» mañana, en rojo como <b>sin motivo</b>, para ${escH(quien)}.`:`${M.vuelta?`Vuelve el ${escH(segFecha(fi.value))}. `:''}Entra en «Por llamar» el <b>${escH(segFecha(f))}</b>, para ${escH(quien)}.${M.wa?' Mejor por WhatsApp.':M.fis?' Que le llame su fisio.':''}`)
+  const txt=M.tipo==='seg'&&noLl&&!M.rojo?'No se le llama: queda apuntado en su ficha con el motivo. Cuenta como explicado.':M.tipo==='seg'?(M.rojo?`Entra en «Por llamar» mañana, en rojo como <b>sin motivo</b>, para ${escH(quien)}.`:`${M.vuelta?`Vuelve el ${escH(segFecha(fi.value))}. `:''}Entra en «Por llamar» el <b>${escH(segFecha(f))}</b>, para ${escH(quien)}.${M.wa?' Mejor por WhatsApp.':M.fis?' Que le llame su fisio.':''}`)
    :M.tipo==='pack'?'Si en 7 días no ha dicho nada, entra en «Por llamar».':M.tipo==='otra'?`No se le llama: ya tiene otra cita${o.otraTxt?' ('+escH(o.otraTxt)+')':''}.`:M.k==='alta'?'No se le llama. Queda de alta.':M.k==='app'?'No se le llama: se coge él las citas.':'No se le llama. Queda apuntado en su ficha.';
   rs.className='mtv-res'+(M.rojo?' rojo':'');rs.innerHTML=`<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>${txt}</span>`;};
- g.querySelectorAll('.mtv-g button').forEach(b=>b.onclick=()=>{if(k!==b.dataset.k){k=b.dataset.k;const M=mtvDe(k);if(M&&M.tipo==='seg'&&!M.rojo)fi.value=segIso(M.d);}g.classList.remove('falta');pinta();
+ g.querySelectorAll('.mtv-g button').forEach(b=>b.onclick=()=>{if(k!==b.dataset.k){k=b.dataset.k;noLl=false;const M=mtvDe(k);if(M&&M.tipo==='seg'&&!M.rojo)fi.value=segIso(M.d);}g.classList.remove('falta');pinta();
   if(!ta.hidden&&window.innerWidth>=700)setTimeout(()=>ta.focus(),30);o.onCambio&&o.onCambio(k);});
  fi.addEventListener('change',pinta);ta.addEventListener('input',()=>g.classList.remove('falta'));
  if(o.k0&&mtvDe(o.k0)&&!(o.sin||[]).includes(o.k0)){k=o.k0;const M=mtvDe(k);if(M.tipo==='seg'&&!M.rojo)fi.value=segIso(M.d);}
  pinta();
- return {el:g,get:()=>{const M=mtvDe(k);return {k,M,txt:ta.hidden?'':ta.value.trim(),fecha:fLlamar()};},
+ return {el:g,get:()=>{const M=mtvDe(k);return {k,M,txt:ta.hidden?'':ta.value.trim(),fecha:fLlamar(),noLlamar:!!(M&&M.tipo==='seg'&&!M.rojo&&noLl)};},
   otra:(on,t)=>{const b=g.querySelector('[data-k="otra"]');if(b)b.hidden=!on;o.otraTxt=t||'';if(!on&&k==='otra')k='';pinta();},
   valida:()=>{const M=mtvDe(k);let msg='';if(!M)msg='Elige el motivo';else if(!M.rojo&&M.tipo!=='otra'&&ta.value.trim().length<3)msg='Explica un poco el motivo';
    if(!msg)return true;g.classList.remove('falta');void g.offsetWidth;g.classList.add('falta');g.scrollIntoView({behavior:'smooth',block:'center'});toast(msg,false);if(M&&!ta.hidden)ta.focus();return false;}};
 }
 // Aplica un motivo elegido fuera de la agenda (ficha, Por llamar, «Explicar»): a «Por llamar», o se cierra con su motivo
 async function mtvAplicar(p,v){const M=v.M||mtvDe(v.k),quien=String((fisioActual&&fisioActual.nombre)||'');if(!M)throw new Error('Elige el motivo');
+ if(M.tipo==='seg'&&v.noLlamar){const ok=await nohAplicar({pacienteId:p.pacienteId,fisio:p.fisio},{mot:'mtv',txt:v.txt,mk:M.k});if(!ok)throw new Error('No se ha podido guardar');return {ok:true};}
  if(M.tipo==='seg'){const r=await agPost('seg-crear',{pacienteId:p.pacienteId,fecha:v.fecha,nota:v.nota!=null?v.nota:(v.txt||(M.rojo?'Sin próxima cita y no sabemos por qué':'')),motivo:M.k,porQue:v.txt?M.t+': '+v.txt:'',responsable:p.fisio||'',quien}).catch(()=>null);
   if(!r||!r.ok)throw new Error('No se ha podido guardar');SEG_PAC[p.pacienteId]={fecha:v.fecha,quien:r.responsable||''};return r;}
  if(M.tipo==='pack'||M.tipo==='no'){const ok=await nohAplicar({pacienteId:p.pacienteId,fisio:p.fisio},{mot:M.tipo==='pack'?'pack':M.noh,txt:v.txt,mk:M.k});if(!ok)throw new Error('No se ha podido guardar');return {ok:true};}
@@ -9044,6 +9047,8 @@ function nohValida(root,v){const nh=root.querySelector('.nh');if(v.mot&&v.txt.le
 // Lo apunta: alta (etiqueta y motivo), no llegó / dejó el tratamiento (estado y motivo). «Otra cita» va en las notas de la cita
 async function nohAplicar(c,v){const lab=(NOH.find(x=>x[0]===v.mot)||[])[1]||'',quien=String((fisioActual&&fisioActual.nombre)||'');
  if(v.mot==='otra')return true;
+ // Motivo elegido pero no hace falta llamarle: solo queda apuntado en la ficha (cuenta como explicado)
+ if(v.mot==='mtv'){const M=mtvDe(v.mk)||{t:'Motivo'};const r=await fetch('/api/schedule?action=nota-reagenda',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,pacienteId:c.pacienteId,nota:M.t+(v.txt?': '+v.txt:'')+' (no hace falta llamarle)',fisio:quien,motivo:v.mk})}).then(x=>x.json()).catch(()=>({ok:false}));return !!(r&&r.ok);}
  if(v.mot==='pack'){ // Tiene pack y nos dirá cuándo viene: recordatorio a 7 días por si no dice nada
   const f7=new Date(Date.now()+7*864e5).toLocaleDateString('en-CA',{timeZone:'Europe/Madrid'});
   const [a,b]=await Promise.all([fetch('/api/schedule?action=seg-crear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,pacienteId:c.pacienteId,fecha:f7,nota:`Tiene pack y dijo que avisaría: ${v.txt}. Si no ha dicho nada, escríbele.`,responsable:c.fisio||'',motivo:'pack',quien})}).then(x=>x.json()).catch(()=>({ok:false})),
@@ -12945,7 +12950,7 @@ function abrirExplicar(p,onSave){
  m.querySelector('.hz-ok').onclick=async e=>{if(!mt.valida())return;const v=mt.get(),b=e.target;b.disabled=true;b.textContent='Guardando…';
   try{await mtvAplicar({pacienteId:p.id,fisio:p.fisio},v);
    const nuevos=selE.get();if(nuevos.join()!==est0.join())await guardarEstados(p.id,nuevos);
-   toast(v.M.tipo==='seg'?`Guardado · entra en «Por llamar» el ${segFecha(v.fecha)}`:'Guardado',true);m.remove();window._expUlt=v.txt?v.M.t+': '+v.txt:v.M.t;onSave&&onSave();}
+   toast(v.M.tipo==='seg'&&!v.noLlamar?`Guardado · entra en «Por llamar» el ${segFecha(v.fecha)}`:'Guardado',true);m.remove();window._expUlt=v.txt?v.M.t+': '+v.txt:v.M.t;onSave&&onSave();}
   catch(err){b.disabled=false;b.textContent='Guardar';toast(err.message||'No se ha podido guardar',false);}};
 }
 // Todas las tareas del centro en una lista: llamadas de seguimiento (hasta 7 días vista) y pacientes sin explicar
@@ -13032,7 +13037,7 @@ function abrirNuevoSeg({pacienteId,nombre,nota,motivo,onSave,fisio}){
  m.querySelector('.hz-ok').onclick=async e=>{if(!mt.valida())return;const v=mt.get(),b=e.target;b.disabled=true;b.textContent='Guardando…';
   try{const nt=[String(nota||'').trim(),v.txt?v.M.t+': '+v.txt:''].filter(Boolean).join(' ');const r=await mtvAplicar({pacienteId,fisio},{...v,nota:nt});
    {const nuevos=selE.get();if(pacienteId&&nuevos.join()!==est0.join())await guardarEstados(pacienteId,nuevos);}
-   toast(v.M.tipo!=='seg'?'Guardado':r&&r.actualizado?'Ya estaba en «Por llamar»: actualizado':`En «Por llamar» el ${segFecha(v.fecha)}${r&&r.responsable?' · para '+r.responsable:''}`,true);m.remove();onSave&&onSave(nt);}
+   toast(v.M.tipo!=='seg'||v.noLlamar?'Guardado':r&&r.actualizado?'Ya estaba en «Por llamar»: actualizado':`En «Por llamar» el ${segFecha(v.fecha)}${r&&r.responsable?' · para '+r.responsable:''}`,true);m.remove();onSave&&onSave(nt);}
   catch(err){b.disabled=false;b.textContent='Guardar';toast(err.message,false);}};
 }
 // Resultado de la llamada: ha cogido cita · no contesta (a la 2.ª se propone cerrar) · le he escrito · ha contestado sin cita (→ motivo)
@@ -13080,7 +13085,8 @@ function abrirResultadoSeg(it,onSave){
   else if(res==='nc')body={...base,resultado:'No contesta',nota:n1,nuevaFecha:f.value};
   else if(res==='wa')body={...base,resultado:'Pendiente de respuesta',nota:n1,nuevaFecha:f.value};
   else{const M=v.M,pq=v.txt?M.t+': '+v.txt:M.t,nt=[pq,n1].filter(Boolean).join(' · ');
-   body=M.tipo==='seg'?{...base,resultado:'Volver a llamar',nota:nt,nuevaFecha:v.fecha,motivo:M.k,porQue:pq}
+   body=M.tipo==='seg'&&v.noLlamar?{...base,resultado:'No volver a llamar',nota:[pq,'no hace falta volver a llamarle',n1].filter(Boolean).join(' · '),motivo:M.k,porQue:pq}
+    :M.tipo==='seg'?{...base,resultado:'Volver a llamar',nota:nt,nuevaFecha:v.fecha,motivo:M.k,porQue:pq}
     :M.tipo==='pack'?{...base,resultado:'Pendiente de respuesta',nota:'Tiene pack y dijo que avisaría'+(v.txt?': '+v.txt:'')+(n1?' · '+n1:''),nuevaFecha:segIso(7),motivo:'pack',porQue:'Avisará cuando pueda (tiene pack)'+(v.txt?': '+v.txt:'')}
     :{...base,resultado:M.k==='alta'?'Alta':'No volver a llamar',nota:nt,motivo:M.k,porQue:pq};}
   // WhatsApp al cerrar por no contestar: se abre antes de guardar (si no, el navegador lo bloquea)
@@ -13101,11 +13107,12 @@ function abrirMotivoSeg(it,onSave){
  const mt=mtvPicker(m.querySelector('.ms-mtv'),{fisio:it.responsable||it.fisio,sin:['otra'],k0:it.motivo&&it.motivo!=='nosabe'?it.motivo:''});
  m.querySelector('.hz-ok').onclick=async e=>{if(!mt.valida())return;const v=mt.get(),M=v.M,b=e.target,pq=v.txt?M.t+': '+v.txt:M.t;b.disabled=true;b.textContent='Guardando…';
   try{let r;
-   if(M.tipo==='seg'){r=await agPost('seg-editar',{id:it.id,motivo:M.k,fecha:v.fecha,nota:[String(it.nota||'').replace(/^Recuperado de las llamadas antiguas[^\n]*/,'').trim(),M.rojo?'':pq].filter(Boolean).join('\n')});
+   if(M.tipo==='seg'&&v.noLlamar)r=await agPost('seg-resultado',{id:it.id,pacienteId:it.pacienteId,resultado:'No volver a llamar',nota:pq+' · no hace falta volver a llamarle',motivo:M.k,porQue:pq,quien:miNombreCorto()});
+   else if(M.tipo==='seg'){r=await agPost('seg-editar',{id:it.id,motivo:M.k,fecha:v.fecha,nota:[String(it.nota||'').replace(/^Recuperado de las llamadas antiguas[^\n]*/,'').trim(),M.rojo?'':pq].filter(Boolean).join('\n')});
     if(r&&r.ok&&!M.rojo)await agPost('nota-reagenda',{pacienteId:it.pacienteId,nota:pq,motivo:M.k,fisio:String((fisioActual&&fisioActual.nombre)||'')}).catch(()=>{});}
    else r=await agPost('seg-resultado',M.tipo==='pack'?{id:it.id,pacienteId:it.pacienteId,resultado:'Pendiente de respuesta',nota:'Tiene pack y dijo que avisaría'+(v.txt?': '+v.txt:''),nuevaFecha:segIso(7),motivo:'pack',porQue:'Avisará cuando pueda (tiene pack)'+(v.txt?': '+v.txt:''),quien:miNombreCorto()}
     :{id:it.id,pacienteId:it.pacienteId,resultado:M.k==='alta'?'Alta':'No volver a llamar',nota:pq,motivo:M.k,porQue:pq,quien:miNombreCorto()});
-   if(!r||!r.ok)throw 0;toast(M.tipo==='seg'?`Guardado · llamar el ${segFecha(v.fecha)}`:M.tipo==='pack'?'Guardado · se vuelve a mirar en 7 días':'Guardado · sale de la lista',true);m.remove();onSave&&onSave();}
+   if(!r||!r.ok)throw 0;toast(v.noLlamar?'Guardado · sale de la lista':M.tipo==='seg'?`Guardado · llamar el ${segFecha(v.fecha)}`:M.tipo==='pack'?'Guardado · se vuelve a mirar en 7 días':'Guardado · sale de la lista',true);m.remove();onSave&&onSave();}
   catch(_){b.disabled=false;b.textContent='Guardar';toast('No se ha podido guardar',false);}};
 }
 function abrirEditarSeg(it,onSave){
