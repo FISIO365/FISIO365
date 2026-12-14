@@ -8246,7 +8246,7 @@ function renderAgenda(wrap){
    <span class="ag-rg"><input type="date" class="ag-in ag-d1"><span>a</span><input type="date" class="ag-in ag-d2"></span></div>
   <div class="ag-bar2"><button type="button" class="ag-recb"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg>Mensajes</button><button type="button" class="ag-recb ag-pdfb"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4M9 15l2 2 4-4"/></svg>Enviar huecos</button><label class="ag-sel"><span class="ag-selt"></span><select class="ag-fs"></select></label><label class="ag-sel ag-fil"><span class="ag-filt"></span><select class="ag-fis">${AG_FIL.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label><span class="ag-res"></span></div>
   <button type="button" class="ag-rev" hidden></button>
-  <button type="button" class="ag-fac" hidden></button><button type="button" class="ag-fac mal ag-sxa" hidden></button>
+  <button type="button" class="ag-fac" hidden></button>
   <div class="ag-grid"><div class="fac-vacio">Cargando agenda…</div></div>`;
  wrap.appendChild(card);
  try{agOnline(card.querySelector('.ag-onl'),f=>{AG.vista='dia';AG.fecha=f;cargar();});}catch(e){}
@@ -8318,7 +8318,8 @@ function renderAgenda(wrap){
   if(agEsLibre(c.estado)){const ne=AG.dia&&AG.dia.hoy&&(c.fecha||AG.fecha)>=AG.dia.hoy?capPrio(AG.dia.espera||[],{fecha:c.fecha||AG.fecha,hora:c.hora,fisio:c.fisio},AG.dia.hoy).length:0;
    return `<button type="button" class="ag-c lib${/SIN BOMBA/.test(c.estado)?' lsb':''}${agRevIds().has(c.id)?' ag-rvl':''}" data-id="${c.id}">${agRevIds().has(c.id)?'<i class="ag-rvi">Revisar</i> ':''}${/SIN BOMBA/.test(c.estado)?AG_SINB_IC+'Libre · bomba no disponible':AG_BOMBA_IC+'Libre'}${conFisio?` · ${escH(agNom(c.fisio))}`:''}${(()=>{const of=AG.dia&&AG.dia.hoy&&(c.fecha||AG.fecha)>=AG.dia.hoy?(AG.dia.espera||[]).filter(x=>capOfrecido(x,{fecha:c.fecha||AG.fecha,hora:c.hora,fisio:c.fisio})):[];return of.length?`<em class="ag-esp ag-espof">Ofrecido a ${escH(capNomF(String(capTit(of[0].nombre)).split(' ')[0]))}${of.length>1?' +'+(of.length-1):''}</em>`:ne?`<em class="ag-esp">${ne} en espera</em>`:'';})()}</button>`;}
   return `<button type="button" class="ag-c blq" data-id="${c.id}">${escH(agEstNom(c.estado))}${conFisio?` · ${escH(agNom(c.fisio))}`:''}${c.notas?` · ${escH(c.notas)}`:''}</button>`;};
- const fuera=c=>{const e=agEstInfo(c.estado),sx=!!(AG.dia&&AG.dia.sinExp&&AG.dia.sinExp.has(c.id));return `<button type="button" class="ag-x ${e.c}${sx?' sx':''}" data-id="${c.id}"><em class="ag-badge ${e.c}">${e.i} ${e.t}</em><span>${escH(c.paciente||'—')}</span>${sx?`<i class="ag-xsx">${MTV_SVG('nosabe')}Sin explicar</i>`:''}</button>`;};
+ // Cancelada / perdida sin explicar: sale como una cita normal (grande y en rojo), no pequeña, para que se vea
+ const fuera=(c,cf)=>{const e=agEstInfo(c.estado),sx=!!(AG.dia&&AG.dia.sinExp&&AG.dia.sinExp.has(c.id));if(sx&&c.pacienteId)return tarjeta(c,!!cf);return `<button type="button" class="ag-x ${e.c}${sx?' sx':''}" data-id="${c.id}"><em class="ag-badge ${e.c}">${e.i} ${e.t}</em><span>${escH(c.paciente||'—')}</span>${sx?`<i class="ag-xsx">${MTV_SVG('nosabe')}Sin explicar</i>`:''}</button>`;};
  function pintar(){
   const V=AG.vista,todas=(AG.dia&&AG.dia.citas)||[],cols=opcionesFisio(todas);
   const ver=AG.fisio?[AG.fisio]:cols;
@@ -8330,9 +8331,6 @@ function renderAgenda(wrap){
    if(AG.fil==='sinfac'&&!sin.length&&Object.keys(pg).length){AG.fil='';try{$c('.ag-fis').value='';$c('.ag-filt').textContent=AG_FIL[0][1];}catch(e){}toast('✓ Ya está todo facturado',true);setTimeout(pintar,0);return;}
    if(V==='lista'||!hechas.length){fb.hidden=true;}else{fb.hidden=false;fb.className='ag-fac '+(sin.length?'mal':'ok');fb.innerHTML=sin.length?(AG.fil==='sinfac'?`Viendo solo las ${sin.length} sin factura <u>Ver todas las citas</u>`:`⚠ ${sin.length} sesión${sin.length===1?'':'es'} hecha${sin.length===1?'':'s'} sin factura <u>Ver</u>`):`✓ Todas las sesiones hechas están facturadas (${hechas.length})`;
     fb.onclick=sin.length?()=>{AG.fil=AG.fil==='sinfac'?'':'sinfac';pintar();}:null;}}}
-  // Sin explicar: aviso arriba (las canceladas salen pequeñas y así no se pasan); al tocarlo, la lista para explicarlas
-  {const sb=$c('.ag-sxa');if(sb){const se=(AG.dia&&AG.dia.sinExp)||new Set(),L=todas.filter(c=>se.has(c.id)&&(V==='lista'?(!AG.fisio||c.fisio===AG.fisio):ver.includes(c.fisio)));
-   sb.hidden=!L.length;if(L.length){sb.innerHTML=`⚠ ${L.length} sin explicar: no tienen otra cita y nadie ha apuntado por qué <u>Ver</u>`;sb.onclick=()=>agSinExpLista(L,()=>{window.__agFresco=true;cargar();});}}}
   $c('.ag-res').textContent=V==='lista'?`${C.length} resultado${C.length===1?'':'s'}${AG.dia&&AG.dia.limitado?' (solo las 2.500 más recientes)':''}`:`${act} cita${act===1?'':'s'}${lib?` · ${lib} libre${lib===1?'':'s'}`:''}`;
   // Con un filtro puesto la agenda puede salir casi vacía: se dice cuál y se quita de un toque
   if(AG.fil){const rs=$c('.ag-res'),qf=document.createElement('button');qf.type='button';qf.className='ag-qfil';qf.textContent=`Solo «${(AG_FIL.find(x=>x[0]===AG.fil)||['',''])[1]}» · ver todas ✕`;qf.onclick=()=>{AG.fil='';try{$c('.ag-fis').value='';$c('.ag-filt').textContent=AG_FIL[0][1];}catch(e){}pintar();};rs.appendChild(document.createTextNode(' '));rs.appendChild(qf);}
@@ -8342,7 +8340,7 @@ function renderAgenda(wrap){
    if(!C.length){grid.innerHTML='<div class="fac-vacio">No hay citas con estos filtros</div>';return;}
    const L=C.slice().sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));
    let html='',dia='';L.forEach(c=>{if(c.fecha!==dia){dia=c.fecha;html+=`<div class="ag-ld">${escH(agFechaLarga(c.fecha))}${c.fecha.slice(0,4)!==agHoyIso().slice(0,4)?' '+c.fecha.slice(0,4):''}${c.fecha===agHoyIso()?' · hoy':''}</div>`;}
-    html+=`<div class="ag-li"><span class="ag-lh">${escH(c.hora)}</span>${agEsFuera(c.estado)?fuera(c):tarjeta(c,true)}</div>`;});
+    html+=`<div class="ag-li"><span class="ag-lh">${escH(c.hora)}</span>${agEsFuera(c.estado)?fuera(c,true):tarjeta(c,true)}</div>`;});
    grid.innerHTML=`<div class="ag-lista">${html}</div>`;abrir();return;}
   if(V==='semana'){
    const [d1]=rango(),dias=[0,1,2,3,4,5,6].map(i=>agMover(d1,i)).filter((d,i)=>i<5||todas.some(c=>c.fecha===d));
@@ -15370,7 +15368,7 @@ async function cursoEquipoUno(box,CID){const R=WIKI_RUTAS.find(x=>x.id===CID);if
 const NOVEDADES=[
 {f:'2026-12-14',t:'Motivos: nuevo botón «Otro motivo» para los que no encajan en ninguno. Lo explicas y entra en «Por llamar» en una semana (puedes cambiar el día).'},
 {f:'2026-12-14',aviso:1,t:'Al cancelar, marcar No asistió o dejar «Por reagendar» ahora eliges el motivo con su icono (está malo, de viaje, trabajo, le cuesta pagar…) y lo explicas: el motivo decide solo si entra en «Por llamar», cuándo y para qué fisio.',ver:{sec:'agenda'}},
-{f:'2026-12-14',aviso:1,t:'Agenda: las citas canceladas, sin venir o últimas sesiones que nadie ha explicado salen en rojo con «Sin explicar», y arriba de la agenda un aviso con cuántas hay y la lista para explicarlas. Toca «Explicar»; si nadie lo hace, al día siguiente entran solas en «Por llamar».',ver:{sec:'agenda'}},
+{f:'2026-12-14',aviso:1,t:'Agenda: las citas canceladas, sin venir o últimas sesiones que nadie ha explicado salen en grande y en rojo con «Sin explicar» (también las canceladas). Toca la cita y «Explicar»; si nadie lo hace, al día siguiente entran solas en «Por llamar».',ver:{sec:'agenda'}},
 {f:'2026-12-14',aviso:1,t:'Por llamar: cada llamada es siempre de un fisio (el de su última cita) y lleva el icono de su motivo. Al apuntar el resultado eliges Ha cogido cita, No contesta (a la segunda te propone cerrar con un WhatsApp), Le he escrito o Ha contestado sin cita.',ver:{sec:'tar',pasos:[{el:'.tar-top .seg-tabs button[data-v="seg"]',txt:'Aquí están las llamadas.'}]}},
 {f:'2026-12-14',t:'Por llamar: nuevo filtro por motivo y botón «PDF de esta lista» para sacar listas de gente para llamar (por ejemplo, todos los «Ha mejorado»).',ver:{sec:'tar',pasos:[{el:'.tar-top .seg-tabs button[data-v="seg"]',txt:'Llamadas.'},{el:'.sg-pdfl',txt:'Aquí sacas la lista en PDF.',click:['.tar-top .seg-tabs button[data-v="seg"]']}]}},
 {f:'2026-12-14',t:'Cada mañana a las 8:30 te llega al móvil cuántas llamadas tienes para hoy (y cuántas atrasadas). Al tocarlo se abren tus llamadas.'},
