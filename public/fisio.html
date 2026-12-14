@@ -12604,7 +12604,7 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
    else if(hubo){const ul=(d.citas||[]).filter(c=>/REALIZADA/i.test(c.estado)&&c.fecha<=hoy).map(c=>c.fecha).sort().pop();e={k:'nosabe',rojo:1,t:'Sin próxima cita · sin explicar',s:(ul?`Vino por última vez el ${fT(ul)}. `:'')+'Nadie ha apuntado por qué no ha vuelto a reservar',bts:[['exp','Explicar']]};}
    // Registro de todo
    const R=[];
-   (d.citas||[]).forEach(c=>{const x=String(c.estado||'').toUpperCase();const q=/CANCELADA/.test(x)?['calx','Canceló la cita']:/NO ASIST/.test(x)?['novino','No vino a la cita']:/PERDIDA/.test(x)?['calx','Cita perdida']:/REPROGRAMADA/.test(x)?['rep','Cambió la cita']:/REAGENDAR/.test(x)?['calx','Cita por reagendar']:null;
+   (d.citas||[]).forEach(c=>{const x=String(c.estado||'').toUpperCase();const q=/CANCELADA/.test(x)?['calx','Canceló la cita']:/NO ASIST/.test(x)?['novino','No vino a la cita']:/PERDIDA/.test(x)?['calx','Cita perdida']:/REAGENDAR/.test(x)?['calx','Cita por reagendar']:null;
     if(q)R.push({f:c.fecha,h:c.hora,k:q[0],cita:1,t:`${q[1]} del ${fT(c.fecha)}${c.hora?' a las '+String(c.hora).slice(0,5):''}`,s:c.fisio?'Con '+agNom(c.fisio):''});});
    {const px=(d.citas||[]).filter(c=>c.fecha>=hoy&&!/CANCEL|REPROGRAM|REALIZADA|NO ASIST|PERDIDA|REAGENDAR/i.test(c.estado)).sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora))[0];
     if(px)R.push({f:px.fecha,h:px.hora,k:'otra',t:`Próxima cita: ${fT(px.fecha)}${px.hora?' a las '+String(px.hora).slice(0,5):''}`,s:px.fisio?'Con '+agNom(px.fisio):''});}
@@ -12615,7 +12615,7 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
    const mot=(f,q,t)=>{const m=mtvDeTxt(t);R.push({f:String(f||'').slice(0,10),mot:1,mk:m?m.k:'',k:m?m.k:'nota',mt:m?m.t:'',mx:m?String(t).slice(m.t.length+1).trim():t,q,t:m?'Motivo: '+m.t:'Explicación apuntada',s:[q,m?String(t).slice(m.t.length+1).trim():t].filter(Boolean).join(' · ')});};
    (P.porQueHist||[]).forEach(x=>{if(x&&x.t&&x.t!==P.porQue)mot(x.f,x.q,x.t);});if(P.porQue)mot(P.porQueFecha,P.porQueFisio,P.porQue);
    // Si le dieron cita (agenda, enlace o app) sale solo de «Por llamar»: aquí se ve como «Ha cogido cita», no como una llamada
-   (d.llamadas||[]).forEach(u=>{const wa=/^WhatsApp/i.test(String(u.nota||'')),cita=/RECUPERADA/i.test(String(u.resultado||''))&&/^(Cita dada|Reserv)/i.test(String(u.nota||''));R.push({f:u.fecha,h:u.hora,k:wa?'wa':cita?'otra':'tel',t:wa?'WhatsApp enviado':cita?'Ha cogido cita · sale de «Por llamar»':'Llamada · '+resTxtG(u.resultado),s:[u.quien?quienNom(u.quien):'',String(u.nota||'').replace(/^WhatsApp enviado:\s*/i,'')].filter(Boolean).join(' · ')});});
+   (d.llamadas||[]).forEach(u=>{const wa=/^WhatsApp/i.test(String(u.nota||'')),cita=/RECUPERADA/i.test(String(u.resultado||''))&&/^(Cita dada|Reserv)/i.test(String(u.nota||''));R.push({f:u.fecha,h:u.hora,k:wa?'wa':cita?'otra':'tel',t:wa?'WhatsApp enviado':cita?'Volvió a reservar: seguimiento cerrado':'Llamada · '+resTxtG(u.resultado),s:[u.quien?quienNom(u.quien):'',String(u.nota||'').replace(/^WhatsApp enviado:\s*/i,'')].filter(Boolean).join(' · ')});});
    // El motivo va junto a la cita que lo provocó (cancelada, no vino, por reagendar…): un solo punto con su icono
    {const dd=(x,y)=>Math.abs((new Date(x+'T12:00:00')-new Date(y+'T12:00:00'))/864e5);
     R.filter(x=>x.mot&&x.f).sort((a,b)=>b.f.localeCompare(a.f)).forEach(m=>{let best=null;R.filter(c=>c.cita&&!c.conMot).forEach(c=>{const d0=dd(c.f,m.f);if(d0<=14&&(!best||d0<best.d))best={c,d:d0};});
