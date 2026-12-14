@@ -3654,12 +3654,14 @@ async function pendPorFisio() {
   Object.values(por).forEach(L => L.sort((a, b) => a.o - b.o || String(a.f).localeCompare(String(b.f))));
   return { F, por };
 }
-// Una vez: a Nora, un ejemplo de lo que le llegará a Ramiro (lo lanza la primera vez que alguien abre el panel tras publicar)
+// Una vez: borrar los ejemplos de «Para cerrar» que se mandaron a Nora (con sus respuestas). Ya no se crean más.
 async function ejemploPendUnaVez() {
-  if (await ajuste('pend_ejemplo_nora_v4', '')) return; await guardarAjuste('pend_ejemplo_nora_v4', new Date().toISOString(), 'panel');
-  const { por } = await pendPorFisio(), L = por.ramiro || [];
-  const campos = L.length ? tareaPendCampos('Nora', L, hoyMad(), 'Ramiro') : { ...tareaPendCampos('Nora', [{ t: 'Ramiro lo tiene todo al día: mañana no le llegaría nada' }], hoyMad(), 'Ramiro'), ASUNTO: 'Ejemplo · Ramiro lo tiene todo al día' };
-  await at('tbl2qRD3WsvQVPrwX', { method: 'POST', body: JSON.stringify({ typecast: true, records: [{ fields: campos }] }) });
+  if (await ajuste('pend_ejemplo_borrado_v1', '')) return; await guardarAjuste('pend_ejemplo_borrado_v1', new Date().toISOString(), 'panel');
+  const rs = await todosT('tbl2qRD3WsvQVPrwX', 'fields[]=HILO&fields[]=DATOS');
+  const raices = rs.filter(r => !r.fields.HILO && /"pendEjemplo"/.test(String(r.fields.DATOS || ''))).map(r => r.id);
+  const ids = [...raices, ...rs.filter(r => raices.includes(r.fields.HILO)).map(r => r.id)];
+  for (let i = 0; i < ids.length; i += 10) await at(`tbl2qRD3WsvQVPrwX?${ids.slice(i, i + 10).map(x => 'records[]=' + x).join('&')}`, { method: 'DELETE' });
+  console.log('ejemplos Nora borrados', raices.length);
 }
 
 // Aviso de la mañana: cuántas llamadas tiene cada fisio para hoy (y atrasadas) → { pila: { hoy, atr } }
