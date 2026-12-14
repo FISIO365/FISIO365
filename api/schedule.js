@@ -3535,7 +3535,7 @@ async function fisioPara(pid, sug) {
   return F[pilaK(sug)] || '';
 }
 // Motivos por los que un paciente se queda sin próxima cita (el panel los enseña con icono; aquí solo se comprueban)
-const MOTIVO_OK = /^(enfermo|viaje|trabajo|dinero|mejor|noconv|pack|otra|app|alta|seva|novino|nosabe)$/;
+const MOTIVO_OK = /^(enfermo|viaje|trabajo|dinero|mejor|noconv|pack|otra|app|alta|seva|novino|otro|nosabe)$/;
 const motivoDe = m => MOTIVO_OK.test(String(m || '')) ? String(m) : '';
 // Guarda en la ficha por qué no tiene próxima cita (el motivo y, si la hay, la explicación)
 async function motivoAlPaciente(pid, motivo, texto, fisio) {
