@@ -3513,6 +3513,84 @@ async function listarFacturas(ids, conBorradores) {
 // Leer todos los registros de una tabla (paginado). Las funciones que tienen la suya la siguen usando; esta es para el resto (p. ej. entrar con código)
 const todosT = async (t, query) => { let recs = [], off = ''; do { const d = await at(`${t}?${query}&pageSize=100${off ? '&offset=' + off : ''}`); if (d.error) throw new Error(d.error.message || 'Airtable'); recs = recs.concat(d.records || []); off = d.offset || ''; } while (off); return recs; };
 
+// «Por llamar»: cada llamada es siempre de un fisio (Role «fisio», de alta), nunca de administración.
+// Por defecto, el fisio de la última cita del paciente; si no tiene, el que se sugiera (si es fisio)
+let _fisAct = { t: 0, v: null };
+async function fisiosActivos() {
+  if (_fisAct.v && Date.now() - _fisAct.t < 300e3) return _fisAct.v;
+  const r = await todosT(FISIOS_TABLE, `fields[]=Name&fields[]=Role&fields[]=${encodeURIComponent('FECHA BAJA')}`).catch(() => null);
+  if (!r) return _fisAct.v || {};
+  const v = {}; r.filter(f => !f.fields['FECHA BAJA'] && String(f.fields.Role || 'fisio').toLowerCase() === 'fisio').forEach(f => { const p = String(f.fields.Name || '').trim().split(/\s+/)[0]; if (p) v[p.toLowerCase()] = p.charAt(0).toUpperCase() + p.slice(1).toLowerCase(); });
+  _fisAct = { t: Date.now(), v }; return v;
+}
+const pilaK = n => String((n && typeof n === 'object' ? n.name : n) || '').trim().split(/\s+/)[0].toLowerCase();
+async function fisioPara(pid, sug) {
+  const F = await fisiosActivos();
+  if (/^rec[A-Za-z0-9]{14}$/.test(pid || '')) {
+    const cs = await todosT(CIT_T, `filterByFormula=${encodeURIComponent(`FIND('${pid}',ARRAYJOIN({PacienteRec}))`)}&fields[]=FECHA&fields[]=PREF.`).catch(() => []);
+    const hoy = hoyMad(), L = cs.filter(c => F[pilaK(c.fields['PREF.'])]).map(c => ({ f: String(c.fields.FECHA || '').slice(0, 10), k: pilaK(c.fields['PREF.']) }));
+    const pas = L.filter(c => c.f && c.f <= hoy).sort((a, b) => b.f.localeCompare(a.f))[0] || L.sort((a, b) => a.f.localeCompare(b.f))[0];
+    if (pas) return F[pas.k];
+  }
+  return F[pilaK(sug)] || '';
+}
+// Motivos por los que un paciente se queda sin próxima cita (el panel los enseña con icono; aquí solo se comprueban)
+const MOTIVO_OK = /^(enfermo|viaje|trabajo|dinero|mejor|noconv|pack|otra|app|alta|seva|novino|nosabe)$/;
+const motivoDe = m => MOTIVO_OK.test(String(m || '')) ? String(m) : '';
+// Guarda en la ficha por qué no tiene próxima cita (el motivo y, si la hay, la explicación)
+async function motivoAlPaciente(pid, motivo, texto, fisio) {
+  if (!/^rec[A-Za-z0-9]{14}$/.test(pid || '')) return;
+  const hoy = hoyMad(), t = String(texto || '').trim(), f = { 'POR QUÉ MOTIVO': motivoDe(motivo) };
+  if (t) { await porQueAlHist(pid, t, String(fisio || ''), hoy).catch(() => {}); Object.assign(f, { 'POR QUÉ NO REAGENDA': t.slice(0, 2000), 'POR QUÉ FECHA': hoy, 'POR QUÉ FISIO': String(fisio || '') }); }
+  await at(`${PACIENTES}/${pid}`, { method: 'PATCH', body: JSON.stringify({ fields: f }) }).catch(() => {});
+}
+
+// Citas que piden explicación: canceló, no vino, hay que reagendar o fue su última sesión (de hoy o antes), y el paciente
+// no tiene otra cita después, ni está en «Por llamar», ni tiene motivo apuntado (de los últimos 30 días; «Reserva por la app» vale siempre)
+async function citasSinExplicar(rows) {
+  const SEGt = 'tblu9YxiktpAh5w87', hoy = hoyMad(), fC = r => String(r.fields.FECHA || '').slice(0, 10), eC = r => String(nmA(r.fields.ESTADO) || '').trim().toUpperCase();
+  const cand = rows.filter(r => (r.fields['RELACIÓN - CITA'] || []).length && fC(r) && fC(r) <= hoy && /^(CANCELADA|NO ASISTIÓ|POR REAGENDAR|REALIZADA)/.test(eC(r)));
+  if (!cand.length || cand.length > 400) return [];
+  const cp = [...new Set(cand.map(r => r.fields['RELACIÓN - CITA'][0]))], f0 = cand.map(fC).sort()[0], ps = [], sg = [], cs = [];
+  for (let i = 0; i < cp.length; i += 40) { const l = cp.slice(i, i + 40); const [a, b, c] = await Promise.all([
+    todosT(PACIENTES, `filterByFormula=${encodeURIComponent('OR(' + l.map(id => `RECORD_ID()='${id}'`).join(',') + ')')}&fields[]=${encodeURIComponent('POR QUÉ NO REAGENDA')}&fields[]=${encodeURIComponent('POR QUÉ MOTIVO')}&fields[]=${encodeURIComponent('POR QUÉ FECHA')}`),
+    todosT(SEGt, `filterByFormula=${encodeURIComponent(`AND(NOT({HECHO}),OR(${l.map(id => `FIND('${id}',ARRAYJOIN({PacRec}))`).join(',')}))`)}&fields[]=PacRec`),
+    todosT(CIT_T, `filterByFormula=${encodeURIComponent(`AND(IS_AFTER({FECHA},'${f0}'),OR(${l.map(id => `FIND('${id}',ARRAYJOIN({PacienteRec}))`).join(',')}))`)}&fields[]=FECHA&fields[]=ESTADO&fields[]=${encodeURIComponent('RELACIÓN - CITA')}`)]);
+    ps.push(...a); sg.push(...b); cs.push(...c); }
+  const porQ = {}; ps.forEach(p => { const t = String(p.fields['POR QUÉ NO REAGENDA'] || '').trim(), m = String(p.fields['POR QUÉ MOTIVO'] || ''); if (t || m) porQ[p.id] = { app: m === 'app' || /^\s*reserva por la app/i.test(t), f: String(p.fields['POR QUÉ FECHA'] || '').slice(0, 10) }; });
+  const enSeg = new Set(sg.flatMap(r => r.fields.PacRec || []));
+  const desp = {}; cs.forEach(c => { if (!/^(PENDIENTE|REALIZADA|CITA DUDOSA|CONFIRMADA)/.test(eC(c))) return; (c.fields['RELACIÓN - CITA'] || []).forEach(id => { const f = fC(c); if (!desp[id] || f > desp[id]) desp[id] = f; }); });
+  const mv = (f, n) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  return cand.filter(r => { const id = r.fields['RELACIÓN - CITA'][0], f = fC(r), pq = porQ[id];
+    if (enSeg.has(id) || (desp[id] && desp[id] > f)) return false;
+    if (pq && (pq.app || !pq.f || pq.f >= mv(f, -30))) return false;
+    return true; });
+}
+// Cada mañana: las citas de los últimos días que nadie explicó entran solas en «Por llamar» (motivo «No lo sabemos»), para su fisio
+async function entradaPorLlamar(desde, hasta) {
+  const rows = await todosT(CIT_T, `filterByFormula=${encodeURIComponent(`AND(NOT(IS_BEFORE({FECHA},'${desde}')),NOT(IS_AFTER({FECHA},'${hasta}')))`)}&fields[]=FECHA&fields[]=ESTADO&fields[]=HORA&fields[]=PREF.&fields[]=${encodeURIComponent('RELACIÓN - CITA')}`);
+  const L = await citasSinExplicar(rows), F = await fisiosActivos(), hoy = hoyMad(), porP = {};
+  L.forEach(r => { const id = r.fields['RELACIÓN - CITA'][0], f = String(r.fields.FECHA || '').slice(0, 10); if (!porP[id] || f > porP[id].f) porP[id] = { f, r }; });
+  const QUE = { 'CANCELADA': 'Canceló la cita', 'NO ASISTIÓ': 'No vino a la cita', 'POR REAGENDAR': 'Quedó por reagendar la cita', 'REALIZADA': 'Vino a su última sesión' };
+  let n = 0;
+  for (const [pid, { f, r }] of Object.entries(porP)) {
+    const e = String(nmA(r.fields.ESTADO) || '').trim().toUpperCase(), qe = Object.keys(QUE).find(k => e.startsWith(k));
+    const resp = F[pilaK(r.fields['PREF.'])] || await fisioPara(pid);
+    const fields = { 'FECHA DE LLAMADA': hoy, PACIENTE: [pid], MOTIVO: 'nosabe', NOTAS: `${QUE[qe] || 'Sin próxima cita'} del ${+f.slice(8)}/${+f.slice(5, 7)}${qe === 'REALIZADA' ? ' sin coger otra' : ''} y nadie apuntó por qué.` };
+    if (resp) fields.RESPONSABLE = resp;
+    const d = await at(SEGt_, { method: 'POST', body: JSON.stringify({ records: [{ fields }], typecast: true }) }).catch(() => ({ error: 1 }));
+    if (!d.error) { n++; await ponerEtapa(pid, 'SEGUIMIENTO').catch(() => null); }
+  }
+  return n;
+}
+const SEGt_ = 'tblu9YxiktpAh5w87';
+// Aviso de la mañana: cuántas llamadas tiene cada fisio para hoy (y atrasadas) → { pila: { hoy, atr } }
+async function llamadasPorFisio() {
+  const hoy = hoyMad(), pend = await todosT(SEGt_, `filterByFormula=${encodeURIComponent(`AND(NOT({HECHO}),NOT(IS_AFTER({FECHA DE LLAMADA},'${hoy}')))`)}&fields[]=RESPONSABLE&fields[]=${encodeURIComponent('FECHA DE LLAMADA')}`);
+  const por = {}; pend.forEach(r => { const k = pilaK(r.fields.RESPONSABLE); if (!k) return; const x = por[k] = por[k] || { hoy: 0, atr: 0 }; if (String(r.fields['FECHA DE LLAMADA'] || '').slice(0, 10) < hoy) x.atr++; else x.hoy++; });
+  return por;
+}
+
 // Bomba diamagnética: una máquina para 2 pacientes. Si a una hora ya hay 2 con bomba, los huecos libres de esa hora (de cualquier fisio)
 // pasan solos a «LIBRE - SIN BOMBA» (y no salen en la app). Si deja de estar llena, los que se pasaron solos vuelven a «CITA LIBRE».
 const SB_AUTO = 'Sin bomba automático: a esta hora ya hay 2 pacientes con bomba';
@@ -3554,7 +3632,7 @@ async function salirDeSeguimiento(pid, quienTxt, fecha, hora, origen) {
             await at(`${SEG}/${r.id}`, { method: 'PATCH', body: JSON.stringify({ fields: { HECHO: true } }) });
           }
           await porQueAlHist(pid, '', '', '');
-          await at(`${PACIENTES}/${pid}`, { method: 'PATCH', body: JSON.stringify({ fields: { 'POR QUÉ NO REAGENDA': '', 'POR QUÉ FECHA': null, 'POR QUÉ FISIO': '' } }) });
+          await at(`${PACIENTES}/${pid}`, { method: 'PATCH', body: JSON.stringify({ fields: { 'POR QUÉ NO REAGENDA': '', 'POR QUÉ FECHA': null, 'POR QUÉ FISIO': '', 'POR QUÉ MOTIVO': '' } }) });
           const et = await ponerEtapa(pid, 'cita').catch(() => null); // le han dado cita: Activo o Paciente nuevo
           return { quitado: abiertas.length, estados: et ? et.estados : act };
 }
@@ -6877,7 +6955,10 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
             for (const r of rows.filter(r => conR.includes((r.fields['RELACIÓN - CITA'] || [])[0]) && /PENDIENTE|DUDOSA/.test(String(nmA(r.fields.ESTADO))) && !/Regalo de cumpleaños/.test(r.fields.NOTAS || '')).slice(0, 10)) {
               const fe = fel[(r.fields['RELACIÓN - CITA'] || [])[0]]; if (!fe || !okF(fe.f)) continue; const n = (String(r.fields.NOTAS || '').trim() + (String(r.fields.NOTAS || '').trim() ? '\n' : '') + notaRegalo(masDias(fe.f, 30))).slice(0, 2000);
               await patch(r.id, { NOTAS: n }).catch(() => {}); r.fields.NOTAS = n; } } }
-          return res.status(200).json({ ok: true, hoy: hoyF, limitado, debenPagar, cumples, precioEsp: preP, ausencias: ausDia, alertas: alertasDia, salud: Object.fromEntries(pids.filter(id => _saludTodo[id]).map(id => [id, _saludTodo[id]])), sinConsent, conConsent: consL ? pids.filter(id => conCons.has(id)) : [], espera: (esperaTodos || []).filter(e => e.estado === 'ESPERANDO').map(e => ({ id: e.id, tabla: e.tabla, nombre: e.nombre, tel: e.tel, dias: e.dias, franja: e.franja, horario: e.horario || '', nopuede: e.nopuede || '', ofrecido: e.ofrecido || '', fisio: e.fisio, disp: e.disp, nota: e.nota, fecha: e.fecha, pacienteId: e.pacienteId, aviso: e.aviso || '' })), citas: rows.map(r => { const F = r.fields; const pid = (F['RELACIÓN - CITA'] || [])[0] || ''; return { id: r.id, pago: nmA(F['PAGO ESTADO']) ? { estado: nmA(F['PAGO ESTADO']), importe: F['PAGO IMPORTE'] || 0, limite: F['PAGO LÍMITE'] || '', link: enlacePago(r.id) } : null, fecha: String(F['FECHA'] || '').slice(0, 10), hora: hh(F['HORA']), estado: String(nmA(F['ESTADO'])).trim(), fisio: nmA(F['PREF.']), pacienteId: pid, paciente: pid ? (nomP[pid] || '') : '', tipos: (F['TIPO DE CITA'] || []).map(t => nomT[t]).filter(Boolean), sesion: nmA(F['TIPO DE SESIÓN']) || sesionDeEtiquetas((F['TIPO DE CITA'] || []).map(t => nomT[t])), notas: F['NOTAS'] || '', confirmada: (F['CONFIR'] || []).some(x => /CONFIRMADA/.test(nmA(x))), app: /APP/.test(nmA(F['RESERVA'])), web: /WEB/.test(nmA(F['RESERVA'])), dadaPor: F['DADA POR'] || '', dadaEl: F['DADA EL'] || F['RESERVADA EL'] || '' }; }), revisar });
+          // Sin explicar: canceló, no vino, hay que reagendar o fue su última sesión, y no tiene otra cita, ni seguimiento, ni motivo apuntado
+          let sinExplicar = [];
+          if (!okId(q.pacienteId) && (okF(q.fecha) || q.sx === '1')) sinExplicar = (await citasSinExplicar(rows).catch(e => { console.error('sin explicar', e.message); return []; })).map(x => x.id);
+          return res.status(200).json({ ok: true, hoy: hoyF, limitado, debenPagar, cumples, precioEsp: preP, sinExplicar, ausencias: ausDia, alertas: alertasDia, salud: Object.fromEntries(pids.filter(id => _saludTodo[id]).map(id => [id, _saludTodo[id]])), sinConsent, conConsent: consL ? pids.filter(id => conCons.has(id)) : [], espera: (esperaTodos || []).filter(e => e.estado === 'ESPERANDO').map(e => ({ id: e.id, tabla: e.tabla, nombre: e.nombre, tel: e.tel, dias: e.dias, franja: e.franja, horario: e.horario || '', nopuede: e.nopuede || '', ofrecido: e.ofrecido || '', fisio: e.fisio, disp: e.disp, nota: e.nota, fecha: e.fecha, pacienteId: e.pacienteId, aviso: e.aviso || '' })), citas: rows.map(r => { const F = r.fields; const pid = (F['RELACIÓN - CITA'] || [])[0] || ''; return { id: r.id, pago: nmA(F['PAGO ESTADO']) ? { estado: nmA(F['PAGO ESTADO']), importe: F['PAGO IMPORTE'] || 0, limite: F['PAGO LÍMITE'] || '', link: enlacePago(r.id) } : null, fecha: String(F['FECHA'] || '').slice(0, 10), hora: hh(F['HORA']), estado: String(nmA(F['ESTADO'])).trim(), fisio: nmA(F['PREF.']), pacienteId: pid, paciente: pid ? (nomP[pid] || '') : '', tipos: (F['TIPO DE CITA'] || []).map(t => nomT[t]).filter(Boolean), sesion: nmA(F['TIPO DE SESIÓN']) || sesionDeEtiquetas((F['TIPO DE CITA'] || []).map(t => nomT[t])), notas: F['NOTAS'] || '', confirmada: (F['CONFIR'] || []).some(x => /CONFIRMADA/.test(nmA(x))), app: /APP/.test(nmA(F['RESERVA'])), web: /WEB/.test(nmA(F['RESERVA'])), dadaPor: F['DADA POR'] || '', dadaEl: F['DADA EL'] || F['RESERVADA EL'] || '' }; }), revisar });
         }
         if (req.method !== 'POST') return res.status(405).json({ ok: false });
         if (action === 'seg-agenda-res-enlace') { // historia clínica: «está mejor» → enlace a la reseña (con preview) y se apunta como pedida
@@ -7019,7 +7100,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           const est = await at(`tbldOsLe8iw78Wun7?fields[]=ESTADO&pageSize=100`), e = (est.records || []).find(r => /^ALTA$/i.test(String(r.fields['ESTADO'] || '').trim()));
           const pac = await at(`${PACIENTES}/${q.pacienteId}`); if (pac.error) return res.status(404).json({ ok: false, error: 'Paciente no encontrado' });
           const act = (pac.fields && pac.fields['ESTADO']) || [];
-          const f = { 'POR QUÉ NO REAGENDA': String(q.nota || 'Alta: ya no necesita más sesiones').slice(0, 2000), 'POR QUÉ FECHA': hoyF, 'POR QUÉ FISIO': String(q.fisio || '').slice(0, 60) };
+          const f = { 'POR QUÉ NO REAGENDA': String(q.nota || 'Alta: ya no necesita más sesiones').slice(0, 2000), 'POR QUÉ FECHA': hoyF, 'POR QUÉ FISIO': String(q.fisio || '').slice(0, 60), 'POR QUÉ MOTIVO': 'alta' };
           if (e) f.ESTADO = [...new Set([...act, e.id])];
           const d = await at(`${PACIENTES}/${q.pacienteId}`, { method: 'PATCH', body: JSON.stringify({ fields: f }) });
           const et = await ponerEtapa(q.pacienteId, 'ALTA').catch(() => null);
@@ -7570,8 +7651,17 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           cs.forEach(c => { const f = String(c.fields['FECHA'] || ''); const pf = c.fields['PREF.']; const n = (pf && typeof pf === 'object' ? pf.name : pf) || ''; (c.fields['RELACIÓN - CITA'] || []).forEach(id => { if (!fisioDe[id] || f > fisioDe[id].f) fisioDe[id] = { f, n }; }); });
         }));
         const info = id => ({ pacienteId: id || '', ...(pacInfo[id] || { nombre: '—', tel: '' }), fisio: (fisioDe[id] || {}).n || '', ultima: (fisioDe[id] || {}).f || '' });
+        // Cada llamada es siempre de un fisio: las que no tienen (o son de administración) pasan al fisio de su última sesión
+        try { const F = await fisiosActivos(), cambios = [];
+          pend.forEach(r => { if (F[pilaK(r.fields['RESPONSABLE'])]) return; const fk = pilaK((fisioDe[(r.fields['PACIENTE'] || [])[0]] || {}).n); if (F[fk]) { cambios.push({ id: r.id, fields: { RESPONSABLE: F[fk] } }); r.fields['RESPONSABLE'] = F[fk]; } });
+          // Sin sesiones hechas (solo canceladas, primera visita…): el fisio de su última cita, sea cual sea
+          for (const r of pend.filter(r => !F[pilaK(r.fields['RESPONSABLE'])]).slice(0, 25)) { const f = await fisioPara((r.fields['PACIENTE'] || [])[0]); if (f) { cambios.push({ id: r.id, fields: { RESPONSABLE: f } }); r.fields['RESPONSABLE'] = f; } }
+          for (let i = 0; i < cambios.length; i += 10) await at(SEG, { method: 'PATCH', body: JSON.stringify({ records: cambios.slice(i, i + 10), typecast: true }) });
+        } catch (e) { console.error('reparto llamadas', e.message); }
+        // Intentos sin contestar seguidos (los últimos «No contesta»): a los 2 se propone cerrar
+        const intentos = sid => { let n = 0; for (const u of [ultLl[sid], ...(histLl[sid] || [])]) { if (u && /^NC/i.test(u.resultado)) n++; else break; } return n; };
         return res.status(200).json({ ok: true, hoy: hoyF,
-          pendientes: pend.map(r => ({ id: r.id, ult: ultLl[r.id] || null, hist: histLl[r.id] || [], fecha: r.fields['FECHA DE LLAMADA'] || '', nota: r.fields['NOTAS'] || '', responsable: (r.fields['RESPONSABLE'] && r.fields['RESPONSABLE'].name) || r.fields['RESPONSABLE'] || '', ...info((r.fields['PACIENTE'] || [])[0]) })),
+          pendientes: pend.map(r => ({ id: r.id, ult: ultLl[r.id] || null, hist: histLl[r.id] || [], intentos: intentos(r.id), motivo: motivoDe(r.fields['MOTIVO']), fecha: r.fields['FECHA DE LLAMADA'] || '', nota: r.fields['NOTAS'] || '', responsable: (r.fields['RESPONSABLE'] && r.fields['RESPONSABLE'].name) || r.fields['RESPONSABLE'] || '', ...info((r.fields['PACIENTE'] || [])[0]) })),
           hechas: llam.map(r => { const fx = String(r.fields['FECHA'] || ''); let fecha = fx.slice(0, 10), hora = ''; if (fx.includes('T')) { const dt = new Date(fx); const pz = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(dt).reduce((o, p) => (o[p.type] = p.value, o), {}); fecha = `${pz.year}-${pz.month}-${pz.day}`; hora = `${pz.hour === '24' ? '00' : pz.hour}:${pz.minute}`; } return ({ id: r.id, segId: r.fields['SEG ID'] || '', fecha, hora, quien: (r.fields['QUIEN LLAMA'] && r.fields['QUIEN LLAMA'].name) || r.fields['QUIEN LLAMA'] || '', resultado: String((r.fields['RESULTADO'] && r.fields['RESULTADO'].name) || r.fields['RESULTADO'] || '').trim(), nota: r.fields['NOTAS'] || '', resena: !!r.fields['RESEÑA'] || /rese[ñn]a/i.test(String(r.fields['NOTAS'] || '')), ...info((r.fields['PACIENTE'] || [])[0]) }); }) });
       }
       if (action === 'seg-resena-marcar') { // Marcar a mano que un paciente ya tiene reseña en Google (p. ej. pacientes antiguos)
@@ -7599,7 +7689,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
         // Si ya ha vuelto a reservar, el «No reagenda» se desmarca solo
         if (F['POR QUÉ NO REAGENDA']) {
           const vuelve = citas.some(c => { const f = String(c.fields['FECHA'] || '').slice(0, 10), e = String(nm(c.fields['ESTADO'])).toUpperCase(); return (f > hoyF && !/CANCEL|REPROGRAM|NO ASIST/.test(e)) || (f === hoyF && /PENDIENTE/.test(e)); });
-          if (vuelve) { await porQueAlHist(q.id, '', '', ''); await at(`${PACIENTES}/${q.id}`, { method: 'PATCH', body: JSON.stringify({ fields: { 'POR QUÉ NO REAGENDA': '', 'POR QUÉ FECHA': null, 'POR QUÉ FISIO': '' } }) }).catch(() => {}); F['POR QUÉ NO REAGENDA'] = ''; F['POR QUÉ FECHA'] = ''; F['POR QUÉ FISIO'] = ''; }
+          if (vuelve) { await porQueAlHist(q.id, '', '', ''); await at(`${PACIENTES}/${q.id}`, { method: 'PATCH', body: JSON.stringify({ fields: { 'POR QUÉ NO REAGENDA': '', 'POR QUÉ FECHA': null, 'POR QUÉ FISIO': '', 'POR QUÉ MOTIVO': '' } }) }).catch(() => {}); F['POR QUÉ NO REAGENDA'] = ''; F['POR QUÉ FECHA'] = ''; F['POR QUÉ FISIO'] = ''; }
         }
         // Recomendaciones: quién le recomendó y a quién ha recomendado (con su tarjeta regalo)
         let referidos = null;
@@ -7637,7 +7727,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
         })().catch(() => ({ estado: '' }));
         return res.status(200).json({ ok: true, hoy: hoyF, saldo, consent, referidos, premios, aMedias, pendPago, carpetas, resena,
           paciente: { id: pac.id, pin: F['PIN'] || '', nombre: F['FULL NAME'] || '', tel: F['WHATSAPP'] || F['TELF'] || '', telf: F['TELF'] || '', whatsapp: F['WHATSAPP'] || '', pin: F['PIN'] || '', email: F['EMAIL'] || '', dni: F['DNI'] || '', cumple: F['CUMPLE'] || '', cumpleEnlace: enlaceCumple(pac.id, 0), cumpleEnlaceR: enlaceCumple(pac.id, 1), cumpleFel: ((await ajuste('cumples_felicitados', {}).catch(() => ({}))) || {})[pac.id] || null, precioEsp: precioEspDe(F), telDescartado: F['TELF FORM DESCARTADO'] || '', foto: (((F['FOTO PERFIL'] || [])[0] || {}).thumbnails || {}).large ? F['FOTO PERFIL'][0].thumbnails.large.url : (((F['FOTO PERFIL'] || [])[0] || {}).url || ''), ultimoAcceso: F['ÚLTIMO ACCESO APP'] || '', appUsada: !!(F['ÚLTIMO ACCESO APP'] || F['PushSubscription']), appInstalada: !!(F['APP INSTALADA'] || F['PushSubscription']), alta: pac.createdTime || '', estados: F['ESTADO'] || [],
-            motivo: F['MOTIVO DE VISITA'] || '', historial: F['HISTORIAL CLÍNICO'] || '', historialMod: F['HISTORIAL ACTUALIZADO'] || '', notas: F['NOTAS'] || '', porQue: F['POR QUÉ NO REAGENDA'] || '', porQueFecha: F['POR QUÉ FECHA'] || '', porQueHist: String(F['POR QUÉ HISTORIAL'] || '').split('\n').map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean), porQueFisio: F['POR QUÉ FISIO'] || '', bonoPrevio: F['SESIONES BONO PREVIO'] || 0, colab: F['COLAB'] || '', resena: !!F['RESEÑA POSITIVA'],
+            motivo: F['MOTIVO DE VISITA'] || '', historial: F['HISTORIAL CLÍNICO'] || '', historialMod: F['HISTORIAL ACTUALIZADO'] || '', notas: F['NOTAS'] || '', porQue: F['POR QUÉ NO REAGENDA'] || '', porQueMotivo: F['POR QUÉ MOTIVO'] || '', porQueFecha: F['POR QUÉ FECHA'] || '', porQueHist: String(F['POR QUÉ HISTORIAL'] || '').split('\n').map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean), porQueFisio: F['POR QUÉ FISIO'] || '', bonoPrevio: F['SESIONES BONO PREVIO'] || 0, colab: F['COLAB'] || '', resena: !!F['RESEÑA POSITIVA'],
             archivos: (F['DOCUS'] || []).map(a => ({ id: a.id || '', nombre: a.filename || 'archivo', url: a.url, tipo: a.type || '', tam: a.size || 0, mini: (a.thumbnails && ((a.thumbnails.large && a.thumbnails.large.url) || (a.thumbnails.small && a.thumbnails.small.url))) || '' })) },
           citas: citas.map(c => ({ id: c.id, fecha: String(c.fields['FECHA'] || '').slice(0, 10), hora: c.fields['HORA'] || '', estado: String(nm(c.fields['ESTADO'])).trim(), fisio: nm(c.fields['PREF.']), nota: c.fields['NOTAS'] || '' })),
           seguimiento: segs.map(r => ({ id: r.id, fecha: r.fields['FECHA DE LLAMADA'] || '', nota: r.fields['NOTAS'] || '', hecho: !!r.fields['HECHO'], quien: nm(r.fields['RESPONSABLE']) })),
@@ -7846,14 +7936,18 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
       }
       if (action === 'seg-crear') {
         if (!/^rec[A-Za-z0-9]{14}$/.test(q.pacienteId || '') || !/^\d{4}-\d{2}-\d{2}$/.test(q.fecha || '')) return res.status(400).json({ ok: false, error: 'Faltan datos' });
-        const fc = { 'FECHA DE LLAMADA': q.fecha, PACIENTE: [q.pacienteId], NOTAS: String(q.nota || '') }; if (q.responsable) fc.RESPONSABLE = String(q.responsable);
+        // Siempre de un fisio: el de su última cita (si no tiene, el sugerido si es fisio). Nunca administración
+        const resp = await fisioPara(q.pacienteId, q.responsable), motivo = motivoDe(q.motivo);
+        const fc = { 'FECHA DE LLAMADA': q.fecha, PACIENTE: [q.pacienteId], NOTAS: String(q.nota || '') }; if (resp) fc.RESPONSABLE = resp; if (motivo) fc.MOTIVO = motivo;
+        // El motivo (y su explicación) también quedan en la ficha: así la agenda ya no lo marca como «sin explicar»
+        if (motivo) await motivoAlPaciente(q.pacienteId, motivo, q.porQue, q.quien);
         // Si ya está en «Por llamar», se actualiza esa fila en vez de duplicar al paciente
         await ponerEtapa(q.pacienteId, 'SEGUIMIENTO').catch(() => null);
         const ya = (await todosT(SEG, `filterByFormula=${encodeURIComponent(`AND(NOT({HECHO}),FIND('${q.pacienteId}',ARRAYJOIN({PacRec})))`)}`).catch(() => []))[0];
-        if (ya) { const nota0 = String(ya.fields['NOTAS'] || '').trim(), nota1 = String(q.nota || '').trim(); const f = { 'FECHA DE LLAMADA': q.fecha, NOTAS: nota1 && !nota0.includes(nota1) ? (nota0 ? nota0 + '\n' + nota1 : nota1) : nota0 }; if (q.responsable) f.RESPONSABLE = String(q.responsable);
-          const d = await at(`${SEG}/${ya.id}`, { method: 'PATCH', body: JSON.stringify({ fields: f, typecast: true }) }); return res.status(200).json({ ok: !d.error, actualizado: true, error: d.error && d.error.message }); }
+        if (ya) { const nota0 = String(ya.fields['NOTAS'] || '').trim(), nota1 = String(q.nota || '').trim(); const f = { 'FECHA DE LLAMADA': q.fecha, NOTAS: nota1 && !nota0.includes(nota1) ? (nota0 ? nota0 + '\n' + nota1 : nota1) : nota0 }; if (resp) f.RESPONSABLE = resp; if (motivo) f.MOTIVO = motivo;
+          const d = await at(`${SEG}/${ya.id}`, { method: 'PATCH', body: JSON.stringify({ fields: f, typecast: true }) }); return res.status(200).json({ ok: !d.error, actualizado: true, responsable: resp, error: d.error && d.error.message }); }
         const d = await at(SEG, { method: 'POST', body: JSON.stringify({ records: [{ fields: fc }], typecast: true }) });
-        return res.status(200).json({ ok: !d.error, error: d.error && d.error.message });
+        return res.status(200).json({ ok: !d.error, responsable: resp, error: d.error && d.error.message });
       }
       if (action === 'seg-avr-hoy' || action === 'seg-avr-wa') {
         // Mensajes › Avisos: los «Recordarle que reserve» de hoy (y de la última semana sin mandar) para mandarles también un WhatsApp
@@ -8368,26 +8462,31 @@ Devuelve solo el texto del mensaje, sin comillas.`;
         if (quien) ll['QUIEN LLAMA'] = quien;
         if (q.nuevaFecha) ll['FECHA PDTE LLAMAR'] = q.nuevaFecha;
         if (q.resena) ll['RESEÑA'] = true;
-        if (q.resultado === 'Alta' || q.resultado === 'No volver a llamar') { let pidR = q.pacienteId; if (!/^rec[A-Za-z0-9]{14}$/.test(pidR || '') && /^rec[A-Za-z0-9]{14}$/.test(q.id || '')) { const sr = await at(`${SEG}/${q.id}`).catch(() => ({})); pidR = ((sr.fields || {}).PACIENTE || [])[0]; } await ponerEtapa(pidR, q.resultado === 'Alta' ? 'ALTA' : 'ABANDONO').catch(() => null); }
+        if (q.resultado === 'Alta' || q.resultado === 'No volver a llamar') { let pidR = q.pacienteId; if (!/^rec[A-Za-z0-9]{14}$/.test(pidR || '') && /^rec[A-Za-z0-9]{14}$/.test(q.id || '')) { const sr = await at(`${SEG}/${q.id}`).catch(() => ({})); pidR = ((sr.fields || {}).PACIENTE || [])[0]; } const etM = { alta: 'ALTA', seva: 'ABANDONO', novino: 'NO ACUDIÓ', app: '' }[motivoDe(q.motivo)]; if (etM !== '') await ponerEtapa(pidR, etM || (q.resultado === 'Alta' ? 'ALTA' : 'ABANDONO')).catch(() => null); }
         const sigue = /^\d{4}-\d{2}-\d{2}$/.test(q.nuevaFecha || '') && ['Volver a llamar', 'No contesta', 'Pendiente de respuesta'].includes(q.resultado);
+        // Ha contestado pero no coge cita: el motivo queda en la fila (para la lista) y en la ficha
+        if (motivoDe(q.motivo)) { let pidM = q.pacienteId; if (!/^rec[A-Za-z0-9]{14}$/.test(pidM || '') && /^rec[A-Za-z0-9]{14}$/.test(q.id || '')) { const sr = await at(`${SEG}/${q.id}`).catch(() => ({})); pidM = ((sr.fields || {}).PACIENTE || [])[0]; } await motivoAlPaciente(pidM, q.motivo, q.porQue, q.quien); }
         if (!q.id) {
           // Llamada suelta (Call-in) sin seguimiento abierto: se apunta la llamada y, si hay que volver a llamar, se crea el seguimiento
-          if (sigue) { const fc = { 'FECHA DE LLAMADA': q.nuevaFecha, PACIENTE: [q.pacienteId], NOTAS: String(q.nota || '') }; const rq = String(q.quien || '').trim().slice(0, 30); if (rq) fc.RESPONSABLE = rq;
+          if (sigue) { const fc = { 'FECHA DE LLAMADA': q.nuevaFecha, PACIENTE: [q.pacienteId], NOTAS: String(q.nota || '') }; const rq = await fisioPara(q.pacienteId, q.quien); if (rq) fc.RESPONSABLE = rq; if (motivoDe(q.motivo)) fc.MOTIVO = motivoDe(q.motivo);
             const c = await at(SEG, { method: 'POST', body: JSON.stringify({ records: [{ fields: fc }], typecast: true }) }); if (!c.error) ll['SEG ID'] = c.records[0].id; }
           const d0 = await at(LLA, { method: 'POST', body: JSON.stringify({ records: [{ fields: ll }], typecast: true }) });
-          if (q.resultado === 'Cita recuperada') await porQueAlHist(q.pacienteId, '', '', ''), await at(`${PACIENTES}/${q.pacienteId}`, { method: 'PATCH', body: JSON.stringify({ fields: { 'POR QUÉ NO REAGENDA': '', 'POR QUÉ FECHA': null, 'POR QUÉ FISIO': '' } }) }).catch(() => {});
+          if (q.resultado === 'Cita recuperada') await porQueAlHist(q.pacienteId, '', '', ''), await at(`${PACIENTES}/${q.pacienteId}`, { method: 'PATCH', body: JSON.stringify({ fields: { 'POR QUÉ NO REAGENDA': '', 'POR QUÉ FECHA': null, 'POR QUÉ FISIO': '', 'POR QUÉ MOTIVO': '' } }) }).catch(() => {});
           return res.status(200).json({ ok: !d0.error, error: d0.error && d0.error.message });
         }
         ll['SEG ID'] = q.id;
         await at(LLA, { method: 'POST', body: JSON.stringify({ records: [{ fields: ll }], typecast: true }) });
-        const campos = sigue ? { 'FECHA DE LLAMADA': q.nuevaFecha } : { HECHO: true };
+        const campos = sigue ? { 'FECHA DE LLAMADA': q.nuevaFecha, ...(motivoDe(q.motivo) ? { MOTIVO: motivoDe(q.motivo) } : {}) } : { HECHO: true };
         const d = await at(`${SEG}/${q.id}`, { method: 'PATCH', body: JSON.stringify({ fields: campos }) });
-        if (q.resultado === 'Cita recuperada' && /^rec[A-Za-z0-9]{14}$/.test(q.pacienteId || '')) await porQueAlHist(q.pacienteId, '', '', ''), await at(`${PACIENTES}/${q.pacienteId}`, { method: 'PATCH', body: JSON.stringify({ fields: { 'POR QUÉ NO REAGENDA': '', 'POR QUÉ FECHA': null, 'POR QUÉ FISIO': '' } }) }).catch(() => {});
+        if (q.resultado === 'Cita recuperada' && /^rec[A-Za-z0-9]{14}$/.test(q.pacienteId || '')) await porQueAlHist(q.pacienteId, '', '', ''), await at(`${PACIENTES}/${q.pacienteId}`, { method: 'PATCH', body: JSON.stringify({ fields: { 'POR QUÉ NO REAGENDA': '', 'POR QUÉ FECHA': null, 'POR QUÉ FISIO': '', 'POR QUÉ MOTIVO': '' } }) }).catch(() => {});
         return res.status(200).json({ ok: !d.error, error: d.error && d.error.message });
       }
       if (action === 'seg-editar') {
         if (!/^rec[A-Za-z0-9]{14}$/.test(q.id || '')) return res.status(400).json({ ok: false });
-        const f = {}; if (/^\d{4}-\d{2}-\d{2}$/.test(q.fecha || '')) f['FECHA DE LLAMADA'] = q.fecha; if (q.nota != null) f.NOTAS = String(q.nota); if (q.responsable != null) f.RESPONSABLE = q.responsable || null;
+        const f = {}; if (/^\d{4}-\d{2}-\d{2}$/.test(q.fecha || '')) f['FECHA DE LLAMADA'] = q.fecha; if (q.nota != null) f.NOTAS = String(q.nota);
+        // Solo fisios: si no lo es (o se deja vacío), la lista se la pasa sola al fisio de su última sesión
+        if (q.responsable != null) f.RESPONSABLE = (await fisiosActivos())[pilaK(q.responsable)] || null;
+        if (q.motivo !== undefined) f.MOTIVO = motivoDe(q.motivo);
         const d = await at(`${SEG}/${q.id}`, { method: 'PATCH', body: JSON.stringify({ fields: f, typecast: true }) });
         return res.status(200).json({ ok: !d.error });
       }
@@ -8404,7 +8503,7 @@ Devuelve solo el texto del mensaje, sin comillas.`;
             segId = (cand[0] || {}).id || '';
           }
           if (segId) await at(`${SEG}/${segId}`, { method: 'PATCH', body: JSON.stringify({ fields: { HECHO: false, 'FECHA DE LLAMADA': /^\d{4}-\d{2}-\d{2}$/.test(q.fecha || '') ? q.fecha : hoyF } }) });
-          else if (/^rec[A-Za-z0-9]{14}$/.test(q.pacienteId || '')) await at(SEG, { method: 'POST', body: JSON.stringify({ records: [{ fields: { PACIENTE: [q.pacienteId], 'FECHA DE LLAMADA': hoyF, NOTAS: String(q.nota || '') } }] }) });
+          else if (/^rec[A-Za-z0-9]{14}$/.test(q.pacienteId || '')) { const rq = await fisioPara(q.pacienteId, q.quien); await at(SEG, { method: 'POST', body: JSON.stringify({ records: [{ fields: { PACIENTE: [q.pacienteId], 'FECHA DE LLAMADA': hoyF, NOTAS: String(q.nota || ''), ...(rq ? { RESPONSABLE: rq } : {}) } }], typecast: true }) }); }
         }
         return res.status(200).json({ ok: !d.error, error: d.error && d.error.message });
       }
@@ -8440,7 +8539,7 @@ Devuelve solo el texto del mensaje, sin comillas.`;
     const hoyF = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     // Histórico: cada motivo nuevo (o cambiado) se suma al hilo y no se pierde aunque luego se quite «No reagenda»
     await porQueAlHist(q.pacienteId, String(q.nota || '').trim(), String(q.fisio || ''), hoyF);
-    const d = await at(`${PACIENTES}/${q.pacienteId}`, { method: 'PATCH', body: JSON.stringify({ fields: String(q.nota || '').trim() ? { 'POR QUÉ NO REAGENDA': String(q.nota || '').slice(0, 2000), 'POR QUÉ FECHA': hoyF, 'POR QUÉ FISIO': String(q.fisio || '') } : { 'POR QUÉ NO REAGENDA': '', 'POR QUÉ FECHA': null, 'POR QUÉ FISIO': '' } }) });
+    const d = await at(`${PACIENTES}/${q.pacienteId}`, { method: 'PATCH', body: JSON.stringify({ fields: String(q.nota || '').trim() ? { 'POR QUÉ NO REAGENDA': String(q.nota || '').slice(0, 2000), 'POR QUÉ FECHA': hoyF, 'POR QUÉ FISIO': String(q.fisio || ''), ...(q.motivo !== undefined ? { 'POR QUÉ MOTIVO': motivoDe(q.motivo) } : {}) } : { 'POR QUÉ NO REAGENDA': '', 'POR QUÉ FECHA': null, 'POR QUÉ FISIO': '', 'POR QUÉ MOTIVO': '' } }) });
     return res.status(200).json({ ok: !d.error, fecha: hoyF, error: d.error && d.error.message });
   }
 
@@ -9553,6 +9652,9 @@ ${fuera ? `<p style="font-size:13px;color:#9a3d1d">${fuera} facturas de gastos n
   }
 }
 module.exports.cierreDia = cierreDia;
+module.exports.entradaPorLlamar = entradaPorLlamar;
+module.exports.citasSinExplicar = citasSinExplicar;
+module.exports.llamadasPorFisio = llamadasPorFisio;
 module.exports.valesDelDia = valesDelDia;
 module.exports.avisosReservarDelDia = avisosReservarDelDia;
 module.exports.emailsResumen = emailsResumen;

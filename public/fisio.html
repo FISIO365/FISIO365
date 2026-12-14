@@ -314,6 +314,15 @@ ul.tc li.fl b::after{content:' →';color:#c2552e}
 .seg-f3{display:flex;align-items:center;gap:6px}.seg-ic{width:36px;height:36px;border-radius:50%;background:#f3efea;display:flex;align-items:center;justify-content:center;color:#1a1a1a}.seg-ic.wa{background:#e8f5ec;color:#16803c}.seg-ic svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .seg-hecho{font-family:var(--font);font-size:12.5px;font-weight:600;padding:8px 12px;border-radius:99px;border:none;background:#c2552e;color:#fff;cursor:pointer}
 .seg-r{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:#f1ede9;white-space:nowrap}.seg-r.ok{background:#e8f5ec;color:#16803c}.seg-r.no{background:#fdecea;color:#b42318}
+.mtv-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-bottom:10px}.mtv-g button{display:flex;align-items:center;gap:8px;font-family:var(--font);font-size:13px;line-height:1.25;padding:9px 10px;border-radius:12px;border:1.5px solid var(--border);background:#fff;cursor:pointer;text-align:left;color:var(--black)}.mtv-g button.on{border-color:#c2552e;background:#fdeee4;color:#c2552e;font-weight:600}.mtv-g button.rojo .mtv-i{stroke:#d93025}.mtv-g button[hidden]{display:none}
+.ll-2 .sg-ant{grid-column:1/-1}.ll-sel .mtv-i{stroke:currentColor;width:16px;height:16px;stroke-width:2}
+.mtv-i{width:19px;height:19px;flex:none;fill:none;stroke:#c2552e;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.mtv.falta .mtv-g button:not(.on){border-color:#e0a59f}.mtv.falta .mtv-txt{border-color:#e0a59f}
+.mtv-res{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;line-height:1.45;color:#5b4f47;background:#faf6f1;border:1px solid var(--border);border-radius:12px;padding:9px 11px;margin:8px 0 4px}.mtv-res svg{width:16px;height:16px;flex:none;margin-top:1px;fill:none;stroke:#c2552e;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.mtv-res.rojo{background:#fdf0ee;color:#9b2c22}.mtv-res.rojo svg{stroke:#d93025}
+.tk-m p.tk-mtv,.tk-mtv{display:flex;align-items:center;gap:6px;margin:5px 0 2px;font-size:12.5px;font-weight:600;color:#7a4a33}.tk-mtv .mtv-i{width:17px;height:17px}.tk-mtv.rojo{color:#c0392b}.tk-mtv.rojo .mtv-i{stroke:#d93025}.tk-mtv .tk-int{font-weight:500;color:#9b8f86}.tk-mtv button{font-family:var(--font);font-size:11.5px;font-weight:600;color:#c2552e;background:none;border:1px solid #f0c9b6;border-radius:99px;padding:2px 9px;cursor:pointer;margin-left:2px}
+.ag-c.ag-sx{box-shadow:inset 0 0 0 1.5px #e3a39c;border-left:4px solid #d93025!important}.ag-sxt{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;font-size:10.5px;font-weight:700;color:#c0392b;background:#fdf0ee;border:1px solid #f1c3bd;border-radius:99px;padding:1px 8px 1px 5px;margin:2px 0}.ag-sxt .mtv-i{width:13px;height:13px;stroke:#d93025;stroke-width:1.8}
+.ag-sxb{display:flex;align-items:center;gap:10px;background:#fdf0ee;border:1px solid #f1c3bd;border-radius:14px;padding:10px 12px;margin:0 0 10px}.ag-sxb .mtv-i{stroke:#d93025;width:22px;height:22px}.ag-sxb span{flex:1;font-size:12.5px;line-height:1.4;color:#7c2a21}.ag-sxb b{display:block;font-size:13.5px;color:#b3261e}.ag-sxb button{font-family:var(--font);font-size:12.5px;font-weight:600;color:#fff;background:#c2552e;border:none;border-radius:99px;padding:7px 14px;cursor:pointer}
+.sgr-int{background:#fdf6ec;border:1px solid #f1d9b5;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:12.5px;color:#6b4a1f}.sgr-int b{display:block;font-size:13px;margin-bottom:6px}
 .seg-rap{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.seg-rap button{font-family:var(--font);font-size:12.5px;padding:7px 12px;border-radius:99px;border:1.5px solid var(--border);background:#fff;cursor:pointer;color:var(--black)}.seg-rap button.on{border-color:#c2552e;background:#fdeee4;color:#c2552e;font-weight:600}
 .hz-card input[type=date]{width:100%;max-width:100%;min-width:0;display:block;-webkit-appearance:none;appearance:none;background:#fff;color:var(--black);text-align:left;min-height:42px;box-sizing:border-box;font-family:var(--font);font-size:14px;padding:9px 12px;border:1.5px solid var(--border);border-radius:10px}
 .seg-bres{display:flex;flex-direction:column;margin-top:8px}.seg-bres button{text-align:left;font-family:var(--font);font-size:14px;padding:11px 6px;border:none;border-bottom:1px solid #f1ede9;background:none;cursor:pointer}
@@ -3468,7 +3477,7 @@ async function marcarCampana(){const e=await F365Avisos.estado('f365_panel_aviso
 function abrirAvisoPanel(url){try{const u=new URL(url,location.origin);const s=u.searchParams.get('s'),p=u.searchParams.get('p');avisoPendiente='';history.replaceState(null,'',location.pathname);
  if(!fisioActual){avisoPendiente=url;return;}
  if(s==='msg'){showSection('msg');if(/^rec[A-Za-z0-9]{14}$/.test(p||''))renderMensajes($('mainWrap'),p);}
- if(s==='clubs'){capTab='clubs';showSection('cap');}if(s==='talleres')showSection('tall');if(s==='eqchat'&&/^rec[A-Za-z0-9]{14}$/.test(p||'')){window.__fichaTab='resumen';window.__fichaParte=1;abrirFichaPaciente(p,'');}if(s==='enc')showSection('val');if(s==='school')serieAbrirHoy();}catch(e){}}
+ if(s==='clubs'){capTab='clubs';showSection('cap');}if(s==='talleres')showSection('tall');if(s==='eqchat'&&/^rec[A-Za-z0-9]{14}$/.test(p||'')){window.__fichaTab='resumen';window.__fichaParte=1;abrirFichaPaciente(p,'');}if(s==='enc')showSection('val');if(s==='school')serieAbrirHoy();if(s==='llam'){try{sessionStorage.setItem('f365_seg','pend');sessionStorage.setItem('f365_llq','__yo');}catch(_){}showSection('tar');let k=0;const t=setInterval(()=>{const b=document.querySelector('.tar-top .seg-tabs button[data-v="seg"]');if(b||++k>40){clearInterval(t);if(b&&!b.classList.contains('on'))b.click();}},150);}}catch(e){}}
 // Puntito/número del icono de la app: lo que queda pendiente de chat, comunicaciones y sugerencias (se quita solo cuando está todo visto)
 (function(){let t=0;const sync=()=>{clearTimeout(t);t=setTimeout(()=>{try{const n=['sb-msg-badge','sb-com-badge','sb-sug-badge','sb-val-badge'].reduce((a,id)=>{const e=document.getElementById(id);return a+((e&&e.style.display!=='none'&&parseInt(e.textContent,10))||0);},0);
   if(n>0){navigator.setAppBadge&&navigator.setAppBadge(n).catch(()=>{});}else{navigator.clearAppBadge&&navigator.clearAppBadge().catch(()=>{});try{navigator.serviceWorker&&navigator.serviceWorker.controller&&navigator.serviceWorker.controller.postMessage({type:'CLEAR_BADGE'});}catch(_){}}}catch(e){}},400);};
@@ -8281,9 +8290,9 @@ function renderAgenda(wrap){
   const ma=document.querySelector('.main-area'),pos={y:window.scrollY,ym:ma?ma.scrollTop:0,x:grid.scrollLeft};
   if(!mismo)grid.innerHTML='<div class="fac-vacio">Cargando agenda…</div>';
   let url=`/api/schedule?action=seg-agenda-dia&pwd=${encodeURIComponent(apiPwd)}`;
-  if(V==='dia')url+=`&fecha=${AG.fecha}`;else{if(d1)url+=`&desde=${d1}`;if(d2)url+=`&hasta=${d2}`;if(V==='lista'&&AG.pac)url+=`&pacienteId=${AG.pac.id}`;if(V==='lista'&&AG.fisio)url+=`&fisio=${encodeURIComponent(AG.fisio)}`;}
+  if(V==='dia')url+=`&fecha=${AG.fecha}`;else{url+='&sx=1';if(d1)url+=`&desde=${d1}`;if(d2)url+=`&hasta=${d2}`;if(V==='lista'&&AG.pac)url+=`&pacienteId=${AG.pac.id}`;if(V==='lista'&&AG.fisio)url+=`&fisio=${encodeURIComponent(AG.fisio)}`;}
   if(V==='lista'&&!d1&&!d2&&!AG.pac&&!AG.fisio){grid.innerHTML='<div class="fac-vacio">Para ver «Todo» elige un paciente o un fisio, o un periodo más corto.</div>';$c('.ag-res').textContent='';AG.dia=null;fs.innerHTML='';opcionesFisio([]);return;}
-  try{const d=await (await fetch(url)).json();if(t!==tok)return;if(!d.ok)throw new Error(d.error||'Error');AG.dia={fecha:AG.fecha,precioEsp:d.precioEsp||{},revisar:V==='dia'?(d.revisar||[]):[],cumples:d.cumples||{},debenPagar:d.debenPagar||{},aus:d.ausencias||[],citas:d.citas||[],limitado:d.limitado,alertas:d.alertas||{},salud:d.salud||{},sinConsent:new Set(d.sinConsent||[]),conConsent:new Set(d.conConsent||[]),hoy:d.hoy,espera:d.espera||[],clave,num:(AG.dia&&AG.dia.clave===clave&&AG.dia.num)||{},pago:(AG.dia&&AG.dia.clave===clave&&AG.dia.pago)||{}};capAplicarLocal(AG.dia.espera);pintar();agRevPinta(card,V,cargar);
+  try{const d=await (await fetch(url)).json();if(t!==tok)return;if(!d.ok)throw new Error(d.error||'Error');AG.dia={fecha:AG.fecha,precioEsp:d.precioEsp||{},sinExp:new Set(d.sinExplicar||[]),revisar:V==='dia'?(d.revisar||[]):[],cumples:d.cumples||{},debenPagar:d.debenPagar||{},aus:d.ausencias||[],citas:d.citas||[],limitado:d.limitado,alertas:d.alertas||{},salud:d.salud||{},sinConsent:new Set(d.sinConsent||[]),conConsent:new Set(d.conConsent||[]),hoy:d.hoy,espera:d.espera||[],clave,num:(AG.dia&&AG.dia.clave===clave&&AG.dia.num)||{},pago:(AG.dia&&AG.dia.clave===clave&&AG.dia.pago)||{}};capAplicarLocal(AG.dia.espera);pintar();agRevPinta(card,V,cargar);
    // Precarga en segundo plano del día anterior y siguiente (o semana): al cambiar de día sale al momento
    if(V!=='lista')setTimeout(()=>{if(t!==tok)return;const P=encodeURIComponent(apiPwd);[-1,1].forEach(k=>{const n=V==='dia'?agMover(AG.fecha,k):agMover(lunes(AG.fecha),7*k),a=n,b=V==='dia'?n:agMover(n,6);
     fetch(V==='dia'?`/api/schedule?action=seg-agenda-dia&pwd=${P}&fecha=${n}`:`/api/schedule?action=seg-agenda-dia&pwd=${P}&desde=${a}&hasta=${b}`).catch(()=>{});
@@ -8300,7 +8309,8 @@ function renderAgenda(wrap){
  const tarjeta=(c,conFisio)=>{
   if(c.pacienteId){const e=agEstInfo(c.estado),al=((AG.dia&&AG.dia.alertas)||{})[c.pacienteId];
    const sp=agEsSP(c);
-   return `<button type="button" class="ag-c ${e.c}${al?' ag-al':''}${sp?' ag-sp':''}" data-id="${c.id}" ${!al&&!sp&&agSesCol(c.sesion)?`style="border-left-color:${agSesCol(c.sesion)}"`:conFisio&&!al&&!sp?`style="border-left-color:${AG_COL[c.fisio]||'#c2552e'}"`:''}>${e.t?`<em class="ag-badge ${e.c}">${e.i} ${e.t}</em>`:''}${c.sesion&&agSesCol(c.sesion)?`<em class="ag-spb" style="--sc:${agSesCol(c.sesion)}" title="${escH(c.sesion)}">${escH(String(c.sesion).replace(/^fisioterapia\s+/i,'').replace(/^./,m=>m.toUpperCase()))}</em>`:''}<b>${escH(c.paciente||'Paciente')}</b>${(()=>{const n=((AG.dia&&AG.dia.num)||{})[c.id],pg=((AG.dia&&AG.dia.pago)||{})[c.id];if(!n&&!pg)return '';
+   const sx=!!(AG.dia&&AG.dia.sinExp&&AG.dia.sinExp.has(c.id));
+   return `<button type="button" class="ag-c ${e.c}${al?' ag-al':''}${sp?' ag-sp':''}${sx?' ag-sx':''}" data-id="${c.id}" ${!al&&!sp&&agSesCol(c.sesion)?`style="border-left-color:${agSesCol(c.sesion)}"`:conFisio&&!al&&!sp?`style="border-left-color:${AG_COL[c.fisio]||'#c2552e'}"`:''}>${e.t?`<em class="ag-badge ${e.c}">${e.i} ${e.t}</em>`:''}${c.sesion&&agSesCol(c.sesion)?`<em class="ag-spb" style="--sc:${agSesCol(c.sesion)}" title="${escH(c.sesion)}">${escH(String(c.sesion).replace(/^fisioterapia\s+/i,'').replace(/^./,m=>m.toUpperCase()))}</em>`:''}<b>${escH(c.paciente||'Paciente')}</b>${sx?`<span class="ag-sxt">${MTV_SVG('nosabe')}Sin explicar</span>`:''}${(()=>{const n=((AG.dia&&AG.dia.num)||{})[c.id],pg=((AG.dia&&AG.dia.pago)||{})[c.id];if(!n&&!pg)return '';
      // En la tarjeta: el pack (sesión x de n) y lo que falta facturar; las sueltas no llevan nada
      const pt=pg&&pg.t==='sin'&&/REALIZADA/.test(c.estado)?'<em class="ag-pg sin">Sin factura</em>':pg&&(pg.t==='pack'||pg.t==='previo')?`<em class="ag-pg pk${pg.i===pg.n?' ult':''}">${pg.vale?'Vale':'Pack'} ${pg.i}/${pg.n}</em>`:'';const _pt=!pg?'':pg.t==='pack'?`<em class="ag-pg pack">Pack ${pg.i}/${pg.n}</em>`:pg.t==='previo'?`<em class="ag-pg pack">Bono antiguo ${pg.i}/${pg.n}</em>`:pg.t==='suelta'?'<em class="ag-pg">Suelta</em>':`<em class="ag-pg sin">${pg.fut?'Por pagar':'Sin pagar'}</em>`;
      return `<span class="ag-num${n===1?' ag-num1':''}">${n?(n===1?'1ª visita':n+'ª sesión'):''}</span>${pt}`;})()}${al?`<span class="ag-alt">⚠ ${escH(al.join(' · '))}</span>`:''}${c.pago&&c.pago.estado?`<span class="ag-pgt ${c.pago.estado==='PAGADO'?'ok':''}">💳 ${c.pago.estado==='PAGADO'?'Pagada':c.pago.estado==='CADUCADO'?'No pagó':c.pago.estado==='TRANSFERENCIA AVISADA'?'Transferencia por mirar':'Pendiente de pago'}</span>`:c.pacienteId&&!agEsFuera(c.estado)&&(AG.dia&&AG.dia.debenPagar||{})[c.pacienteId]?'<span class="ag-pgt">💳 Tiene que pagar antes</span>':''}${conFisio?`<small class="ag-fz" style="color:${AG_COL[c.fisio]||'#7d6a60'}">${escH(agNom(c.fisio))}</small>`:''}${(c.tipos||[]).some(agNoBomba)?'<span class="ag-tgs"><i class="ag-nbm">Sin bomba</i></span>':''}<span class="ag-ic">${agRevIds().has(c.id)?'<i class="ag-rvi">Revisar</i>':''}${(()=>{const cu=((AG.dia&&AG.dia.cumples)||{})[c.pacienteId];return cu&&cu.dif===0?'<i class="ag-cmi">🎂 Cumpleaños</i>':cu&&cu.regalo?'<i class="ag-cmi">🎂 Regalo 10%</i>':'';})()}${c.confirmada?'<i class="ag-ok">✓ Confirmada</i>':''}${AG.dia&&AG.dia.sinConsent&&AG.dia.sinConsent.has(c.pacienteId)&&c.fecha>=(AG.dia.hoy||'')&&!agEsFuera(c.estado)?'<i class="ag-sc">Sin consentimiento</i>':''}${c.app?'<i class="ag-app">App</i>':''}${c.web?'<i class="ag-app">Web</i>':''}${c.notas?'<i class="ag-not">Nota</i>':''}</span></button>`;}
@@ -8650,7 +8660,7 @@ function agAbrirCita(c,onDone){
  const FD=c.fecha||AG.fecha;
  let est=(AG_EST.find(x=>c.estado.startsWith(x[0]))||[c.estado])[0],conf=c.confirmada;const est0=est;const futuro=FD>=agHoyIso();
  const m=hzModal(`<div class="hz-top"><div><small>${escH(agCab(FD,c.hora,c.fisio))}</small><b class="ag-nomr"><button type="button" class="ag-pac">${escH(c.paciente||'Paciente')} ›</button>${c.pacienteId?`<button type="button" class="ag-atj-h" title="Historia clínica"><svg viewBox="0 0 24 24"><path d="M7 3.5h7.5L19 8v12.5H7z"/><path d="M14.5 3.5V8H19M10 12.5h6M10 16h6"/></svg>Historia clínica</button>`:''}</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
-  ${agDadaHtml(c)}${c.pacienteId&&lesDe(c.pacienteId).length?`<div class="ag-les">${lesChips(c.pacienteId)}</div>`:''}<div class="hz-lab">Estado</div><div class="seg-rap ag-est">${AG_EST.map(([v,t])=>`<button type="button" data-v="${v}">${t}</button>`).join('')}</div>
+  ${c.pacienteId&&AG.dia&&AG.dia.sinExp&&AG.dia.sinExp.has(c.id)?`<div class="ag-sxb">${MTV_SVG('nosabe')}<span><b>Sin explicar</b>No tiene otra cita y nadie ha apuntado por qué.</span><button type="button" class="ag-sxgo">Explicar</button></div>`:''}${agDadaHtml(c)}${c.pacienteId&&lesDe(c.pacienteId).length?`<div class="ag-les">${lesChips(c.pacienteId)}</div>`:''}<div class="hz-lab">Estado</div><div class="seg-rap ag-est">${AG_EST.map(([v,t])=>`<button type="button" data-v="${v}">${t}</button>`).join('')}</div>
   <label class="ag-lib" hidden><input type="checkbox" ${futuro?'checked':''}> Dejar la hora libre para otro paciente</label>
   <div class="ag-tarde" hidden></div>
   ${(()=>{const pg=c._pago||((AG.dia&&AG.dia.pago)||{})[c.id],sin=pg&&pg.t==='sin'&&/REALIZADA/.test(c.estado);
@@ -8665,6 +8675,7 @@ function agAbrirCita(c,onDone){
   <label class="hz-sw ag-sbm"><input type="checkbox" ${(c.tipos||[]).some(agNoBomba)?'checked':''}><i></i><span>Se le puede atender <b>sin bomba</b></span></label>
   <div class="hz-lab">Tipo de sesión</div><div class="ag-ses"></div>
   <div class="hz-lab">Notas</div><textarea class="seg-n ag-not2" rows="2">${escH(c.notas||'')}</textarea>
+  <div class="ag-mtv" hidden></div>
   <div class="ag-decl" hidden>¿Y ahora? <span>Elige una para poder guardar</span></div>
   <div class="ag-sgr"><button type="button" class="ag-segb"></button><button type="button" class="ag-altab"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>No hace falta</button><button type="button" class="ag-pkb" hidden><svg viewBox="0 0 24 24"><rect x="3.5" y="7" width="17" height="12.5" rx="2.5"/><path d="M8.5 7V5.5a1.5 1.5 0 0 1 1.5-1.5h4a1.5 1.5 0 0 1 1.5 1.5V7"/></svg>Avisará · tiene pack</button><button type="button" class="ag-otb" hidden></button></div>
   <div class="ag-noh" hidden>${nohHtml(true)}</div>
@@ -8702,13 +8713,17 @@ function agAbrirCita(c,onDone){
  const noh=m.querySelector('.ag-noh'),nohLee=nohAtar(noh),pkb=m.querySelector('.ag-pkb'),pkn=m.querySelector('.ag-pkn');
  // Seguimiento elegido al cancelar / no venir: las opciones (cuándo, quién, nota) salen aquí mismo y se apunta al guardar
  const sgo=m.querySelector('.ag-sgo'),sgf=sgo.querySelector('.sgo-f'),sgn=sgo.querySelector('.sgo-n'),sgQ=chipsQuien(m,'.sgo-q',miNombreCorto());let sgnTocada=false;sgn.oninput=()=>{sgnTocada=true;};
+ // Motivo: al cancelar, no venir o dejar «Por reagendar» se elige por qué (con icono) y eso decide si entra en «Por llamar», cuándo y para quién
+ const mtvBox=m.querySelector('.ag-mtv'),mtv=mtvPicker(mtvBox,{fisio:c.fisio,titulo:'¿Por qué? Elige el motivo'});
+ const mtvVer=ob=>{mtvBox.hidden=!ob;if(ob){sgr.hidden=true;decl.hidden=true;noh.hidden=true;sgo.hidden=true;pkn.hidden=true;}else sgr.hidden=false;mtv.otra(!!(ob&&otra),otra?otTxt(otra):'');};
+ {const sx=m.querySelector('.ag-sxgo');if(sx)sx.onclick=()=>{m.remove();abrirExplicar({id:c.pacienteId,nombre:c.paciente,ultima:FD,fisio:c.fisio,nota:''},()=>{window.__agFresco=true;onDone&&onDone();});};}
  const sgPinta=()=>sgo.querySelectorAll('.sgo-d button').forEach(b=>b.classList.toggle('on',segIso(+b.dataset.d)===sgf.value));sgPinta();
  sgo.querySelectorAll('.sgo-d button').forEach(b=>b.onclick=()=>{sgf.value=segIso(+b.dataset.d);sgPinta();});sgf.addEventListener('change',sgPinta);
  const pSeg=()=>{const ya=!!SEG_PAC[c.pacienteId],ob=hayQueElegir(),sug=!ob&&/CANCELADA|NO ASIST|POR REAGENDAR/.test(est);if(!ob)dec='';
   sb.classList.toggle('ya',ya);sb.classList.toggle('sug',!ya&&sug);decl.hidden=!ob;sgr.classList.toggle('elige',ob);if(!ob)sgr.classList.remove('falta');
   const conPk=ob&&/^(CANCELADA|POR REAGENDAR)$/.test(est);if(!conPk&&dec==='pack')dec='';pkb.hidden=!conPk;{const b2=noh.querySelector('.nh-pk');if(b2)b2.hidden=!conPk;}sgr.classList.toggle('tres',conPk);
   sb.classList.toggle('on',ob&&dec==='seg');ab.classList.toggle('on',ob&&dec==='no');pkb.classList.toggle('on',dec==='pack');noh.hidden=!(ob&&dec==='no');pkn.hidden=dec!=='pack';sgo.hidden=!(ob&&dec==='seg');if(!sgo.hidden&&!sgnTocada)sgn.value=segNota();
-  sb.innerHTML=ya?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>En seguimiento':'<svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>Seguimiento';pOt();};
+  sb.innerHTML=ya?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>En seguimiento':'<svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>Seguimiento';pOt();mtvVer(ob);};
  const segNota=()=>{const qe=est==='CANCELADA'?'Canceló':est==='NO ASISTIÓ'?'No vino a':est==='POR REAGENDAR'?'Hay que reagendar':'';const fC=+FD.slice(8)+'/'+ +FD.slice(5,7);return qe?`${qe} la cita del ${fC} a las ${c.hora}. `:'';};
  sb.onclick=async()=>{if(hayQueElegir()){dec=dec==='seg'?'':'seg';sgr.classList.remove('falta');pSeg();return;}
   if(SEG_PAC[c.pacienteId]){
@@ -8757,15 +8772,18 @@ function agAbrirCita(c,onDone){
   mm.querySelector('.hz-x').onclick=()=>mm.remove();
   mm.querySelectorAll('[data-l]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const r=await agPost('seg-agenda-borrar',{id:c.id,conPaciente:true,liberar:b.dataset.l==='1'});if(!r.ok)throw new Error(r.error||'No se ha podido borrar');toast('Cita borrada',true);mm.remove();m.remove();try{_dtC.d=null;_dtC.t=0;}catch(_){}onDone&&onDone();}catch(err){b.disabled=false;toast(err.message,false);}});};
  m.querySelector('.hz-ok').onclick=async e=>{const b=e.target;
+  // El motivo elegido decide lo de siempre: seguimiento (con fecha y nota), «avisará · tiene pack», ya tiene otra cita o no hace falta
+  let mtvV=null;if(hayQueElegir()){if(!mtv.valida())return;mtvV=mtv.get();const M=mtvV.M;dec=M.tipo;
+   if(dec==='seg'){sgf.value=mtvV.fecha;sgn.value=(segNota()+(mtvV.txt?M.t+': '+mtvV.txt:M.rojo?'No sabemos por qué.':'')).trim();}else if(dec==='pack')pkn.querySelector('textarea').value=mtvV.txt;}
   if(hayQueElegir()&&!dec){sgr.classList.remove('falta');void sgr.offsetWidth;sgr.classList.add('falta');sgr.scrollIntoView({behavior:'smooth',block:'center'});toast(/^(CANCELADA|POR REAGENDAR)$/.test(est)?'Elige una: Seguimiento, No hace falta o Avisará · tiene pack':'Elige «Seguimiento» o «No hace falta»',false);return;}
-  const dec0=hayQueElegir()?dec:'',nota0=segNota(),nv=dec0==='no'?nohLee():null;
+  const dec0=hayQueElegir()?dec:'',nota0=segNota(),nv=dec0==='no'?(mtvV?{mot:mtvV.M.noh,txt:mtvV.txt,mk:mtvV.k}:nohLee()):null;
   if(nv&&!nohValida(noh,nv))return;
   const pkTxt=dec0==='pack'?pkn.querySelector('textarea').value.trim():'';
   if(dec0==='pack'&&pkTxt.length<3){pkn.classList.remove('falta');void pkn.offsetWidth;pkn.classList.add('falta');pkn.querySelector('textarea').focus();toast('Explica por qué no puede venir',false);return;}
   if(dec0==='pack'){const ta=m.querySelector('.ag-not2');ta.value=[ta.value.trim(),'Avisará cuando pueda (tiene pack): '+pkTxt].filter(Boolean).join('\n');}
   if(dec0==='otra'&&otra){const ta=m.querySelector('.ag-not2');ta.value=[ta.value.trim(),'No hace falta seguimiento: ya tiene otra cita el '+otTxt(otra)+'.'].filter(Boolean).join('\n');}
   if(nv&&nv.mot==='otra'){const ta=m.querySelector('.ag-not2');ta.value=[ta.value.trim(),'No hace falta seguimiento: ya tiene otra cita. '+nv.txt].filter(Boolean).join('\n');}
-  const sgV=dec0==='seg'?{fecha:sgf.value,nota:sgn.value.trim(),responsable:sgQ()}:null;
+  const sgV=dec0==='seg'?{fecha:sgf.value,nota:sgn.value.trim(),responsable:String(c.fisio||'')||sgQ(),quien:miNombreCorto(),...(mtvV?{motivo:mtvV.k,porQue:mtvV.txt?mtvV.M.t+': '+mtvV.txt:''}:{})}:null;
   if(sgV&&!sgV.fecha){toast('Elige cuándo hay que llamar',false);return;}
   b.disabled=true;b.textContent='Guardando…';
   const pf=est!==est0?await agPreguntaFallo(c,FD,est):{tarde:false,estado:est};if(!pf){b.disabled=false;b.textContent='Guardar';return;}const tarde=pf.tarde,estF=pf.estado;
@@ -8776,7 +8794,7 @@ function agAbrirCita(c,onDone){
    if(!r.ok)throw new Error(r.error||'No se ha podido guardar');toast(r.debePagar?`Guardado · su próxima cita la pagará por adelantado`:estF==='CITA PERDIDA'&&est!=='CITA PERDIDA'?'Guardado · sesión descontada del pack':'Guardado',true);m.remove();try{_dtC.d=null;_dtC.t=0;}catch(_){}onDone&&onDone();
    if(sgV)fetch('/api/schedule?action=seg-crear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,pacienteId:c.pacienteId,...sgV})}).then(x=>x.json()).then(d=>{if(!d.ok)throw 0;SEG_PAC[c.pacienteId]=SEG_PAC[c.pacienteId]||{fecha:sgV.fecha,quien:sgV.responsable};toast(`Guardado · en seguimiento para el ${segFecha(sgV.fecha)}`,true);try{_dtC.d=null;_dtC.t=0;_dtC.fresco=true;contarTareas();}catch(_){}}).catch(()=>toast('La cita está guardada, pero no se ha podido añadir a seguimiento. Hazlo desde su ficha',false));
    else if(dec0==='pack'){const f7=new Date(Date.now()+7*864e5).toLocaleDateString('en-CA',{timeZone:'Europe/Madrid'});
-    fetch('/api/schedule?action=seg-crear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,pacienteId:c.pacienteId,fecha:f7,nota:`${nota0}Tiene pack y dijo que avisaría: ${pkTxt}. Si no ha dicho nada, escríbele.`,responsable:miNombreCorto()})}).then(x=>x.json()).then(d=>{if(!d.ok)throw 0;SEG_PAC[c.pacienteId]=SEG_PAC[c.pacienteId]||{fecha:f7,quien:''};try{_dtC.d=null;_dtC.t=0;_dtC.fresco=true;contarTareas();}catch(_){}}).catch(()=>toast('La cita está guardada, pero no se ha podido apuntar el aviso de 7 días',false));}
+    fetch('/api/schedule?action=seg-crear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,pacienteId:c.pacienteId,fecha:f7,nota:`${nota0}Tiene pack y dijo que avisaría: ${pkTxt}. Si no ha dicho nada, escríbele.`,responsable:String(c.fisio||''),motivo:'pack',quien:miNombreCorto()})}).then(x=>x.json()).then(d=>{if(!d.ok)throw 0;SEG_PAC[c.pacienteId]=SEG_PAC[c.pacienteId]||{fecha:f7,quien:''};try{_dtC.d=null;_dtC.t=0;_dtC.fresco=true;contarTareas();}catch(_){}}).catch(()=>toast('La cita está guardada, pero no se ha podido apuntar el aviso de 7 días',false));}
    else if(nv&&nv.mot!=='otra')nohAplicar(c,nv).then(ok=>{if(!ok)toast('La cita está guardada, pero no se ha podido apuntar el motivo. Hazlo desde su ficha',false);else{try{_dtC.d=null;_dtC.t=0;_dtC.fresco=true;contarTareas();}catch(_){}onDone&&onDone();}});}
   catch(err){b.disabled=false;b.textContent='Guardar';toast(err.message,false);}};
 }
@@ -8874,6 +8892,74 @@ function agHorasChips(box,fecha,fisio,horaSel,onPick,soloSuyas,excl){
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));const bi=box.parentNode&&box.parentNode.querySelector('.ag-bmi');if(bi)agBombaInfo(bi,C,b.dataset.h);onPick(b.dataset.h);});
  }).catch(()=>{box.innerHTML='<small class="fp-mu">No se han podido cargar las horas</small>';});
 }
+// ══ MOTIVOS: por qué un paciente se queda sin próxima cita (canceló, no vino o acabó sin otra) ══
+// Se elige uno (con icono) y se explica. El motivo decide qué pasa: seg = entra en «Por llamar» el día que toque (para su fisio),
+// pack = si en 7 días no ha dicho nada, entra · otra = ya tiene otra cita · no = no se le llama. «No lo sabemos» entra en rojo
+const MTV=[
+ {k:'enfermo',t:'Está malo',tipo:'seg',d:7,q:'¿Cuándo le escribimos?',ops:[[3,'En 3 días'],[7,'En 1 semana'],[14,'En 2 semanas']],wa:1,ej:'Tiene gripe, nos escribe cuando esté mejor'},
+ {k:'viaje',t:'De viaje',tipo:'seg',d:14,q:'¿Cuándo vuelve?',ops:[[7,'En 1 semana'],[14,'En 2 semanas'],[30,'En 1 mes']],vuelta:1,wa:1,ej:'Se va al pueblo hasta el día 20'},
+ {k:'trabajo',t:'Trabajo u horarios',tipo:'seg',d:7,ej:'Ahora tiene turnos de tarde'},
+ {k:'dinero',t:'Le cuesta pagar',tipo:'seg',d:14,ej:'Este mes va justo'},
+ {k:'mejor',t:'Ha mejorado',tipo:'seg',d:30,wa:1,ej:'Está mucho mejor, quiere probar solo con los ejercicios'},
+ {k:'noconv',t:'No le convence',tipo:'seg',d:1,fis:1,ops:[[1,'Mañana'],[3,'En 3 días'],[7,'En 1 semana']],ej:'No nota mejoría y tiene dudas'},
+ {k:'pack',t:'Tiene pack, avisará',tipo:'pack',ej:'Nos dice cuándo puede venir'},
+ {k:'otra',t:'Ya tiene otra cita',tipo:'otra'},
+ {k:'app',t:'Reserva por la app',tipo:'no',noh:'app',ej:'Se coge él las citas'},
+ {k:'alta',t:'Alta',tipo:'no',noh:'alta',ej:'Ya está recuperado'},
+ {k:'seva',t:'Lo deja o se va',tipo:'no',noh:'abandono',ej:'Se muda o prefiere otro centro'},
+ {k:'novino',t:'Nunca llegó a venir',tipo:'no',noh:'noacudio',ej:'Reservó la primera visita y no vino'},
+ {k:'nosabe',t:'No lo sabemos',tipo:'seg',d:1,rojo:1}
+];
+const MTV_I={enfermo:'<path d="M10 14.2V5.5a2 2 0 1 1 4 0v8.7a4 4 0 1 1-4 0z"/><path d="M12 9.5v6.5"/>',
+ viaje:'<path d="M2.5 13.5 10 11V5.8a2 2 0 0 1 4 0V11l7.5 2.5v2L14 14v3.8l2.3 1.7v1.5L12 20l-4.3 1v-1.5l2.3-1.7V14l-7.5 1.5z"/>',
+ trabajo:'<rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3.5 12.5h17"/>',
+ dinero:'<circle cx="12" cy="12" r="8.5"/><path d="M14.6 9.3c-.4-.8-1.4-1.3-2.6-1.3-1.5 0-2.5.8-2.5 1.9 0 2.6 5.1 1.4 5.1 4.2 0 1.1-1.1 1.9-2.6 1.9-1.2 0-2.2-.5-2.6-1.3M12 6.5V8M12 16v1.5"/>',
+ mejor:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 13.8a4.4 4.4 0 0 0 7 0M9.3 9.8h.01M14.7 9.8h.01"/>',
+ noconv:'<path d="M4.5 5h15v10.5h-8.5L7 19v-3.5H4.5z"/><path d="M10.2 8.6a1.9 1.9 0 1 1 2.7 1.7c-.5.3-.9.7-.9 1.3M12 13.3h.01"/>',
+ pack:'<path d="M3.5 7h17v3.2a1.8 1.8 0 0 0 0 3.6V17h-17v-3.2a1.8 1.8 0 0 0 0-3.6z"/><path d="M14.5 7.5v2M14.5 11v2M14.5 14.5v2"/>',
+ otra:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9.5 15 2 2 3.5-3.5"/>',
+ app:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>',
+ alta:'<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.6-4.9"/>',
+ seva:'<path d="M13.5 4.5h-7v15h7"/><path d="M11 12h9.5M17.5 9l3 3-3 3"/>',
+ novino:'<circle cx="10" cy="8" r="3.5"/><path d="M3.5 19.5a6.5 6.5 0 0 1 10.8-4.9M16.5 15.5l4 4M20.5 15.5l-4 4"/>',
+ nosabe:'<circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.5a2.3 2.3 0 1 1 3.2 2.1c-.6.3-1 .8-1 1.4v.4M12 16.4h.01"/>'};
+const MTV_SVG=k=>`<svg viewBox="0 0 24 24" class="mtv-i" aria-hidden="true">${MTV_I[k]||MTV_I.nosabe}</svg>`;
+const mtvDe=k=>MTV.find(x=>x.k===k)||null;
+// Selector de motivo: botones con icono, cuándo (si entra en «Por llamar») y explicación. o: {sin:[claves que no salen], txt0, fisio, titulo}
+function mtvPicker(root,o){o=o||{};let k='';
+ const ver=MTV.filter(x=>!(o.sin||[]).includes(x.k));
+ root.innerHTML=`<div class="mtv"><div class="hz-lab">${escH(o.titulo||'¿Por qué no tiene próxima cita?')}</div>
+  <div class="mtv-g">${ver.map(x=>`<button type="button" data-k="${x.k}"${x.rojo?' class="rojo"':''}${x.k==='otra'&&!o.otra?' hidden':''}>${MTV_SVG(x.k)}<span>${escH(x.t)}</span></button>`).join('')}</div>
+  <div class="mtv-det" hidden><div class="mtv-cu"><div class="hz-lab mtv-q"></div><div class="seg-rap mtv-ops"></div><input type="date" class="seg-f mtv-f" min="${segIso(0)}"></div>
+  <div class="hz-lab mtv-lt"></div><textarea class="seg-n mtv-txt" rows="2"></textarea><div class="mtv-res"></div></div></div>`;
+ const g=root.querySelector('.mtv'),det=g.querySelector('.mtv-det'),cu=g.querySelector('.mtv-cu'),q=g.querySelector('.mtv-q'),ops=g.querySelector('.mtv-ops'),fi=g.querySelector('.mtv-f'),ta=g.querySelector('.mtv-txt'),rs=g.querySelector('.mtv-res'),lt=g.querySelector('.mtv-lt');
+ if(o.txt0)ta.value=o.txt0;
+ const fLlamar=()=>{const M=mtvDe(k);if(!M||M.tipo!=='seg')return '';if(M.rojo)return segIso(1);const v=fi.value||segIso(M.d);return M.vuelta?agMover(v,1):v;};
+ const pinta=()=>{const M=mtvDe(k);g.querySelectorAll('.mtv-g button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));det.hidden=!M;if(!M)return;
+  const conF=M.tipo==='seg'&&!M.rojo;cu.hidden=!conF;
+  if(conF){q.textContent=M.q||'¿Cuándo le llamamos?';const L=M.ops||[[1,'Mañana'],[7,'En 1 semana'],[14,'En 2 semanas'],[30,'En 1 mes']];
+   ops.innerHTML=L.map(([d,t])=>`<button type="button" data-d="${d}" class="${segIso(d)===fi.value?'on':''}">${t}</button>`).join('');ops.querySelectorAll('button').forEach(b=>b.onclick=()=>{fi.value=segIso(+b.dataset.d);pinta();});}
+  const sinTxt=M.tipo==='otra',opc=!!M.rojo;lt.hidden=ta.hidden=sinTxt;lt.innerHTML=opc?'Explícalo <span>(opcional)</span>':'Explícalo';ta.placeholder=M.ej?'Ej.: '+M.ej:'Lo que sepas';
+  const quien=o.fisio?capTit(String(o.fisio).split(' ')[0]):'su fisio',f=fLlamar();
+  const txt=M.tipo==='seg'?(M.rojo?`Entra en «Por llamar» mañana, en rojo como <b>sin motivo</b>, para ${escH(quien)}.`:`${M.vuelta?`Vuelve el ${escH(segFecha(fi.value))}. `:''}Entra en «Por llamar» el <b>${escH(segFecha(f))}</b>, para ${escH(quien)}.${M.wa?' Mejor por WhatsApp.':M.fis?' Que le llame su fisio.':''}`)
+   :M.tipo==='pack'?'Si en 7 días no ha dicho nada, entra en «Por llamar».':M.tipo==='otra'?`No se le llama: ya tiene otra cita${o.otraTxt?' ('+escH(o.otraTxt)+')':''}.`:M.k==='alta'?'No se le llama. Queda de alta.':M.k==='app'?'No se le llama: se coge él las citas.':'No se le llama. Queda apuntado en su ficha.';
+  rs.className='mtv-res'+(M.rojo?' rojo':'');rs.innerHTML=`<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>${txt}</span>`;};
+ g.querySelectorAll('.mtv-g button').forEach(b=>b.onclick=()=>{if(k!==b.dataset.k){k=b.dataset.k;const M=mtvDe(k);if(M&&M.tipo==='seg'&&!M.rojo)fi.value=segIso(M.d);}g.classList.remove('falta');pinta();
+  if(!ta.hidden&&window.innerWidth>=700)setTimeout(()=>ta.focus(),30);o.onCambio&&o.onCambio(k);});
+ fi.addEventListener('change',pinta);ta.addEventListener('input',()=>g.classList.remove('falta'));
+ if(o.k0&&mtvDe(o.k0)&&!(o.sin||[]).includes(o.k0)){k=o.k0;const M=mtvDe(k);if(M.tipo==='seg'&&!M.rojo)fi.value=segIso(M.d);}
+ pinta();
+ return {el:g,get:()=>{const M=mtvDe(k);return {k,M,txt:ta.hidden?'':ta.value.trim(),fecha:fLlamar()};},
+  otra:(on,t)=>{const b=g.querySelector('[data-k="otra"]');if(b)b.hidden=!on;o.otraTxt=t||'';if(!on&&k==='otra')k='';pinta();},
+  valida:()=>{const M=mtvDe(k);let msg='';if(!M)msg='Elige el motivo';else if(!M.rojo&&M.tipo!=='otra'&&ta.value.trim().length<3)msg='Explica un poco el motivo';
+   if(!msg)return true;g.classList.remove('falta');void g.offsetWidth;g.classList.add('falta');g.scrollIntoView({behavior:'smooth',block:'center'});toast(msg,false);if(M&&!ta.hidden)ta.focus();return false;}};
+}
+// Aplica un motivo elegido fuera de la agenda (ficha, Por llamar, «Explicar»): a «Por llamar», o se cierra con su motivo
+async function mtvAplicar(p,v){const M=v.M||mtvDe(v.k),quien=String((fisioActual&&fisioActual.nombre)||'');if(!M)throw new Error('Elige el motivo');
+ if(M.tipo==='seg'){const r=await agPost('seg-crear',{pacienteId:p.pacienteId,fecha:v.fecha,nota:v.nota!=null?v.nota:(v.txt||(M.rojo?'Sin próxima cita y no sabemos por qué':'')),motivo:M.k,porQue:v.txt?M.t+': '+v.txt:'',responsable:p.fisio||'',quien}).catch(()=>null);
+  if(!r||!r.ok)throw new Error('No se ha podido guardar');SEG_PAC[p.pacienteId]={fecha:v.fecha,quien:r.responsable||''};return r;}
+ if(M.tipo==='pack'||M.tipo==='no'){const ok=await nohAplicar({pacienteId:p.pacienteId,fisio:p.fisio},{mot:M.tipo==='pack'?'pack':M.noh,txt:v.txt,mk:M.k});if(!ok)throw new Error('No se ha podido guardar');return {ok:true};}
+ return {ok:true};}
 // Cancela y ya no necesita más sesiones: alta (sin seguimiento) y, si se quiere, pedirle reseña
 // «No hace falta»: siempre con motivo (otra cita, alta, no llegó a venir, dejó el tratamiento) y explicación. Así no sale como pendiente ni para llamar
 const NOH=[['pack','Tiene pack, ya nos dirá'],['otra','Ya tiene otra cita'],['alta','Está de alta'],['app','Reserva por la app'],['noacudio','No llegó a venir'],['abandono','Dejó el tratamiento']];
@@ -8890,13 +8976,13 @@ async function nohAplicar(c,v){const lab=(NOH.find(x=>x[0]===v.mot)||[])[1]||'',
  if(v.mot==='otra')return true;
  if(v.mot==='pack'){ // Tiene pack y nos dirá cuándo viene: recordatorio a 7 días por si no dice nada
   const f7=new Date(Date.now()+7*864e5).toLocaleDateString('en-CA',{timeZone:'Europe/Madrid'});
-  const [a,b]=await Promise.all([fetch('/api/schedule?action=seg-crear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,pacienteId:c.pacienteId,fecha:f7,nota:`Tiene pack y dijo que avisaría: ${v.txt}. Si no ha dicho nada, escríbele.`,responsable:quien})}).then(x=>x.json()).catch(()=>({ok:false})),
-   fetch('/api/schedule?action=nota-reagenda',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,pacienteId:c.pacienteId,nota:'Avisará cuando pueda (tiene pack): '+v.txt,fisio:quien})}).then(x=>x.json()).catch(()=>({ok:false}))]);
+  const [a,b]=await Promise.all([fetch('/api/schedule?action=seg-crear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,pacienteId:c.pacienteId,fecha:f7,nota:`Tiene pack y dijo que avisaría: ${v.txt}. Si no ha dicho nada, escríbele.`,responsable:c.fisio||'',motivo:'pack',quien})}).then(x=>x.json()).catch(()=>({ok:false})),
+   fetch('/api/schedule?action=nota-reagenda',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,pacienteId:c.pacienteId,nota:'Avisará cuando pueda (tiene pack): '+v.txt,fisio:quien,motivo:'pack'})}).then(x=>x.json()).catch(()=>({ok:false}))]);
   if(a&&a.ok)SEG_PAC[c.pacienteId]=SEG_PAC[c.pacienteId]||{fecha:f7,quien};return !!(a&&a.ok&&b&&b.ok);}
- if(v.mot==='app'){const r=await fetch('/api/schedule?action=nota-reagenda',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,pacienteId:c.pacienteId,nota:'Reserva por la app: '+v.txt,fisio:quien})}).then(x=>x.json()).catch(()=>({ok:false}));return !!(r&&r.ok);}
+ if(v.mot==='app'){const r=await fetch('/api/schedule?action=nota-reagenda',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,pacienteId:c.pacienteId,nota:'Reserva por la app: '+v.txt,fisio:quien,motivo:'app'})}).then(x=>x.json()).catch(()=>({ok:false}));return !!(r&&r.ok);}
  if(v.mot==='alta'){const r=await agPost('seg-agenda-alta',{pacienteId:c.pacienteId,nota:'Alta: '+v.txt,fisio:quien}).catch(()=>({ok:false}));if(r&&r.estados){const px=(pacs||[]).find(x=>x.id===c.pacienteId);if(px)px.estados=r.estados;}return !!(r&&r.ok);}
  const [a,b]=await Promise.all([agPost('seg-etapa',{pacienteId:c.pacienteId,etapa:v.mot}).catch(()=>({ok:false})),
-  fetch('/api/schedule?action=nota-reagenda',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,pacienteId:c.pacienteId,nota:lab+': '+v.txt,fisio:quien})}).then(x=>x.json()).catch(()=>({ok:false}))]);
+  fetch('/api/schedule?action=nota-reagenda',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,pacienteId:c.pacienteId,nota:lab+': '+v.txt,fisio:quien,motivo:v.mk||({abandono:'seva',noacudio:'novino'})[v.mot]||''})}).then(x=>x.json()).catch(()=>({ok:false}))]);
  return !!(a&&a.ok&&b&&b.ok);}
 function agCerrar(c,onDone,op){op=op||{};const nom=capTit(String(c.paciente||'').trim());
  const m=hzModal(`<div class="hz-top"><div><small>${escH(nom)}</small><b>No hace falta seguir con él</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
@@ -12444,15 +12530,17 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
       <div class="hz-lab hz-lab2">Nota para la llamada <button type="button" class="exp-copia">Copiar el motivo</button></div>
       <textarea class="fp-ta fp-pqn" rows="2" placeholder="Ej.: ver qué tal está y ofrecer mantenimiento"></textarea></div>`}
      <div class="fp-edbts" style="justify-content:flex-end;margin-top:10px"><button type="button" class="fp-can">Cancelar</button><button type="button" class="fp-ok">${sp?'Guardar':'Guardar y pasar a seguimiento'}</button></div>`
-    :(P.porQue&&sp?'':P.porQue?`<div class="fp-pqtxt"><p>${escH(P.porQue)}</p><button type="button" class="fp-ed fp-pq-ed">Editar</button></div><small class="fp-mu">${escH([P.porQueFisio,fch(P.porQueFecha)].filter(Boolean).join(' · '))}</small>`:'')+hiloPQ());
+    :(P.porQue&&sp?'':P.porQue?`<div class="fp-pqtxt">${mtvDe(P.porQueMotivo)?`<p class="tk-mtv${mtvDe(P.porQueMotivo).rojo?' rojo':''}">${MTV_SVG(P.porQueMotivo)}<span>${escH(mtvDe(P.porQueMotivo).t)}</span></p>`:''}<p>${escH(P.porQue)}</p><button type="button" class="fp-ed fp-pq-ed">Editar</button></div><small class="fp-mu">${escH([P.porQueFisio,fch(P.porQueFecha)].filter(Boolean).join(' · '))}</small>`:'')+hiloPQ());
    const chk=box.querySelector('input[type=checkbox]');
-   chk.onchange=async()=>{if(chk.checked){pinta(true);return;}
+   // El motivo se elige con los botones de motivos (igual que en la agenda y en Por llamar)
+   const abrirMot=()=>abrirExplicar({id,nombre:P.nombre,ultima:(d.citas||[]).filter(c=>/REALIZADA/i.test(c.estado)).map(c=>c.fecha).sort().pop()||'',nota:P.porQue||'',motivo:P.porQueMotivo||''},()=>{P.porQue=window._expUlt||P.porQue;P.porQueFecha=segIso(0);P.porQueFisio=String((fisioActual&&fisioActual.nombre)||'');refrescarTareas();pinta(false);});
+   chk.onchange=async()=>{if(chk.checked){chk.checked=!!P.porQue;abrirMot();return;}
     if(!P.porQue){pinta(false);return;}
     if(!await pregunta('¿Quitar el motivo de no reagenda?',{si:'Quitar'})){chk.checked=true;return;}
     chk.disabled=true;
     try{const r=await post('nota-reagenda',{pacienteId:id,nota:'',fisio:fisioActual.nombre});if(!r.ok)throw new Error(r.error||'No se ha podido quitar');P.porQue='';P.porQueFecha='';P.porQueFisio='';refrescarTareas();toast('Motivo quitado',true);pinta(false);}
     catch(err){chk.checked=true;chk.disabled=false;toast(err.message,false);}};
-   const ed=box.querySelector('.fp-pq-ed');if(ed)ed.onclick=()=>pinta(true);
+   box.querySelectorAll('.fp-pq-ed').forEach(ed=>ed.onclick=abrirMot);
    if(!editando)return;
    const ta=box.querySelector('.fp-pqmot');ta.focus();box.querySelector('.fp-can').onclick=()=>pinta(false);
    const est0=(P.estados||[]).slice(),selE=selectorEstados(est0);box.querySelector('.fp-pqest').appendChild(selE);
@@ -12765,42 +12853,20 @@ function abrirNuevoPaciente(texto){
 }
 async function marcarExplicado(id,nota){try{await fetch('/api/schedule?action=nota-reagenda',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,pacienteId:id,nota,fisio:fisioActual.nombre})});}catch(e){}}
 function abrirExplicar(p,onSave){
- const [y,mm,dd]=String(p.ultima).split('-');
- const ya=!!SEG_PAC[p.id];
- const m=hzModal(`<div class="hz-top"><div><small>Última sesión ${+dd}/${+mm}</small><b>${escH(p.nombre)}</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
-  <div class="hz-lab">¿Por qué no ha reagendado?</div><textarea class="seg-n exp-mot" rows="3" placeholder="Ej.: le di el alta, se va de viaje, le cuesta pagar…">${escH(p.nota||'')}</textarea>
+ const [y,mm,dd]=String(p.ultima||'').split('-');
+ const m=hzModal(`<div class="hz-top"><div><small>${dd?`Última sesión ${+dd}/${+mm}`:'Sin próxima cita'}</small><b>${escH(p.nombre||'Paciente')}</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
+  <div class="exp-mtv"></div>
   <div class="hz-lab">Estado del paciente</div><div class="est-slot"></div>
-  ${ya?`<div class="exp-seg on ya"><i></i><span>Ya está en seguimiento<small>${escH(segYaTxt(p.id).replace(/^Ya está en seguimiento:? ?/,''))}</small></span></div>`:`<button type="button" class="exp-seg"><i></i>Añadir también a seguimiento</button>
-  <div class="exp-segbox" hidden>
-   <div class="hz-lab">¿Cuándo hay que llamar?</div><div class="seg-rap seg-cuando">${[['Mañana',1],['En 1 semana',7],['En 2 semanas',14],['En 1 mes',30]].map(([t,d])=>`<button type="button" data-d="${d}">${t}</button>`).join('')}</div>
-   <input type="date" class="seg-f" value="${segIso(7)}" min="${segIso(0)}">
-   <div class="hz-lab">¿Quién le contacta?</div><div class="seg-rap seg-resp">${TAR_NOMBRES.map(n=>`<button type="button" data-n="${n}">${n}</button>`).join('')}</div>
-   <div class="hz-lab hz-lab2">Nota para la llamada <button type="button" class="exp-copia">Copiar el motivo</button></div>
-   <textarea class="exp-nseg" rows="3" placeholder="Ej.: llamar para ver qué tal está y ofrecer mantenimiento"></textarea>
-  </div>`}
   <div class="hz-bts"><button type="button" class="hz-ok">Guardar</button></div>`);
  m.querySelector('.hz-x').onclick=()=>m.remove();
- const ta=m.querySelector('.exp-mot');if(window.innerWidth>=700)ta.focus();
+ // Lo que ya estaba escrito (motivo antiguo, sin botón) sale en la explicación para no perderlo
+ const mt=mtvPicker(m.querySelector('.exp-mtv'),{fisio:p.fisio,txt0:String(p.nota||'').replace(/^(Está malo|De viaje|Trabajo u horarios|Le cuesta pagar|Ha mejorado|No le convence|No lo sabemos):\s*/,''),k0:p.motivo,sin:['otra']});
  const est0=pacEstados(p.id).slice(),selE=selectorEstados(est0);m.querySelector('.est-slot').appendChild(selE);
- let aSeg=false,resp=miNombreCorto();
- const bs=m.querySelector('button.exp-seg'),box=m.querySelector('.exp-segbox');
- if(bs){
-  bs.onclick=()=>{aSeg=!aSeg;bs.classList.toggle('on',aSeg);box.hidden=!aSeg;m.querySelector('.hz-ok').textContent=aSeg?'Guardar y añadir a seguimiento':'Guardar';if(aSeg)setTimeout(()=>box.scrollIntoView({block:'nearest',behavior:'smooth'}),50);};
-  const f=box.querySelector('.seg-f');
-  const pintaF=()=>box.querySelectorAll('.seg-cuando button').forEach(x=>x.classList.toggle('on',segIso(+x.dataset.d)===f.value));pintaF();
-  box.querySelectorAll('.seg-cuando button').forEach(x=>x.onclick=()=>{f.value=segIso(+x.dataset.d);pintaF();});f.onchange=pintaF;
-  const pr=()=>box.querySelectorAll('.seg-resp button').forEach(x=>x.classList.toggle('on',x.dataset.n===resp));pr();
-  box.querySelectorAll('.seg-resp button').forEach(x=>x.onclick=()=>{resp=x.dataset.n;pr();});
-  const ns=box.querySelector('.exp-nseg');
-  box.querySelector('.exp-copia').onclick=()=>{const t=ta.value.trim();if(!t){toast('Primero escribe el motivo',false);return;}ns.value=ns.value.trim()?ns.value.trim()+'\n'+t:t;};
-
-  aSeg=true;bs.classList.add('on');box.hidden=false;m.querySelector('.hz-ok').textContent='Guardar y añadir a seguimiento';
- }
- m.querySelector('.hz-ok').onclick=async e=>{const nota=ta.value.trim();if(!nota){toast('Escribe el motivo',false);return;}const b=e.target;b.disabled=true;
-  try{const d=await (await fetch('/api/schedule?action=nota-reagenda',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,pacienteId:p.id,nota,fisio:fisioActual.nombre})})).json();if(!d.ok)throw new Error('No se ha podido guardar');
+ m.querySelector('.hz-ok').onclick=async e=>{if(!mt.valida())return;const v=mt.get(),b=e.target;b.disabled=true;b.textContent='Guardando…';
+  try{await mtvAplicar({pacienteId:p.id,fisio:p.fisio},v);
    const nuevos=selE.get();if(nuevos.join()!==est0.join())await guardarEstados(p.id,nuevos);
-   if(aSeg){const r=await (await fetch('/api/schedule?action=seg-crear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,pacienteId:p.id,fecha:box.querySelector('.seg-f').value,nota:box.querySelector('.exp-nseg').value.trim(),responsable:resp})})).json();if(!r.ok)throw new Error('Motivo guardado, pero no se ha podido añadir a seguimiento');SEG_PAC[p.id]={fecha:box.querySelector('.seg-f').value,quien:resp};}
-   toast(aSeg?'Guardado y añadido a seguimiento':'Guardado',true);m.remove();window._expUlt=nota;onSave&&onSave();}catch(err){b.disabled=false;toast(err.message||'No se ha podido guardar',false);}};
+   toast(v.M.tipo==='seg'?`Guardado · entra en «Por llamar» el ${segFecha(v.fecha)}`:'Guardado',true);m.remove();window._expUlt=v.txt?v.M.t+': '+v.txt:v.M.t;onSave&&onSave();}
+  catch(err){b.disabled=false;b.textContent='Guardar';toast(err.message||'No se ha podido guardar',false);}};
 }
 // Todas las tareas del centro en una lista: llamadas de seguimiento (hasta 7 días vista) y pacientes sin explicar
 // Pacientes que ya están en la lista de seguimiento (pendientes de llamar) → id: {fecha, quien}
@@ -12875,58 +12941,84 @@ function chipsQuien(m,sel,ini){let q=ini||'';const el=m.querySelector(sel);el.in
 const segIso=n=>isoMadrid(new Date(Date.now()+n*864e5));
 const segTel=t=>String(t||'').replace(/\D/g,'').replace(/^(?!34)(\d{9})$/,'34$1');
 function segFecha(f){if(!f)return '—';const t=new Date(f+'T12:00:00');return ['dom','lun','mar','mié','jue','vie','sáb'][t.getDay()]+' '+t.getDate()+'/'+(t.getMonth()+1);}
-function abrirNuevoSeg({pacienteId,nombre,nota,motivo,onSave}){
- const m=hzModal(`<div class="hz-top"><div><small>Añadir a seguimiento</small><b>${escH(nombre||'')}</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
-  <div class="hz-lab">¿Cuándo hay que llamar?</div><div class="seg-rap">${[['Mañana',1],['En 1 semana',7],['En 2 semanas',14],['En 1 mes',30]].map(([t,d])=>`<button type="button" data-d="${d}">${t}</button>`).join('')}</div>
-  <input type="date" class="seg-f" value="${segIso(7)}" min="${segIso(0)}">
-  <div class="hz-lab">¿Quién le contacta?</div><div class="seg-rap seg-resp">${TAR_NOMBRES.map(n=>`<button type="button" data-n="${n}">${n}</button>`).join('')}</div>
-  <div class="hz-lab hz-lab2">Nota${motivo?' <button type="button" class="exp-copia">Copiar el motivo</button>':''}</div><textarea class="seg-n" rows="3" placeholder="Ej.: llamar para ver qué tal está y ofrecer mantenimiento">${escH(nota||'')}</textarea>
+function abrirNuevoSeg({pacienteId,nombre,nota,motivo,onSave,fisio}){
+ const m=hzModal(`<div class="hz-top"><div><small>Añadir a «Por llamar»</small><b>${escH(nombre||'')}</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
+  <div class="ns-mtv"></div>
   <div class="hz-lab">Estado del paciente</div><div class="est-slot"></div>
-  <div class="hz-bts"><button type="button" class="hz-ok">Añadir</button></div>`);
+  <div class="hz-bts"><button type="button" class="hz-ok">Guardar</button></div>`);
  m.querySelector('.hz-x').onclick=()=>m.remove();
+ const mt=mtvPicker(m.querySelector('.ns-mtv'),{fisio,txt0:String(motivo||'').trim(),sin:['otra'],titulo:'¿Por qué hay que llamarle?'});
  const est0=pacEstados(pacienteId).slice(),selE=selectorEstados(est0);m.querySelector('.est-slot').appendChild(selE);
- {const bc=m.querySelector('.exp-copia');if(bc)bc.onclick=()=>{const ns=m.querySelector('.seg-n');ns.value=ns.value.trim()?ns.value.trim()+'\n'+motivo:motivo;};}
- let resp=miNombreCorto();const pr=()=>m.querySelectorAll('.seg-resp button').forEach(b=>b.classList.toggle('on',b.dataset.n===resp));pr();
- m.querySelectorAll('.seg-resp button').forEach(b=>b.onclick=()=>{resp=b.dataset.n;pr();});
- const f=m.querySelector('.seg-f');
- const pinta=()=>m.querySelectorAll('.seg-rap:not(.seg-resp) button').forEach(b=>b.classList.toggle('on',segIso(+b.dataset.d)===f.value));pinta();
- m.querySelectorAll('.seg-rap:not(.seg-resp) button').forEach(b=>b.onclick=()=>{f.value=segIso(+b.dataset.d);pinta();});f.onchange=pinta;
- m.querySelector('.hz-x').onclick=()=>m.remove();
- m.querySelector('.hz-ok').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Añadiendo…';
-  try{const d=await (await fetch('/api/schedule?action=seg-crear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,pacienteId,fecha:f.value,nota:m.querySelector('.seg-n').value.trim(),responsable:resp})})).json();if(!d.ok)throw new Error(d.error||'Error');
+ m.querySelector('.hz-ok').onclick=async e=>{if(!mt.valida())return;const v=mt.get(),b=e.target;b.disabled=true;b.textContent='Guardando…';
+  try{const nt=[String(nota||'').trim(),v.txt?v.M.t+': '+v.txt:''].filter(Boolean).join(' ');const r=await mtvAplicar({pacienteId,fisio},{...v,nota:nt});
    {const nuevos=selE.get();if(pacienteId&&nuevos.join()!==est0.join())await guardarEstados(pacienteId,nuevos);}
-   const notaTxt=m.querySelector('.seg-n').value.trim();toast(d.actualizado?'Ya estaba en seguimiento: actualizado':'Añadido a seguimiento',true);m.remove();onSave&&onSave(notaTxt);}catch(err){b.disabled=false;b.textContent='Añadir';toast(err.message,false);}};
+   toast(v.M.tipo!=='seg'?'Guardado':r&&r.actualizado?'Ya estaba en «Por llamar»: actualizado':`En «Por llamar» el ${segFecha(v.fecha)}${r&&r.responsable?' · para '+r.responsable:''}`,true);m.remove();onSave&&onSave(nt);}
+  catch(err){b.disabled=false;b.textContent='Guardar';toast(err.message,false);}};
 }
+// Resultado de la llamada: ha cogido cita · no contesta (a la 2.ª se propone cerrar) · le he escrito · ha contestado sin cita (→ motivo)
+const RS_OP=[['rec','Ha cogido cita','Sale de la lista'],['nc','No contesta','Se vuelve a intentar'],['wa','Le he escrito','Espera su respuesta'],['mot','Ha contestado, sin cita','Eliges el motivo']];
 function abrirResultadoSeg(it,onSave){
- let res='';
+ let res='',ncCerrar=false;const n0=+it.intentos||0;
  const m=hzModal(`<div class="hz-top"><div><small>¿Qué ha pasado?</small><b>${escH(it.nombre)}</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
-  <div class="hz-tipos">${SEG_RES.map(t=>`<button type="button" data-v="${t}">${t}</button>`).join('')}</div>
-  <div class="seg-nf" style="display:none"><div class="hz-lab">¿Cuándo volver a llamar?</div><div class="seg-rap">${[['Mañana',1],['En 3 días',3],['En 1 semana',7],['En 1 mes',30]].map(([t,d])=>`<button type="button" data-d="${d}">${t}</button>`).join('')}<button type="button" class="seg-nomas">No volver a llamar</button></div><input type="date" class="seg-f" value="${segIso(3)}" min="${segIso(0)}"></div>
+  <div class="hz-tipos rs-tipos">${RS_OP.map(([k,t,d])=>`<button type="button" data-v="${k}"><b>${t}</b><small style="display:block;font-weight:400;font-size:11.5px;color:#9b8f86;margin-top:2px">${d}</small></button>`).join('')}</div>
+  ${n0?`<div class="sgr-int rs-int" hidden><b>Sería la ${n0+1}.ª vez que no contesta</b>Lo normal es cerrar y mandarle un WhatsApp para que sepa que estamos aquí.<div class="seg-rap" style="margin:8px 0 0"><button type="button" data-c="1">Cerrar y mandarle un WhatsApp</button><button type="button" data-c="0">Intentarlo una vez más</button></div></div>`:''}
+  <div class="seg-nf" hidden><div class="hz-lab rs-nfq">¿Cuándo volver a llamar?</div><div class="seg-rap">${[['Mañana',1],['En 3 días',3],['En 1 semana',7],['En 2 semanas',14]].map(([t,d])=>`<button type="button" data-d="${d}">${t}</button>`).join('')}</div><input type="date" class="seg-f" value="${segIso(3)}" min="${segIso(0)}"></div>
+  <div class="rs-mot" hidden></div>
   <div class="hz-lab">¿Quién ha llamado?</div><div class="seg-rap seg-quien"></div>
   <div class="hz-cuando">Se guarda con la fecha y hora de ahora: ${ahoraTxt()}</div>
   <button type="button" class="exp-seg ll-resena"><i></i>Le he pedido reseña</button>
   <div class="hz-lab">Nota <span>(opcional)</span></div><textarea class="seg-n" rows="2" placeholder="Qué te ha dicho…"></textarea>
   <div class="hz-lab">Estado del paciente</div><div class="est-slot"></div>
   <div class="hz-bts"><button type="button" class="hz-ok">Guardar</button></div>`);
- const f=m.querySelector('.seg-f'),nf=m.querySelector('.seg-nf');
+ const f=m.querySelector('.seg-f'),nf=m.querySelector('.seg-nf'),ri=m.querySelector('.rs-int'),rm=m.querySelector('.rs-mot');
+ const mt=mtvPicker(rm,{fisio:it.responsable||it.fisio,sin:['otra','nosabe'],titulo:'¿Por qué no coge cita?',k0:it.motivo&&it.motivo!=='nosabe'?it.motivo:''});
  const est0=pacEstados(it.pacienteId).slice(),selE=selectorEstados(est0);m.querySelector('.est-slot').appendChild(selE);
  const getQ=chipsQuien(m,'.seg-quien',miNombreCorto());
  let resena=false;{const br=m.querySelector('.ll-resena');br.onclick=()=>{resena=!resena;br.classList.toggle('on',resena);};}
- let noMas=false;const bNo=m.querySelector('.seg-nomas');
- const pintaF=()=>{m.querySelectorAll('.seg-nf .seg-rap button:not(.seg-nomas)').forEach(b=>b.classList.toggle('on',!noMas&&segIso(+b.dataset.d)===f.value));bNo.classList.toggle('on',noMas);f.style.display=noMas?'none':'';};pintaF();
- m.querySelectorAll('.seg-nf .seg-rap button:not(.seg-nomas)').forEach(b=>b.onclick=()=>{noMas=false;f.value=segIso(+b.dataset.d);pintaF();});bNo.onclick=()=>{noMas=!noMas;pintaF();};f.onchange=()=>{noMas=false;pintaF();};
- m.querySelectorAll('.hz-tipos button').forEach(b=>b.onclick=()=>{res=b.dataset.v;m.querySelectorAll('.hz-tipos button').forEach(x=>x.classList.toggle('on',x===b));nf.style.display=['Volver a llamar','No contesta','Pendiente de respuesta'].includes(res)?'':'none';});
+ const pintaF=()=>m.querySelectorAll('.seg-nf .seg-rap button').forEach(b=>b.classList.toggle('on',segIso(+b.dataset.d)===f.value));pintaF();
+ m.querySelectorAll('.seg-nf .seg-rap button').forEach(b=>b.onclick=()=>{f.value=segIso(+b.dataset.d);pintaF();});f.onchange=pintaF;
+ const pinta=()=>{m.querySelectorAll('.rs-tipos button').forEach(x=>x.classList.toggle('on',x.dataset.v===res));
+  if(ri){ri.hidden=res!=='nc';ri.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',(x.dataset.c==='1')===ncCerrar));}
+  nf.hidden=!(res==='wa'||(res==='nc'&&!ncCerrar));m.querySelector('.rs-nfq').textContent=res==='wa'?'¿Cuándo lo volvemos a mirar?':'¿Cuándo volver a llamar?';rm.hidden=res!=='mot';};
+ m.querySelectorAll('.rs-tipos button').forEach(b=>b.onclick=()=>{res=b.dataset.v;if(res==='nc'&&n0)ncCerrar=true;pinta();});
+ if(ri)ri.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>{ncCerrar=x.dataset.c==='1';pinta();});
  m.querySelector('.hz-x').onclick=()=>m.remove();
  m.querySelector('.hz-ok').onclick=async e=>{if(!res){toast('Elige qué ha pasado',false);return;}
+  let v=null;if(res==='mot'){if(!mt.valida())return;v=mt.get();}
+  const n1=m.querySelector('.seg-n').value.trim(),base={pwd:apiPwd,id:it.id,pacienteId:it.pacienteId,quien:getQ(),resena};
+  let body;
+  if(res==='rec')body={...base,resultado:'Cita recuperada',nota:n1};
+  else if(res==='nc'&&ncCerrar)body={...base,resultado:'No volver a llamar',nota:[`No contesta tras ${n0+1} llamadas. Le mandamos un WhatsApp`,n1].filter(Boolean).join(' · ')};
+  else if(res==='nc')body={...base,resultado:'No contesta',nota:n1,nuevaFecha:f.value};
+  else if(res==='wa')body={...base,resultado:'Pendiente de respuesta',nota:n1,nuevaFecha:f.value};
+  else{const M=v.M,pq=v.txt?M.t+': '+v.txt:M.t,nt=[pq,n1].filter(Boolean).join(' · ');
+   body=M.tipo==='seg'?{...base,resultado:'Volver a llamar',nota:nt,nuevaFecha:v.fecha,motivo:M.k,porQue:pq}
+    :M.tipo==='pack'?{...base,resultado:'Pendiente de respuesta',nota:'Tiene pack y dijo que avisaría'+(v.txt?': '+v.txt:'')+(n1?' · '+n1:''),nuevaFecha:segIso(7),motivo:'pack',porQue:'Avisará cuando pueda (tiene pack)'+(v.txt?': '+v.txt:'')}
+    :{...base,resultado:M.k==='alta'?'Alta':'No volver a llamar',nota:nt,motivo:M.k,porQue:pq};}
+  // WhatsApp al cerrar por no contestar: se abre antes de guardar (si no, el navegador lo bloquea)
+  if(res==='nc'&&ncCerrar&&it.tel){const nom=capTit(String(it.nombre||'').split(' ')[0]);window.open(`https://wa.me/${segTel(it.tel)}?text=${encodeURIComponent(`Hola ${nom}, te hemos llamado un par de veces para saber qué tal sigues. Cuando quieras retomar, escríbenos y te buscamos hueco. Un abrazo, FISIO365`)}`,'_blank');}
   const b=e.target;b.disabled=true;b.textContent='Guardando…';
-  try{const d=await (await fetch('/api/schedule?action=seg-resultado',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify((()=>{const n0=m.querySelector('.seg-n').value.trim();
-    // «Tiene pack, ya nos dirá»: sigue pendiente de su respuesta y se vuelve a mirar en 7 días · «Quitar: no hace falta»: sale de seguimiento
-    if(res==='Tiene pack, ya nos dirá')return {pwd:apiPwd,id:it.id,pacienteId:it.pacienteId,resultado:'Pendiente de respuesta',nota:['Tiene pack y dijo que avisaría',n0].filter(Boolean).join(': '),nuevaFecha:segIso(7),quien:getQ(),resena};
-    if(res==='Quitar: no hace falta')return {pwd:apiPwd,id:it.id,pacienteId:it.pacienteId,resultado:'No volver a llamar',nota:['Quitado de seguimiento: no hace falta',n0].filter(Boolean).join(' · '),quien:getQ(),resena};
-    return {pwd:apiPwd,id:it.id,pacienteId:it.pacienteId,resultado:res,nota:[n0,noMas&&nf.style.display===''?'No volver a llamar':''].filter(Boolean).join(' · '),nuevaFecha:nf.style.display===''&&!noMas?f.value:'',quien:getQ(),resena};})())})).json();if(!d.ok)throw new Error(d.error||'Error');
+  try{const d=await (await fetch('/api/schedule?action=seg-resultado',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();if(!d.ok)throw new Error(d.error||'Error');
    {const nuevos=selE.get();if(it.pacienteId&&nuevos.join()!==est0.join())await guardarEstados(it.pacienteId,nuevos);}
-   if(res==='Quitar: no hace falta'||res==='Cita recuperada'||res==='Alta'||res==='No volver a llamar')delete SEG_PAC[it.pacienteId];
-   toast(res==='Quitar: no hace falta'?'Quitado de seguimiento':res==='Tiene pack, ya nos dirá'?'Apuntado: te lo recuerda en 7 días':noMas&&nf.style.display===''?'Guardado: ya no sale para llamar':'Guardado',true);m.remove();onSave&&onSave();}catch(err){b.disabled=false;b.textContent='Guardar';toast(err.message,false);}};
+   if(!body.nuevaFecha)delete SEG_PAC[it.pacienteId];
+   toast(body.nuevaFecha?`Guardado · vuelve el ${segFecha(body.nuevaFecha)}`:res==='rec'?'Guardado · cita recuperada':'Guardado · sale de la lista',true);m.remove();onSave&&onSave();}catch(err){b.disabled=false;b.textContent='Guardar';toast(err.message,false);}};
+}
+// Las llamadas son siempre de un fisio (nunca de administración)
+const segFisios=()=>{const L=[...new Set((fisios||[]).filter(f=>String(f.role||'fisio').toLowerCase()==='fisio').map(f=>pilaEq(f.nombre)).filter(Boolean))];return L.length?L:TAR_NOMBRES;};
+// Poner o cambiar el motivo de alguien que ya está en «Por llamar» (las antiguas salen en rojo «Sin motivo»)
+function abrirMotivoSeg(it,onSave){
+ const m=hzModal(`<div class="hz-top"><div><small>${it.motivo&&it.motivo!=='nosabe'?'Cambiar el motivo':'Poner el motivo'}</small><b>${escH(it.nombre)}</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
+  <div class="ms-mtv"></div><div class="hz-bts"><button type="button" class="hz-ok">Guardar</button></div>`);
+ m.querySelector('.hz-x').onclick=()=>m.remove();
+ const mt=mtvPicker(m.querySelector('.ms-mtv'),{fisio:it.responsable||it.fisio,sin:['otra'],k0:it.motivo&&it.motivo!=='nosabe'?it.motivo:''});
+ m.querySelector('.hz-ok').onclick=async e=>{if(!mt.valida())return;const v=mt.get(),M=v.M,b=e.target,pq=v.txt?M.t+': '+v.txt:M.t;b.disabled=true;b.textContent='Guardando…';
+  try{let r;
+   if(M.tipo==='seg'){r=await agPost('seg-editar',{id:it.id,motivo:M.k,fecha:v.fecha,nota:[String(it.nota||'').replace(/^Recuperado de las llamadas antiguas[^\n]*/,'').trim(),M.rojo?'':pq].filter(Boolean).join('\n')});
+    if(r&&r.ok&&!M.rojo)await agPost('nota-reagenda',{pacienteId:it.pacienteId,nota:pq,motivo:M.k,fisio:String((fisioActual&&fisioActual.nombre)||'')}).catch(()=>{});}
+   else r=await agPost('seg-resultado',M.tipo==='pack'?{id:it.id,pacienteId:it.pacienteId,resultado:'Pendiente de respuesta',nota:'Tiene pack y dijo que avisaría'+(v.txt?': '+v.txt:''),nuevaFecha:segIso(7),motivo:'pack',porQue:'Avisará cuando pueda (tiene pack)'+(v.txt?': '+v.txt:''),quien:miNombreCorto()}
+    :{id:it.id,pacienteId:it.pacienteId,resultado:M.k==='alta'?'Alta':'No volver a llamar',nota:pq,motivo:M.k,porQue:pq,quien:miNombreCorto()});
+   if(!r||!r.ok)throw 0;toast(M.tipo==='seg'?`Guardado · llamar el ${segFecha(v.fecha)}`:M.tipo==='pack'?'Guardado · se vuelve a mirar en 7 días':'Guardado · sale de la lista',true);m.remove();onSave&&onSave();}
+  catch(_){b.disabled=false;b.textContent='Guardar';toast('No se ha podido guardar',false);}};
 }
 function abrirEditarSeg(it,onSave){
  let resp=it.responsable||'';
@@ -12935,11 +13027,13 @@ function abrirEditarSeg(it,onSave){
  const m=hzModal(`<div class="hz-top"><div><small>Editar seguimiento</small><b>${escH(it.nombre)}</b></div><button type="button" class="hz-x">✕</button></div>
   ${(()=>{const H=[it.ult,...(it.hist||[])].filter(Boolean);return H.length?`<div class="hz-lab">Contactos (${H.length})</div><div class="seg-hist">${H.map(u=>`<div class="seg-ultc"><b>${escH(resTxtG(u.resultado))}</b> · ${escH(segFecha(u.fecha))}${u.quien?' · '+escH(quienNom(u.quien)):''}${u.nota?`<p>${escH(u.nota)}</p>`:''}</div>`).join('')}</div>`:'';})()}
   <div class="hz-lab">Fecha para llamar</div><input type="hidden" class="seg-f" value="${it.fecha}"><button type="button" class="seg-fb"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg><span>${escH(it.fecha?segFecha(it.fecha):'Elegir día')}</span></button>
-  <div class="hz-lab">¿Quién le contacta?</div><div class="seg-rap seg-resp">${TAR_NOMBRES.map(n=>`<button type="button" data-n="${n}">${n}</button>`).join('')}</div>
+  <div class="hz-lab">Motivo</div>${(()=>{const M=mtvDe(it.motivo);return `<div class="tk-mtv${!M||M.rojo?' rojo':''}">${MTV_SVG(M&&!M.rojo?M.k:'nosabe')}<span>${escH(M&&!M.rojo?M.t:'Sin motivo')}</span><button type="button" class="ed-mtvb">${M&&!M.rojo?'Cambiar':'Poner motivo'}</button></div>`;})()}
+  <div class="hz-lab">¿Qué fisio le llama?</div><div class="seg-rap seg-resp">${segFisios().map(n=>`<button type="button" data-n="${n}">${n}</button>`).join('')}</div>
   <div class="hz-lab">Nota</div><textarea class="seg-n" rows="3" placeholder="Para qué hay que llamarle (opcional)">${escH(notaAuto?'':(it.nota||''))}</textarea>
   <div class="hz-bts"><button type="button" class="seg-resb">Ha contestado</button><button type="button" class="hz-ok">Guardar</button></div>`);
  // Apuntar lo que ha contestado (alta, cita recuperada…) sin salir de aquí: abre «Resultado»
  m.querySelector('.seg-resb').onclick=()=>{m.remove();abrirResultadoSeg(it,onSave);};
+ m.querySelector('.ed-mtvb').onclick=()=>{m.remove();abrirMotivoSeg(it,onSave);};
  const pr=()=>m.querySelectorAll('.seg-resp button').forEach(b=>b.classList.toggle('on',b.dataset.n===resp));pr();
  m.querySelectorAll('.seg-resp button').forEach(b=>b.onclick=()=>{resp=resp===b.dataset.n?'':b.dataset.n;pr();});
  {const fb=m.querySelector('.seg-fb'),fi=m.querySelector('.seg-f');fb.onclick=()=>miniCal(fb,fi.value||segIso(0),v=>{if(!v)return;fi.value=v;fb.querySelector('span').textContent=segFecha(v);});}
@@ -13020,7 +13114,12 @@ async function renderSeguimiento(wrap,o){o=o||{};
  const box=ce('div','seg');wrap.appendChild(box);
  // Los que preguntaron sin citarse y tienen recordatorio para hoy: encima de la lista de llamadas
  if(!o.sinCon){const cbox=ce('div','seg-con');box.before(cbox);segContactos(cbox);}
- let tab='pend',filtroFisio=(()=>{try{const g=sessionStorage.getItem('f365_llq');if(g!=null)return g;}catch(e){}return '__yo';})(),datos=null,perH='30',diaH='',segYaCargo=false,resF='',antF=false,busq='';
+ let tab='pend',filtroFisio=(()=>{try{const g=sessionStorage.getItem('f365_llq');if(g!=null)return g;}catch(e){}return '__yo';})(),datos=null,perH='30',diaH='',segYaCargo=false,resF='',antF=false,busq='',motF=(()=>{try{return sessionStorage.getItem('f365_llm')||'';}catch(e){return '';}})(),Lpend=[];
+ // Motivo de cada llamada: icono y texto (las que no tienen salen en rojo «Sin motivo», con botón para ponerlo)
+ const motK=x=>{const M=mtvDe(x.motivo);return M&&!M.rojo?M.k:'sin';};
+ const mtvLinea=x=>{const M=mtvDe(x.motivo),ok=!!(M&&!M.rojo);return `<p class="tk-mtv${ok?'':' rojo'}">${MTV_SVG(ok?M.k:'nosabe')}<span>${escH(ok?M.t:'Sin motivo')}${ok&&M.wa?' · mejor por WhatsApp':ok&&M.fis?' · que le llame su fisio':''}${x.intentos?` <span class="tk-int">· ${x.intentos===1?'1 vez':x.intentos+' veces'} sin contestar</span>`:''}</span>${ok?'':`<button type="button" class="tk-mtvb" data-id="${x.id}">Poner motivo</button>`}</p>`;};
+ const chipsMot=L=>{const c={};L.forEach(x=>{const k=motK(x);c[k]=(c[k]||0)+1;});if(motF&&!c[motF])c[motF]=0;
+  return `<label class="ll-sel ${motF?'on':''}">${MTV_SVG(motF&&motF!=='sin'?motF:'nosabe')}<span class="ll-pre">Motivo:</span><select class="sg-motf"><option value="">Cualquier motivo</option>${[...MTV.filter(z=>!z.rojo).map(z=>[z.k,z.t]),['sin','Sin motivo']].filter(([k])=>c[k]!=null).map(([k,t])=>`<option value="${k}" ${motF===k?'selected':''}>${escH(t)} (${c[k]})</option>`).join('')}</select><i>▾</i></label>`;};
  const normB=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const esAntigua=x=>/^Recuperado de las llamadas antiguas/i.test(String(x&&x.nota||''));
  const RES_K=r=>{r=String(r||'').toUpperCase().trim();return !r?'sin':/^NO VOLVER/.test(r)?'novol':/^NC/.test(r)?'nc':/^VOLVER/.test(r)?'volver':/PENDIENTE/.test(r)?'pend':/RECUPERADA/.test(r)?'rec':/^ALTA/.test(r)?'alta':'otro';};
@@ -13044,17 +13143,17 @@ async function renderSeguimiento(wrap,o){o=o||{};
   const atr=P.filter(x=>x.fecha<hoy).length,deHoy=P.filter(x=>x.fecha===hoy).length;
   const nomF=filtroFisio==='__yo'?'Míos':(filtroFisio||'Todos');
   let html=`<div class="sg-top"><div class="sg-seg"><button type="button" data-t="pend" class="${tab==='pend'?'on':''}">Por llamar <b>${P.filter(x=>x.fecha<=hoy).length}</b></button><button type="button" data-t="hech" class="${tab==='hech'?'on':''}">Ya hechas</button></div>${tab==='pend'?'<button type="button" class="seg-add">+ Añadir</button>':''}</div>
-   ${tab==='pend'?`<div class="ll-per ll-2"><label class="ll-sel ${filtroFisio?'on':''}"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="ll-pre">Quién:</span><select class="sg-quien"><option value="">Todo el equipo</option><option value="__yo" ${filtroFisio==='__yo'?'selected':''}>Míos (${P.filter(x=>qDe(x)===yo&&x.fecha<=hoy).length})</option>${fisios.map(f=>`<option value="${escH(f)}" ${filtroFisio===f?'selected':''}>${escH(f)} (${P.filter(x=>qDe(x)===f&&x.fecha<=hoy).length})</option>`).join('')}</select><i>▾</i></label>${chipsRes(P.filter(flt).filter(x=>x.fecha<=hoy),x=>RES_K(x.ult&&x.ult.resultado),'Aún sin llamar')}${P.some(esAntigua)?`<button type="button" class="sg-ant${antF?' on':''}">Antiguas sin asignar <b>${P.filter(esAntigua).length}</b></button>`:''}</div><label class="sg-busw"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" class="sg-busq" placeholder="Buscar paciente (también los programados)…" value="${escH(busq)}" autocomplete="off">${busq?'<button type="button" class="sg-busx" aria-label="Borrar">✕</button>':''}</label>${antF?'<p class="sg-antn">Llamadas que se quedaron a medias en el sistema antiguo. Para vaciarlas rápido: <b>Cerrar</b> si ya no hace falta, <b>En un mes</b> si conviene más adelante, o <b>WhatsApp</b> con un mensaje ya escrito.</p>':''}`:''}`;
+   ${tab==='pend'?`<div class="ll-per ll-2"><label class="ll-sel ${filtroFisio?'on':''}"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="ll-pre">Quién:</span><select class="sg-quien"><option value="">Todo el equipo</option><option value="__yo" ${filtroFisio==='__yo'?'selected':''}>Míos (${P.filter(x=>qDe(x)===yo&&x.fecha<=hoy).length})</option>${fisios.map(f=>`<option value="${escH(f)}" ${filtroFisio===f?'selected':''}>${escH(f)} (${P.filter(x=>qDe(x)===f&&x.fecha<=hoy).length})</option>`).join('')}</select><i>▾</i></label>${chipsRes(P.filter(flt).filter(x=>x.fecha<=hoy),x=>RES_K(x.ult&&x.ult.resultado),'Aún sin llamar')}${chipsMot(P.filter(flt))}<button type="button" class="ll-dia sg-pdfl"><svg viewBox="0 0 24 24"><path d="M7 3.5h7.5L19 8v12.5H7z"/><path d="M14.5 3.5V8H19M10 13h6M10 16.5h6"/></svg><span>PDF de esta lista</span></button>${P.some(esAntigua)?`<button type="button" class="sg-ant${antF?' on':''}">Antiguas sin asignar <b>${P.filter(esAntigua).length}</b></button>`:''}</div><label class="sg-busw"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" class="sg-busq" placeholder="Buscar paciente (también los programados)…" value="${escH(busq)}" autocomplete="off">${busq?'<button type="button" class="sg-busx" aria-label="Borrar">✕</button>':''}</label>${antF?'<p class="sg-antn">Llamadas que se quedaron a medias en el sistema antiguo. Para vaciarlas rápido: <b>Cerrar</b> si ya no hace falta, <b>En un mes</b> si conviene más adelante, o <b>WhatsApp</b> con un mensaje ya escrito.</p>':''}`:''}`;
   if(tab==='pend'){
    const kP=x=>RES_K(x.ult&&x.ult.resultado);
    // Con búsqueda se mira en toda la lista (cualquier fisio y fecha), sin los demás filtros
-   const L=busq?P.filter(x=>normB(x.nombre).includes(normB(busq))):antF?P.filter(esAntigua).filter(x=>!resF||kP(x)===resF):P.filter(flt).filter(x=>!resF||kP(x)===resF);
+   const L=busq?P.filter(x=>normB(x.nombre).includes(normB(busq))):(antF?P.filter(esAntigua):P.filter(flt)).filter(x=>!resF||kP(x)===resF).filter(x=>!motF||motK(x)===motF);Lpend=L;
    const grupos=[['Atrasados',L.filter(x=>x.fecha<hoy)],['Hoy',L.filter(x=>x.fecha===hoy)],['Esta semana',L.filter(x=>x.fecha>hoy&&x.fecha<=segIso(7))],['Más adelante',L.filter(x=>x.fecha>segIso(7))]];
    const nFut=L.filter(x=>x.fecha>hoy).length;
    html+=grupos.filter(g=>g[1].length).map(([t,g],gi)=>(t==='Esta semana'||(t==='Más adelante'&&!grupos[2][1].length)?`<details class="ll-det ll-fut"${busq?' open':''}><summary>Programadas para más adelante (${nFut})</summary>`:'')+`<div class="seg-gt">${t} <span>${g.length}</span></div><div class="seg-tabla">${g.map(x=>{const ests=pacEstados(x.pacienteId).map(estNom).filter(Boolean);const q=deQuienSeg(x);
     const meta=x.fecha<hoy?`Tocaba llamar el ${segFecha(x.fecha)}`:x.fecha>hoy?`Llamar el ${segFecha(x.fecha)}`:'',meta2=x.ultima?`Última sesión ${segFecha(x.ultima)}${x.fisio?' con '+x.fisio:''}`:(x.fisio?'Su fisio: '+x.fisio:'');
     return `<div class="tk${x.fecha<hoy?' atr':''}"><div class="tk-ics">${x.tel?`<a class="tk-i ll" href="tel:+${segTel(x.tel)}" aria-label="Llamar">${SEG_IC_TEL}</a>`+`<button type="button" class="tk-wa sg-wa" data-id="${x.id}" aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg></button>`:`<span class="tk-i ll">${SEG_IC_TEL}</span>`}</div>
-    <div class="tk-m"><b class="tk-nom" data-ficha="${x.pacienteId||''}">${escH(x.nombre)}</b>${meta?`<p class="tk-meta">${escH(meta)}</p>`:''}${meta2?`<p class="tk-meta">${escH(meta2)}</p>`:''}${x.ult?`<p class="tk-meta tk-ult">Última llamada: <strong class="r-${/RECUPERADA|^ALTA/.test(x.ult.resultado)?'ok':/^NC|^VOLVER/.test(x.ult.resultado)?'no':'pe'}">${escH(resTxtG(x.ult.resultado))}</strong> · ${escH(segFecha(x.ult.fecha).replace(/^\S+ /,''))}${x.ult.quien?' · '+escH(quienNom(x.ult.quien)):''}${x.ult.nota?' — '+escH(x.ult.nota):''}</p>`:''}${x.ult?'':`<p class="tk-meta">Aún no se le ha llamado</p>`}${x.nota&&!/^Recuperado de las llamadas antiguas/.test(x.nota)?`<p class="tk-nota">${escH(x.nota)}</p>`:''}${ests.length?`<div class="tk-e">${ests.map(n=>`<span class="${estClase(n)}">${escH(n.charAt(0)+n.slice(1).toLowerCase())}</span>`).join('')}</div>`:''}<div class="tk-pie"><button type="button" class="seg-ed tk-ed" data-id="${x.id}">Editar</button><div class="tk-a">${x.tel&&!esAntigua(x)?`<button type="button" class="tk-b tk-bwa sg-wa2" data-id="${x.id}">WhatsApp</button>`:''}<button type="button" class="seg-hecho tk-b" data-id="${x.id}">Resultado</button></div></div></div></div>`;}).join('')}</div>`).join('')+(nFut?'</details>':'')||(busq?'<div class="fac-vacio">Nadie con ese nombre en Por llamar. Si ya se cerró, búscalo en Pacientes.</div>':resF?'<div class="fac-vacio">Nadie con este resultado.</div>':'<div class="tar-ok">✓ Nadie por llamar</div>');
+    <div class="tk-m"><b class="tk-nom" data-ficha="${x.pacienteId||''}">${escH(x.nombre)}</b>${mtvLinea(x)}${meta?`<p class="tk-meta">${escH(meta)}</p>`:''}${meta2?`<p class="tk-meta">${escH(meta2)}</p>`:''}${x.ult?`<p class="tk-meta tk-ult">Última llamada: <strong class="r-${/RECUPERADA|^ALTA/.test(x.ult.resultado)?'ok':/^NC|^VOLVER/.test(x.ult.resultado)?'no':'pe'}">${escH(resTxtG(x.ult.resultado))}</strong> · ${escH(segFecha(x.ult.fecha).replace(/^\S+ /,''))}${x.ult.quien?' · '+escH(quienNom(x.ult.quien)):''}${x.ult.nota?' — '+escH(x.ult.nota):''}</p>`:''}${x.ult?'':`<p class="tk-meta">Aún no se le ha llamado</p>`}${x.nota&&!/^Recuperado de las llamadas antiguas/.test(x.nota)?`<p class="tk-nota">${escH(x.nota)}</p>`:''}${ests.length?`<div class="tk-e">${ests.map(n=>`<span class="${estClase(n)}">${escH(n.charAt(0)+n.slice(1).toLowerCase())}</span>`).join('')}</div>`:''}<div class="tk-pie"><button type="button" class="seg-ed tk-ed" data-id="${x.id}">Editar</button><div class="tk-a">${x.tel&&!esAntigua(x)?`<button type="button" class="tk-b tk-bwa sg-wa2" data-id="${x.id}">WhatsApp</button>`:''}<button type="button" class="seg-hecho tk-b" data-id="${x.id}">Resultado</button></div></div></div></div>`;}).join('')}</div>`).join('')+(nFut?'</details>':'')||(busq?'<div class="fac-vacio">Nadie con ese nombre en Por llamar. Si ya se cerró, búscalo en Pacientes.</div>':resF?'<div class="fac-vacio">Nadie con este resultado.</div>':'<div class="tar-ok">✓ Nadie por llamar</div>');
   }else{
    html+=`<div class="ll-per ll-2 ll-h2"><label class="ll-sel ${perH!=='dia'?'on':''}"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg><select>${PER_H.map(([k,t])=>`<option value="${k}" ${perH===k?'selected':''}>${t}</option>`).join('')}${perH==='dia'?'<option value="dia" selected>Elige periodo</option>':''}</select><i>▾</i></label>
     <button type="button" class="ll-dia ${perH==='dia'?'on':''}"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg><span>${perH==='dia'&&diaH?escH(segFecha(diaH)):'Un día concreto'}</span></button>${H.length?chipsRes(H,x=>RES_K(x.resultado),'Sin resultado'):''}</div>`;
@@ -13077,6 +13176,9 @@ async function renderSeguimiento(wrap,o){o=o||{};
   box.querySelectorAll('.sg-seg button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;resF='';try{sessionStorage.setItem('f365_seg',tab);}catch(e){}pinta();});
   box.querySelectorAll('.seg-fis button').forEach(b=>b.onclick=()=>{filtroFisio=b.dataset.f;pinta();});
   {const rs=box.querySelector('.sg-resf');if(rs)rs.onchange=()=>{resF=rs.value;pinta();};}
+  {const ms=box.querySelector('.sg-motf');if(ms)ms.onchange=()=>{motF=ms.value;try{sessionStorage.setItem('f365_llm',motF);}catch(_){}pinta();};}
+  box.querySelectorAll('.tk-mtvb').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=P.find(y=>y.id===b.dataset.id);if(x)abrirMotivoSeg(x,cargar);});
+  {const pb=box.querySelector('.sg-pdfl');if(pb)pb.onclick=()=>pdfPorLlamar(Lpend,hoy,[filtroFisio==='__yo'?yo:filtroFisio||'Todo el equipo',motF?(motF==='sin'?'Sin motivo':(mtvDe(motF)||{}).t):''].filter(Boolean).join(' · '));}
   {const bq=box.querySelector('.sg-busq');if(bq){bq.oninput=()=>{busq=bq.value;const c=bq.selectionStart;pinta();const n=box.querySelector('.sg-busq');if(n){n.focus();try{n.setSelectionRange(c,c);}catch(_){}}};}
    const bx=box.querySelector('.sg-busx');if(bx)bx.onclick=e=>{e.preventDefault();busq='';pinta();};}
   {const ab=box.querySelector('.sg-ant');if(ab)ab.onclick=()=>{antF=!antF;pinta();};}
@@ -13150,6 +13252,22 @@ function pdfVista(o){
 function metricasLlamadas(L){const U=x=>String(x.resultado||'').toUpperCase();
  const rec=L.filter(x=>/RECUPERADA/.test(U(x))).length,res=L.filter(x=>x.resena).length,obj=L.filter(x=>/RECUPERADA/.test(U(x))||x.resena).length;
  return {n:L.length,rec,res,obj,pct:L.length?Math.round(obj*100/L.length):0,alta:L.filter(x=>/^ALTA/.test(U(x))).length,volver:L.filter(x=>/^VOLVER/.test(U(x))).length,nc:L.filter(x=>/^NC/.test(U(x))).length,pend:L.filter(x=>/PENDIENTE/.test(U(x))).length};}
+// «Sacar listas»: la lista de Por llamar tal como está filtrada (quién, resultado, motivo), en PDF
+function pdfPorLlamar(L,hoy,titulo){
+ if(!L.length){toast('No hay nadie en esta lista',false);return;}
+ const fz=x=>x.fecha<hoy?'Atrasados':x.fecha===hoy?'Hoy':x.fecha<=segIso(7)?'Esta semana':'Más adelante';
+ const G=['Atrasados','Hoy','Esta semana','Más adelante'].map(t=>[t,L.filter(x=>fz(x)===t).sort((a,b)=>a.fecha.localeCompare(b.fecha))]).filter(g=>g[1].length);
+ const mt=x=>{const M=mtvDe(x.motivo);return M&&!M.rojo?{t:M.t,b:true,sub:M.wa?'Mejor por WhatsApp':M.fis?'Que le llame su fisio':''}:{t:'Sin motivo',c:'no',b:true};};
+ const ul=x=>x.ult?resTxtG(x.ult.resultado)+' · '+segFecha(x.ult.fecha)+(x.intentos?` (${x.intentos} sin contestar)`:''):'Aún sin llamar';
+ const nt=x=>String(x.nota||'').replace(/^Recuperado de las llamadas antiguas[^\n]*\n?/,'').trim();
+ pdfVista({etiqueta:'FISIO365 · PARA LLAMAR',titulo:titulo||'Por llamar',sub:'Lista del '+hzFecha(hoy),
+  kpis:[['Pacientes',L.length],['Atrasados',L.filter(x=>x.fecha<hoy).length,'no'],['Hoy',L.filter(x=>x.fecha===hoy).length],['Más adelante',L.filter(x=>x.fecha>hoy).length],['Sin motivo',L.filter(x=>{const M=mtvDe(x.motivo);return !M||M.rojo;}).length,'no']],
+  secciones:G.map(([t,g])=>({titulo:t,cols:[['Paciente',34],['Teléfono',20],['Motivo',26],['Fisio',15],['Llamar el',14],['Última llamada',30],['Nota',50]],
+   filas:g.map(x=>[{t:x.nombre,b:true},x.tel||'',mt(x),deQuienSeg(x)||'—',segFecha(x.fecha),ul(x),nt(x)])})),
+  seccionesVista:G.map(([t,g])=>({titulo:t,cols:[['Paciente',36],['Motivo',30],['Nota',34]],
+   filas:g.map(x=>[{t:x.nombre,b:true,sub:[x.tel,deQuienSeg(x),'Llamar el '+segFecha(x.fecha)].filter(Boolean).join(' · ')},mt(x),nt(x)])})),
+  nombre:`Por_llamar_${hoy}`});
+}
 function imprimirLlamadas(fisio,L,perTxt,[d1,d2]){
  const RES=[['Cita recuperada',/RECUPERADA/,'ok'],['Alta',/^ALTA/,'ok'],['Volver a llamar',/^VOLVER/,'no'],['No contesta',/^NC/,'no'],['Pendiente de respuesta',/PENDIENTE/,'gris']];
  const rt=r=>{const u=String(r||'').toUpperCase();return RES.find(z=>z[1].test(u))||[r||'—',null,'gris'];};
@@ -13585,12 +13703,13 @@ function pendResolver(o,hecho){const T=PCA_T.find(t=>t[0]===o.k)||PCA_T.find(t=>
   if(o.k==='llamada'){const R={nc:['No contesta',segIso(2)],vl:['Volver a llamar',segIso(7)],rec:['Cita recuperada',''],nv:['No volver a llamar',''],nq:['No volver a llamar','']}[k];b.disabled=true;
    try{const r=await agPost('seg-resultado',{pacienteId:o.id,resultado:R[0],nuevaFecha:R[1],nota:k==='nv'?'No contesta tras varias llamadas':k==='nq'?'No quiere más llamadas':'',quien:yo});if(!r||r.ok===false)throw new Error((r&&r.error)||'No se ha podido guardar');listo(b.querySelector('b').textContent);}catch(e){toast(e.message,false);b.disabled=false;}return;}
   if(o.k==='proxima'&&o.p){const p=o.p;
-   if(k==='exp'){cerrar();abrirExplicar(p,()=>{_dtC.fresco=true;hecho&&hecho('Explicado');});return;}
+   // «A seguimiento» también pide el motivo (sin motivo no se sabe cuándo ni cómo llamarle)
+   if(k==='exp'||k==='seg'){cerrar();abrirExplicar(p,()=>{_dtC.fresco=true;hecho&&hecho('Explicado');});return;}
    b.disabled=true;
    try{let rr;const resp=o.quien||miNombreCorto(),yoN=String((fisioActual&&fisioActual.nombre)||'');
     if(k==='alta'){rr=await agPost('seg-agenda-alta',{pacienteId:p.id,nota:'Alta',fisio:yoN});if(rr&&rr.estados){const px=(pacs||[]).find(z=>z.id===p.id);if(px)px.estados=rr.estados;}}
     else if(k==='seg'){rr=await agPost('seg-crear',{pacienteId:p.id,fecha:segIso(7),nota:p.nota||'Sin próxima cita',responsable:resp});if(rr&&rr.ok)SEG_PAC[p.id]={fecha:segIso(7),quien:resp};}
-    else{rr=await agPost('nota-reagenda',{pacienteId:p.id,nota:'Reserva por la app',fisio:yoN});if(rr&&rr.ok)try{await avrPost('seg-avr-guardar',{pacienteId:p.id,nombre:p.nombre||'',fecha:segIso(14)});}catch(_){}}
+    else{rr=await agPost('nota-reagenda',{pacienteId:p.id,nota:'Reserva por la app',fisio:yoN,motivo:'app'});if(rr&&rr.ok)try{await avrPost('seg-avr-guardar',{pacienteId:p.id,nombre:p.nombre||'',fecha:segIso(14)});}catch(_){}}
     if(!rr||!rr.ok)throw new Error((rr&&rr.error)||'No se ha podido guardar');
     listo(k==='alta'?'De alta':k==='seg'?'A seguimiento (en 1 semana)':'Se cita por la app');}catch(e){toast(e.message,false);b.disabled=false;}return;}
   if(k==='mio'||k==='recep'){const N=k==='recep'?[ADMIN_NOM()||'Nora']:TAR_NOMBRES.filter(n=>n.toLowerCase()!==yo.toLowerCase());
@@ -15233,6 +15352,11 @@ async function cursoEquipoUno(box,CID){const R=WIKI_RUTAS.find(x=>x.id===CID);if
 // ── School: «Enséñamelo» (lleva a la pantalla real y señala dónde tocar) y Novedades ──
 // NOVEDADES: cada cambio de la app que note el equipo se apunta aquí (lo más nuevo arriba). Ver CLAUDE.md del proyecto.
 const NOVEDADES=[
+{f:'2026-12-14',aviso:1,t:'Al cancelar, marcar No asistió o dejar «Por reagendar» ahora eliges el motivo con su icono (está malo, de viaje, trabajo, le cuesta pagar…) y lo explicas: el motivo decide solo si entra en «Por llamar», cuándo y para qué fisio.',ver:{sec:'agenda'}},
+{f:'2026-12-14',aviso:1,t:'Agenda: las citas canceladas, sin venir o últimas sesiones que nadie ha explicado salen en rojo con «Sin explicar». Toca «Explicar» en la cita; si nadie lo hace, al día siguiente entran solas en «Por llamar».',ver:{sec:'agenda'}},
+{f:'2026-12-14',aviso:1,t:'Por llamar: cada llamada es siempre de un fisio (el de su última cita) y lleva el icono de su motivo. Al apuntar el resultado eliges Ha cogido cita, No contesta (a la segunda te propone cerrar con un WhatsApp), Le he escrito o Ha contestado sin cita.',ver:{sec:'tar',pasos:[{el:'.tar-top .seg-tabs button[data-v="seg"]',txt:'Aquí están las llamadas.'}]}},
+{f:'2026-12-14',t:'Por llamar: nuevo filtro por motivo y botón «PDF de esta lista» para sacar listas de gente para llamar (por ejemplo, todos los «Ha mejorado»).',ver:{sec:'tar',pasos:[{el:'.tar-top .seg-tabs button[data-v="seg"]',txt:'Llamadas.'},{el:'.sg-pdfl',txt:'Aquí sacas la lista en PDF.',click:['.tar-top .seg-tabs button[data-v="seg"]']}]}},
+{f:'2026-12-14',t:'Cada mañana a las 8:30 te llega al móvil cuántas llamadas tienes para hoy (y cuántas atrasadas). Al tocarlo se abren tus llamadas.'},
 {f:'2026-12-12',t:'Lista de espera: ahora puedes poner desde cuándo le interesa venir (solo esta semana, solo la semana que viene, a partir de la semana que viene, a partir de dentro de 2 semanas o fechas a mano). Solo se le ofrecen huecos de esas fechas.'},
 {f:'2026-12-10',t:'Packs con factura por sesión: después de emitir la factura de hoy, el botón desaparece y pone «✓ La de hoy ya está» (no se puede emitir dos veces el mismo día).'},
 {f:'2026-12-07',t:'Cobrar: si el paciente tiene varias tarjetas regalo por recomendar, ahora puedes descontar varias a la vez (eliges cuántas con los números).'},
@@ -17532,9 +17656,9 @@ function renderFormacion(wrap, ruta){
  {t:'La cita: estados y cancelaciones',sub:'Acaba la sesión, o alguien no viene',
  cards:[
  {ti:'Acabas la sesión: márcala',shot:'/img/school/panel-10-cita.jpg',body:`<b>Cuándo:</b> siempre, al acabar cada sesión.<br><br><b>Qué haces:</b> toca la cita › <b>Realizada</b> › Guardar.<br><br><b>Para qué:</b> así se descuenta del pack, cuenta en tus números y no sale como «sin marcar» en el resumen del día.`,ver:{sec:'agenda',pasos:[{el:'.hz-modal .ag-est',txt:'Aquí marcas cómo ha ido la cita.',click:['.ag-grid .ag-c:not(.lib):not(.blq)']}]}},
- {ti:'Avisa que no viene',shot:'/img/school/panel-11-estados.jpg',body:`Marca <b>Cancelada</b> y deja marcado <b>Dejar la hora libre</b>: la hora vuelve a estar disponible para otro.<br><br>Si avisa con menos de 24 h, el panel te lo dice y lo apunta solo en las notas.<br><br>¿Quiere otro día? Mejor <b>Reprogramada</b>: te lleva directo a cambiar día u hora.<br><br>Al cancelar o marcar No asistió tienes que elegir <b>Seguimiento</b> (alguien le llamará: ahí mismo eliges cuándo, quién y la nota) o <b>No hace falta</b>. Si no hace falta, eliges por qué (otra cita, alta, no llegó a venir, dejó el tratamiento) y lo explicas. Sin eso no se guarda.`},
+ {ti:'Avisa que no viene',shot:'/img/school/panel-11-estados.jpg',body:`Marca <b>Cancelada</b> y deja marcado <b>Dejar la hora libre</b>: la hora vuelve a estar disponible para otro.<br><br>Si avisa con menos de 24 h, el panel te lo dice y lo apunta solo en las notas.<br><br>¿Quiere otro día? Mejor <b>Reprogramada</b>: te lleva directo a cambiar día u hora.<br><br>Al cancelar o marcar No asistió eliges el <b>motivo</b> con su icono (está malo, de viaje, trabajo, le cuesta pagar, ha mejorado, no le convence, tiene pack, ya tiene otra cita, alta…) y lo explicas. El motivo decide solo qué pasa: si entra en <b>Por llamar</b>, qué día (te lo propone y lo puedes cambiar) y para su fisio. Si no lo sabes, <b>No lo sabemos</b>: entra en rojo. Sin motivo no se guarda.`},
  {ti:'No se presenta',body:`Marca <b>No asistió</b>. Cuenta como <b>cancelación tardía</b>: sale el aviso y se apunta solo en las notas de la cita.<br><br><b>Con pack:</b> te pregunta si le <b>descuentas la sesión</b> o <b>se la perdonas</b>. Decides tú según el caso.<br><b>Sin pack:</b> te pregunta si la próxima la <b>paga por adelantado</b> o se lo perdonáis.`},
- {ti:'Por reagendar y Dudosa',body:`<b>Por reagendar:</b> no puede venir y aún no sabe cuándo. Antes de guardar eliges <b>Seguimiento</b> (para que alguien le llame), <b>No hace falta</b> o, si tiene la sesión pagada y nos dirá cuándo puede, <b>Avisará · tiene pack</b> (también al <b>cancelar</b>: entonces la cita queda en Por reagendar): explicas por qué y, si en 7 días no ha dicho nada, pasa sola a Por llamar.<br><br><b>Dudosa:</b> no está claro si vendrá.`},
+ {ti:'Por reagendar y Dudosa',body:`<b>Por reagendar:</b> no puede venir y aún no sabe cuándo. Igual que al cancelar, eliges el <b>motivo</b>. Si tiene la sesión pagada y nos dirá cuándo puede, <b>Tiene pack, avisará</b> (también al <b>cancelar</b>: entonces la cita queda en Por reagendar): si en 7 días no ha dicho nada, pasa sola a Por llamar.<br><br><b>Dudosa:</b> no está claro si vendrá.`},
  {ti:'Ya tiene cita y sigue en seguimiento',body:`Al mover la cita de alguien que estaba en seguimiento sale de ahí solo. Si aun así en su cita pone <b>En seguimiento</b> y ya tiene cita, tócalo y elige <b>Quitar de seguimiento</b>.`},
  {ti:'No borres, cancela',body:`<b>Borrar cita</b> la elimina sin dejar rastro: se pierde el historial del paciente. Si avisó, márcala <b>Cancelada</b>. Borra solo lo que se creó por error.`}
  ],
@@ -17644,7 +17768,7 @@ function renderFormacion(wrap, ruta){
  {ti:'Le escribes por WhatsApp',body:`<b>Qué haces:</b> botón <b>WhatsApp</b>. Te prepara un mensaje con su última sesión y su próxima cita; lo puedes cambiar.<br><br>Al volver te pregunta si lo has enviado y si hay que revisarlo más adelante: así queda en sus llamadas.`},
  {ti:'No tiene la app',body:`<b>Enviar app</b> le manda por WhatsApp el enlace, su usuario y su PIN.<br><br>Si ya la tiene, el botón pone <b>App ✓</b>; tocándolo se la reenvías.<br><br>Y en la pestaña <b>Citas</b> (o abriendo una de sus citas en la agenda › <b>Enviarle sus citas</b>), <b>Enviárselas</b> le manda por WhatsApp todas sus próximas citas con el enlace de la app, para que las tenga ahí.`},
  {ti:'El resumen de un vistazo',shot:'/img/school/panel-a-11-resumen.jpg',body:`Sesiones hechas, <b>próxima cita</b> y <b>última sesión</b>. Debajo, sus <b>datos</b> (Editar), su <b>salud</b> del consentimiento y los documentos firmados.<br><br>Arriba salen los avisos importantes: alertas de salud, tarjeta regalo por canjear…`,ver:{sec:'pac',pasos:[{el:'.pv.fp:not(.rec-m) .fp-tabs',txt:'Resumen, Historia, Citas, Ejercicios y Más.',click:['#pacResultados .pt-r']}]}},
- {ti:'Se va sin próxima cita',body:`<b>Cuándo:</b> el paciente no reserva la siguiente.<br><br><b>Qué haces:</b> marca <b>No reagenda</b> y explica por qué. Luego eliges: <b>Pasa a seguimiento</b> (cuándo llamarle y quién) o <b>No hace falta</b> (de alta, no llegó a venir o dejó el tratamiento).<br><br><b>Para qué:</b> que nadie se quede sin llamar.`,ver:{sec:'pac',pasos:[{el:'.pv.fp:not(.rec-m) .fp-pqchk',txt:'Aquí: No reagenda.',click:['#pacResultados .pt-r']}]}},
+ {ti:'Se va sin próxima cita',body:`<b>Cuándo:</b> el paciente no reserva la siguiente.<br><br><b>Qué haces:</b> marca <b>No reagenda</b>, elige el <b>motivo</b> con su botón y explícalo. El motivo decide: entra en <b>Por llamar</b> el día que toque (para su fisio) o no hace falta llamarle (alta, reserva por la app, lo deja…).<br><br><b>Si nadie lo explica:</b> su cita sale en la agenda en rojo, <b>Sin explicar</b>, y al día siguiente entra sola en Por llamar.<br><br><b>Para qué:</b> que nadie se quede sin llamar.`,ver:{sec:'pac',pasos:[{el:'.pv.fp:not(.rec-m) .fp-pqchk',txt:'Aquí: No reagenda.',click:['#pacResultados .pt-r']}]}},
  {ti:'Le falta el consentimiento',body:`En Salud: <b>Enviar</b> (le llega por WhatsApp), <b>En papel</b> (subes una foto) o <b>Enlazar</b> uno que ya rellenó.<br><br>Si lo rellenó alguien con su mismo teléfono, te pregunta si es suyo.`}
  ],
  qs:[
@@ -17782,18 +17906,20 @@ function renderFormacion(wrap, ruta){
 
  {t:'Pendientes: llamadas',sub:'Hay que llamar a un paciente: cómo se hace',
  cards:[
- {ti:'Tus llamadas de hoy',shot:'/img/school/panel-c-llam.jpg',body:`<b>Cuándo:</b> al empezar el día y en los ratos libres.<br><br><b>Qué haces:</b> botón <b>✓</b> de arriba › <b>Llamadas</b>. Salen primero las <b>atrasadas</b> (en rojo) y luego las de <b>hoy</b>. Las de más adelante están plegadas.<br><br>Por defecto ves las tuyas («Míos»); con el filtro, las de otro o las de todo el equipo.`,ver:{sec:'tar',pasos:[{el:'.tar-top .seg-tabs button[data-v="seg"]',txt:'Aquí están las llamadas.'},{el:'.sg-seg',txt:'Por llamar y Ya hechas.',click:['.tar-top .seg-tabs button[data-v="seg"]']}]}},
+ {ti:'Tus llamadas de hoy',shot:'/img/school/panel-c-llam.jpg',body:`<b>Cuándo:</b> al empezar el día y en los ratos libres.<br><br><b>Qué haces:</b> botón <b>✓</b> de arriba › <b>Llamadas</b>. Salen primero las <b>atrasadas</b> (en rojo) y luego las de <b>hoy</b>. Las de más adelante están plegadas.<br><br>Por defecto ves las tuyas («Míos»); con el filtro, las de otro o las de todo el equipo. Cada llamada es siempre de un fisio: el de la última cita del paciente.<br><br>Cada mañana a las 8:30 te llega al móvil cuántas tienes.<br><br>Cada tarjeta lleva el <b>motivo</b> con su icono (y si mejor por WhatsApp). Las que salen en rojo, <b>Sin motivo</b>: toca <b>Poner motivo</b>.`,ver:{sec:'tar',pasos:[{el:'.tar-top .seg-tabs button[data-v="seg"]',txt:'Aquí están las llamadas.'},{el:'.sg-seg',txt:'Por llamar y Ya hechas.',click:['.tar-top .seg-tabs button[data-v="seg"]']}]}},
  {ti:'Talleres y cursos',body:`<b>Dónde:</b> Más › <b>Talleres y cursos</b>. Cada uno con su día, quién lo da, el precio y cuántas plazas quedan.<br><br><b>En la app del paciente</b> sale arriba Atlas, nuestro curso online de hernia discal, como «Próximamente» con el mismo formato que los talleres (vídeo arriba, tipo y precio, título, botón principal y dos botones pequeños; en los talleres son «Qué harás» y «Cómo llegar»), en su propio apartado, «Curso online» (los talleres van debajo, en «Talleres en el centro»): vídeo de presentación que se pone solo (sin sonido), «Avisadme cuando salga», «Curiosea la app» (abre Atlas para trastear: capítulos 0 y 1 abiertos, el resto con candado) y «Adelantos» (3 vídeos del curso, con voz). Si pulsa «Avisadme cuando salga», lo ves aquí, en la tarjeta de Atlas.<br><br><b>¿No puede ese día?</b> En la página del taller y en la app (botón «¿No puedes ese día?») la gente se apunta para el próximo y marca qué días y a qué hora le va bien. Sale aquí, en la tarjeta <b>Para el próximo taller</b> (y a dirección le llega un aviso). Si alguien te lo dice en persona o por teléfono, apúntalo tú con «+ Añadir a alguien» (buscas al paciente o pones nombre y teléfono, el taller y cuándo le va bien); con «Cambiar» corriges lo que haga falta. Cuando pongas fecha al siguiente, mira esos días y horas, pulsa «WhatsApp» (el mensaje ya lleva la fecha y el enlace del próximo) y luego «Marcar avisado».<br><br><b>Quién se apunta:</b> al pagar, cada persona deja nombre, teléfono, fecha de nacimiento, si ha hecho antes y algo a tener en cuenta. Sale aquí y llega un correo a info@ y un aviso al móvil a quien lo da y a dirección.<br><br><b>Para difundirlo:</b> «Copiar enlace» o «Enviar por WhatsApp». El enlace abre una página con toda la info del taller y el botón «Reservar mi plaza» (sirve también para Instagram). Los pacientes también lo ven en su app, en «Talleres y cursos». Si el taller tiene vídeo, en la app sale arriba de su tarjeta (se reproduce solo y sin sonido). Dirección crea y cambia los talleres (+ Nuevo).<br><br><b>Próximos y realizados:</b> arriba, los <b>próximos</b>. Abajo del todo, en <b>Realizados</b>, los que ya se hicieron: toca uno para ver quién vino y sus datos. En la app del paciente también salen, debajo de los próximos, en «Realizados» (y «Completo» si se llenó). Si alguien abre el enlace de un taller que ya pasó y hay otra edición con el mismo nombre, le lleva directamente a la nueva.<br><br><b>Si paga en el centro:</b> en cada taller, <b>«+ Apuntar a alguien»</b>. Buscas al paciente (o escribes el nombre), cuántas plazas y cómo ha pagado: efectivo, tarjeta, Bizum, transferencia, invitación o <b>pendiente de pago</b>. Sale en la lista con una etiqueta verde (pagado en el centro) o naranja (pendiente, con «Ya ha pagado» para cuando pague). Ocupa plaza de verdad: el enlace de pago ya no la ofrece. La × la quita y la plaza queda libre.`,ver:{sec:'tall',el:'.tal-apu,.tal-c,.tal-top',txt:'Aquí apuntas a quien paga en el centro.'}},
  {ti:'Preguntó y quiere venir más adelante',body:`<b>Cuándo:</b> alguien sin cita (está en <b>Pacientes › Sin cita</b>) te dice que vendrá más adelante, p. ej. «en diciembre».<br><br><b>Qué haces:</b> en su fila, el botón del <b>calendario</b> › eliges cuándo (hay atajos como «Principios de diciembre»), quién le llama y una nota.<br><br><b>Y luego:</b> ese día sale en <b>Mi día › Llamadas</b>, arriba. Le llamas y tocas <b>Hecho</b>: se ha citado, volver a llamar otro día o no le interesa.`,ver:{sec:'pac',el:'.psc-h',txt:'Aquí, en Sin cita.'}},
- {ti:'Llamas: apunta qué ha pasado',body:`Toca el teléfono para llamar o <b>WhatsApp</b> (el mensaje sale preparado). Después, siempre <b>Resultado</b>:<br>• <b>Cita recuperada</b> → se cierra.<br>• <b>No contesta</b>, <b>Volver a llamar</b> o <b>Pendiente de respuesta</b> → eliges cuándo volver a llamar.<br>• <b>Alta</b> o <b>No volver a llamar</b>.<br><br><b>Para qué:</b> así el siguiente sabe qué pasó y nadie llama dos veces.`},
+ {ti:'Llamas: apunta qué ha pasado',body:`Toca el teléfono para llamar o <b>WhatsApp</b> (el mensaje sale preparado). Después, siempre <b>Resultado</b>:<br>• <b>Ha cogido cita</b> → se cierra.<br>• <b>No contesta</b> → eliges cuándo volver a llamar. A la segunda vez te propone <b>cerrar y mandarle un WhatsApp</b>.<br>• <b>Le he escrito</b> → espera su respuesta; eliges cuándo volver a mirarlo.<br>• <b>Ha contestado, sin cita</b> → eliges el <b>motivo</b> (como en la agenda): vuelve a la lista el día que toque o se cierra (alta, lo deja…).<br><br><b>Para qué:</b> así el siguiente sabe qué pasó y nadie llama dos veces.`},
  {ti:'¿Le has pedido reseña?',body:`Si en la llamada le pides que os deje una reseña en Google, marca <b>Le he pedido reseña</b> al apuntar el resultado. Cuenta para el objetivo.`},
- {ti:'Alguien que hay que llamar más adelante',body:`<b>＋ Añadir</b>: eliges el paciente, <b>cuándo hay que llamar</b>, <b>quién le contacta</b> y una nota.<br><br>También se añade desde la cita o la ficha con <b>Seguimiento</b>.`,ver:{sec:'tar',pasos:[{el:'.sg-top .seg-add',txt:'＋ Añadir: alguien a quien llamar.',click:['.tar-top .seg-tabs button[data-v="seg"]']}]}},
+ {ti:'Alguien que hay que llamar más adelante',body:`<b>＋ Añadir</b>: eliges el paciente y el <b>motivo</b>; te propone cuándo llamar (lo puedes cambiar) y le toca a su fisio.<br><br>También se añade desde la cita o la ficha.`,ver:{sec:'tar',pasos:[{el:'.sg-top .seg-add',txt:'＋ Añadir: alguien a quien llamar.',click:['.tar-top .seg-tabs button[data-v="seg"]']}]}},
+ {ti:'Sacar listas para llamar',body:`Con los filtros de arriba (<b>Quién</b>, <b>Resultado</b> y <b>Motivo</b>) dejas la lista que quieras, por ejemplo todos los de «Ha mejorado» o los que no tienen motivo.<br><br><b>PDF de esta lista</b> la saca tal cual: nombre, teléfono, motivo, fisio y cuándo llamar.`,ver:{sec:'tar',pasos:[{el:'.sg-pdfl',txt:'Aquí la sacas en PDF.',click:['.tar-top .seg-tabs button[data-v="seg"]']}]}},
  {ti:'Ya hechas: cómo vas',body:`En <b>Ya hechas</b> ves las llamadas del periodo y la productividad de cada uno: llamadas, citas recuperadas, reseñas pedidas y % de objetivo.<br><br>Objetivo = se recuperó la cita o se pidió reseña.`}
  ],
  qs:[
  {q:'Llamas a un paciente y no lo coge. ¿Qué haces?',opts:['Nada, ya lo intentaré','Resultado › No contesta, con cuándo volver a llamar','Lo borro de la lista'],ok:1,fb:['Si no lo apuntas, nadie sabe que llamaste.','¡Eso es!','Así se pierde.']},
- {q:'Recuperas la cita de una paciente por teléfono y ya le has dado hora. ¿Qué apuntas?',opts:['Resultado › Cita recuperada','Volver a llamar','Nada'],ok:0,fb:['¡Bien! La llamada se cierra.','Ya no hace falta volver a llamar.','Seguiría saliendo para llamar.']},
- {q:'Un paciente te dice que no quiere que le llaméis más. ¿Qué pones?',opts:['No contesta','No volver a llamar','Nada'],ok:1,fb:['No es lo mismo: le volverían a llamar.','¡Correcto!','Hay que apuntarlo.']},
+ {q:'Recuperas la cita de una paciente por teléfono y ya le has dado hora. ¿Qué apuntas?',opts:['Resultado › Ha cogido cita','Volver a llamar','Nada'],ok:0,fb:['¡Bien! La llamada se cierra.','Ya no hace falta volver a llamar.','Seguiría saliendo para llamar.']},
+ {q:'Un paciente te dice que no quiere seguir. ¿Qué pones?',opts:['No contesta','Ha contestado, sin cita › Lo deja o se va','Nada'],ok:1,fb:['No es lo mismo: le volverían a llamar.','¡Correcto! Sale de la lista con su motivo.','Hay que apuntarlo.']},
+ {q:'Es la segunda vez que un paciente no te contesta. ¿Qué haces?',opts:['Seguir llamando cada pocos días','No contesta › Cerrar y mandarle un WhatsApp','Borrarlo'],ok:1,fb:['Así se queda en la lista para siempre.','¡Eso es! Sabe que estamos aquí y no se acumula.','No se borra: se cierra.']},
  {q:'Empiezas el día. ¿Dónde ves a quién te toca llamar?',opts:['En el chat','Mi día › Pendientes › Llamadas','En la agenda'],ok:1,fb:['No.','¡Eso es! Primero las atrasadas.','En la agenda están las citas.'],ver:{sec:'tar',pasos:[{el:'.tar-top .seg-tabs button[data-v="seg"]',txt:'Aquí.'}]}}
  ]},
 
@@ -19505,7 +19631,7 @@ async function renderReporteDia(wrap){
     if(!r||!r.ok){o.disabled=false;toast('No se ha podido guardar',false);return;}m.remove();
     b.closest('.rd-ac').innerHTML=`<span class="rd-gris">✓ ${o.dataset.et==='noacudio'?'No llegó a venir':o.dataset.et==='alta'?'De alta':'Dejó el tratamiento'}</span>`;toast('Guardado',true);delete RD.cache[RD.fecha];setTimeout(()=>cargar(true),1200);});});
   body.querySelectorAll('.rd-b[data-ll]').forEach(b=>b.onclick=async()=>{b.disabled=true;
-   const r=await agPost('seg-crear',{pacienteId:b.dataset.ll,fecha:rdHoy(),nota:`Canceló o no vino el ${rdFechaTxt(R.fecha).toLowerCase()} y no tiene otra cita`,responsable:String(b.dataset.fz||'').split(' ')[0]}).catch(()=>({ok:false}));
+   const r=await agPost('seg-crear',{pacienteId:b.dataset.ll,fecha:rdHoy(),nota:`Canceló o no vino el ${rdFechaTxt(R.fecha).toLowerCase()} y no tiene otra cita`,motivo:'nosabe',responsable:String(b.dataset.fz||'').split(' ')[0]}).catch(()=>({ok:false}));
    if(!r.ok){b.disabled=false;toast('No se ha podido',false);return;}
    b.closest('.rd-ac').innerHTML='<span class="rd-gris">✓ En «Por llamar»</span>';toast('Pasado a «Por llamar»',true);delete RD.cache[RD.fecha];setTimeout(()=>cargar(true),1200);});
   body.querySelectorAll('.rd-avisar:not(.rd-avat)').forEach(b=>b.onclick=()=>rdAvisar(R,R.fisios[+b.dataset.f],b));

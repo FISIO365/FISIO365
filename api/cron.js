@@ -261,6 +261,12 @@ module.exports = async function handler(req, res) {
     const S = require('./_serie.json'), hoy = madrid(0);
     if (hoy.dia === 0 || hoy.dia === 6) return res.status(200).json({ ok: true, saltado: 'Fin de semana' });
     let n = 0; for (let d = new Date(S.inicio + 'T12:00:00Z'); d.toISOString().slice(0, 10) <= hoy.fecha; d.setUTCDate(d.getUTCDate() + 1)) { const w = d.getUTCDay(); if (w > 0 && w < 6) n++; }
+    // Llamadas de hoy: a cada fisio, cuántas le tocan (las de hoy y las atrasadas). Una vez al día, aunque no haya módulo
+    try { if (/forzar=1/.test(req.url || '') || (await SCH.ajuste('llamadas_aviso', '').catch(() => '')) !== hoy.fecha) { await SCH.guardarAjuste('llamadas_aviso', hoy.fecha, 'cron').catch(() => {});
+      const por = await SCH.llamadasPorFisio(), EQL = await todos(TABLAS.fisio, `filterByFormula=${encodeURIComponent('AND({FECHA BAJA}="",LOWER({Role})="fisio")')}&fields[]=Name&fields[]=PushSubscription`).catch(() => []); let nl = 0;
+      for (const f of EQL) { const x = por[String(f.fields.Name || '').trim().split(/\s+/)[0].toLowerCase()]; if (!x || !(x.hoy + x.atr) || !f.fields.PushSubscription) continue; let sub = null; try { sub = JSON.parse(f.fields.PushSubscription); } catch (e) {}
+        const t = x.hoy + x.atr; if (await enviar(sub, { title: 'Tus llamadas de hoy', body: `${t} ${t === 1 ? 'paciente' : 'pacientes'} para llamar${x.atr ? ` (${x.atr} ${x.atr === 1 ? 'atrasado' : 'atrasados'})` : ''}. Empieza por ${x.atr ? 'los atrasados' : 'los de hoy'}.`, url: '/fisio?s=llam', tag: 'llamadas' })) nl++; }
+      console.log('aviso llamadas', hoy.fecha, nl); } } catch (e) { console.log('aviso llamadas', e.message); }
     if (n < 1 || n > S.modulos.length) return res.status(200).json({ ok: true, saltado: 'Fuera de la serie' });
     if (!/forzar=1/.test(req.url || '') && (await SCH.ajuste('serie_enviado', '').catch(() => '')) === hoy.fecha) return res.status(200).json({ ok: true, ya: true });
     await SCH.guardarAjuste('serie_enviado', hoy.fecha, 'cron').catch(() => {});
@@ -289,6 +295,8 @@ module.exports = async function handler(req, res) {
     try { const r = await fetch(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || 'app.fisioterapia365.com'}/api/schedule?action=fac-diario&pwd=${encodeURIComponent(process.env.FISIO_PASSWORD || '')}`).then(x => x.json()); console.log('fac-diario', JSON.stringify(r).slice(0, 300)); } catch (e) { console.log('fac-diario', e.message); }
     // «Acuérdate de reservar» que el fisio programó para hoy
     try { const na = SCH.avisosReservarDelDia ? await SCH.avisosReservarDelDia() : 0; if (na) console.log('avisos reservar', na); } catch (e) { console.log('avisos reservar', e.message); }
+    // Los que se quedaron sin próxima cita estos días y nadie explicó por qué: entran solos en «Por llamar» (para su fisio)
+    try { const ne = SCH.entradaPorLlamar ? await SCH.entradaPorLlamar(masDias(ayer.fecha, -2), ayer.fecha) : 0; if (ne) console.log('por llamar automáticas', ne); } catch (e) { console.log('por llamar automáticas', e.message); }
     if (!/forzar=1/.test(req.url || '') && (await SCH.ajuste('resumen_enviado', '').catch(() => '')) === ayer.fecha) return res.status(200).json({ ok: true, ya: true });
     await SCH.guardarAjuste('resumen_enviado', ayer.fecha, esCron ? 'cron' : 'panel').catch(() => {}); // se apunta antes para no mandarlo dos veces si entran varios a la vez
     try { const nb = SCH.bloquearAusenciasFuturas ? await SCH.bloquearAusenciasFuturas() : 0; if (nb) console.log('ausencias bloqueadas', nb); } catch (e) { console.log('ausencias', e.message); } // vacaciones: día bloqueado aunque no hubiera huecos
