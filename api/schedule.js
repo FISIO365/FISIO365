@@ -3646,17 +3646,17 @@ async function pendPorFisio() {
   // y el botón «No hace falta» (con su porqué): [[pend:k|id|fecha|Nombre]] → se guarda en pend_resueltos y no vuelve a salir
   const noh = (k, id, f, n) => /^rec[A-Za-z0-9]{14}$/.test(id || '') ? ` [[pend:${k}|${id}|${/^\d{4}-\d{2}-\d{2}$/.test(f || '') ? f : ''}|${String(nomC(n) || 'Paciente').replace(/[\]|]/g, '').slice(0, 80)}]]` : '';
   const por = {}; const add = (k, o) => { if (!F[k]) return; (por[k] = por[k] || []).push(o); };
-  pend.forEach(x => { if (TX[x.k]) add(fisioKey(x.fisio), { o: ORD[x.k], f: x.fecha, t: TX[x.k](x) + noh(x.k, x.id, x.fecha, x.nombre) }); });
+  pend.forEach(x => { if (TX[x.k]) add(fisioKey(x.fisio), { o: ORD[x.k], f: x.fecha, t: TX[x.k](x) + (['consent', 'ejercicios', 'app'].includes(x.k) ? noh(x.k, x.id, x.fecha, x.nombre) : '') }); });
   { const visto = new Set(); sx.sort((a, b) => String(b.fields.FECHA).localeCompare(String(a.fields.FECHA))).forEach(r => { const pid = r.fields['RELACIÓN - CITA'][0]; if (visto.has(pid)) return; visto.add(pid);
     const e = String(nmA(r.fields.ESTADO) || '').toUpperCase(), f = String(r.fields.FECHA || '').slice(0, 10), q = /CANCEL/.test(e) ? 'canceló' : /NO ASIST/.test(e) ? 'no vino' : /REAGENDAR/.test(e) ? 'quedó por reagendar' : 'vino';
-    add(pilaK(r.fields['PREF.']), { o: 4, f, t: `Explicar por qué no tiene próxima cita (${q} el ${dm(f)}) · [[pac:${pid}|${String(nomP[pid] || 'Paciente').replace(/[\]|]/g, '')}|resumen]]` + noh('proxima', pid, f, nomP[pid]) }); }); }
+    add(pilaK(r.fields['PREF.']), { o: 4, f, t: `Explicar por qué no tiene próxima cita (${q} el ${dm(f)}) · [[pac:${pid}|${String(nomP[pid] || 'Paciente').replace(/[\]|]/g, '')}|resumen]]` }); }); }
   Object.entries(llam).forEach(([k, x]) => { if (x.atr) add(k, { o: 5, f: '', t: `Hacer ${x.atr === 1 ? 'la llamada atrasada' : 'las ' + x.atr + ' llamadas atrasadas'} · [[sec:tar|Llamadas]]` }); });
   Object.values(por).forEach(L => L.sort((a, b) => a.o - b.o || String(a.f).localeCompare(String(b.f))));
   return { F, por };
 }
 // Una vez: a Nora, un ejemplo de lo que le llegará a Ramiro (lo lanza la primera vez que alguien abre el panel tras publicar)
 async function ejemploPendUnaVez() {
-  if (await ajuste('pend_ejemplo_nora_v3', '')) return; await guardarAjuste('pend_ejemplo_nora_v3', new Date().toISOString(), 'panel');
+  if (await ajuste('pend_ejemplo_nora_v4', '')) return; await guardarAjuste('pend_ejemplo_nora_v4', new Date().toISOString(), 'panel');
   const { por } = await pendPorFisio(), L = por.ramiro || [];
   const campos = L.length ? tareaPendCampos('Nora', L, hoyMad(), 'Ramiro') : { ...tareaPendCampos('Nora', [{ t: 'Ramiro lo tiene todo al día: mañana no le llegaría nada' }], hoyMad(), 'Ramiro'), ASUNTO: 'Ejemplo · Ramiro lo tiene todo al día' };
   await at('tbl2qRD3WsvQVPrwX', { method: 'POST', body: JSON.stringify({ typecast: true, records: [{ fields: campos }] }) });
