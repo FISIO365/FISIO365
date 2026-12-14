@@ -7824,6 +7824,8 @@ function selMenu(sel){
  document.addEventListener('touchstart',e=>{tsel=selDe(e);if(tsel){tx=e.touches[0].clientX;ty=e.touches[0].clientY;}},{capture:true,passive:true});
  document.addEventListener('touchend',e=>{if(!tsel)return;const c=e.changedTouches[0];const s=tsel;tsel=null;if(Math.abs(c.clientX-tx)>10||Math.abs(c.clientY-ty)>10)return;e.preventDefault();selMenu(s);},{capture:true,passive:false});
  document.addEventListener('mousedown',e=>{const s=selDe(e);if(!s)return;e.preventDefault();selMenu(s);},true);
+ // El clic en la etiqueta reenvía otro clic al <select> y abría un segundo menú encima: se corta aquí
+ document.addEventListener('click',e=>{if(selDe(e))e.preventDefault();},true);
  document.addEventListener('keydown',e=>{const s=e.target&&e.target.tagName==='SELECT'?e.target:null;if(!s||!selDe(e))return;if(e.key==='Enter'||e.key===' '||e.key==='ArrowDown'){e.preventDefault();selMenu(s);}},true);
 })();
 function horaPicker(anchor,valor,ops,onPick){
