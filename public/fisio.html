@@ -12558,15 +12558,15 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
    const M=mtvDe((sp&&sp.motivo)||P.porQueMotivo)||mtvDeTxt(P.porQue);
    // Cómo está ahora
    let e=null;
-   if(sp)e={k:M&&!M.rojo?M.k:'nosabe',t:`Llamar el ${fT(sp.fecha)}${sp.quien?' · '+sp.quien:''}`,chip:M&&!M.rojo?M.t:'Sin motivo',chipRojo:!M||M.rojo,s:String(P.porQue||sp.nota||'').replace(/^[^:]{2,25}:\s*/,''),bts:[['res','Apuntar llamada',1],...(segTel(P.whatsapp||P.tel||P.telf||'')?[['wa','WhatsApp']]:[]),['ed',M&&!M.rojo?'Cambiar':'Poner motivo']],quitar:1};
+   if(sp)e={k:M&&!M.rojo?M.k:'nosabe',t:`Llamar el ${fT(sp.fecha)}${sp.quien?' · '+sp.quien:''}`,chip:M&&!M.rojo?M.t:'Falta elegir el motivo',chipRojo:!M||M.rojo,s:String(P.porQue||sp.nota||'').replace(/^[^:]{2,25}:\s*/,''),bts:[['res','Apuntar llamada',1],...(segTel(P.whatsapp||P.tel||P.telf||'')?[['wa','WhatsApp']]:[]),['ed',M&&!M.rojo?'Cambiar':'Poner motivo']],quitar:1};
    else if(fut)e={k:'otra',ok:1,t:`Tiene cita el ${fT(fut.fecha)}${fut.hora?' a las '+String(fut.hora).slice(0,5):''}`,s:fut.fisio?'Con '+agNom(fut.fisio):'',bts:[]};
-   else if(P.porQue||M)e={k:M?M.k:'nota',t:M?M.t:'Motivo apuntado',s:[String(P.porQue||'').replace(/^[^:]{2,25}:\s*/,''),[P.porQueFisio,fT(P.porQueFecha)].filter(Boolean).join(' · ')].filter(Boolean).join(' · '),bts:[['exp','Cambiar']]};
+   else if(P.porQue||M)e={k:M?M.k:'nota',t:M?M.t:'Explicación apuntada',s:[String(P.porQue||'').replace(/^[^:]{2,25}:\s*/,''),[P.porQueFisio,fT(P.porQueFecha)].filter(Boolean).join(' · ')].filter(Boolean).join(' · '),bts:[['exp','Cambiar']]};
    else if(hubo)e={k:'nosabe',rojo:1,t:'Sin próxima cita · sin explicar',s:'Nadie ha apuntado por qué',bts:[['exp','Explicar']]};
    // Registro de todo
    const R=[];
    (d.citas||[]).forEach(c=>{const x=String(c.estado||'').toUpperCase();const q=/CANCELADA/.test(x)?['calx','Canceló la cita']:/NO ASIST/.test(x)?['novino','No vino a la cita']:/PERDIDA/.test(x)?['calx','Cita perdida']:/REPROGRAMADA/.test(x)?['rep','Cambió la cita']:/REAGENDAR/.test(x)?['calx','Cita por reagendar']:null;
     if(q)R.push({f:c.fecha,h:c.hora,k:q[0],t:`${q[1]} del ${fT(c.fecha)}${c.hora?' a las '+String(c.hora).slice(0,5):''}`,s:c.fisio?'Con '+agNom(c.fisio):''});});
-   const mot=(f,q,t)=>{const m=mtvDeTxt(t);R.push({f:String(f||'').slice(0,10),k:m?m.k:'nota',t:m?'Motivo: '+m.t:'Motivo apuntado',s:[q,m?String(t).slice(m.t.length+1).trim():t].filter(Boolean).join(' · ')});};
+   const mot=(f,q,t)=>{const m=mtvDeTxt(t);R.push({f:String(f||'').slice(0,10),k:m?m.k:'nota',t:m?'Motivo: '+m.t:'Explicación apuntada',s:[q,m?String(t).slice(m.t.length+1).trim():t].filter(Boolean).join(' · ')});};
    (P.porQueHist||[]).forEach(x=>{if(x&&x.t&&x.t!==P.porQue)mot(x.f,x.q,x.t);});if(P.porQue)mot(P.porQueFecha,P.porQueFisio,P.porQue);
    (d.llamadas||[]).forEach(u=>{const wa=/^WhatsApp/i.test(String(u.nota||''));R.push({f:u.fecha,h:u.hora,k:wa?'wa':'tel',t:wa?'WhatsApp enviado':'Llamada · '+resTxtG(u.resultado),s:[u.quien?quienNom(u.quien):'',String(u.nota||'').replace(/^WhatsApp enviado:\s*/i,'')].filter(Boolean).join(' · ')});});
    R.sort((a,b)=>(String(b.f)+(b.h||'')).localeCompare(String(a.f)+(a.h||'')));
