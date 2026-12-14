@@ -3639,20 +3639,22 @@ async function pendPorFisio() {
   for (let i = 0; i < ids.length; i += 40) (await todosT(PACIENTES, `filterByFormula=${encodeURIComponent('OR(' + ids.slice(i, i + 40).map(id => `RECORD_ID()='${id}'`).join(',') + ')')}&fields[]=${encodeURIComponent('FULL NAME')}`).catch(() => [])).forEach(p => { nomP[p.id] = nomC(p.fields['FULL NAME']); });
   // Texto de cada cosa, por bloques: cobros, clínica, seguimiento y app/papeles
   const ORD = { cobrar: 1, marcar: 2, historia: 3, sx: 4, llam: 5, ejercicios: 6, app: 7, consent: 8 };
-  const TX = { cobrar: x => `Facturar la sesión de ${nomC(x.nombre)} (${dm(x.fecha)})`, marcar: x => `Marcar la cita de ${nomC(x.nombre)} del ${dm(x.fecha)}: hecha o no vino`, historia: x => `Actualizar la historia clínica de ${nomC(x.nombre)} (sesión del ${dm(x.fecha)})`,
-    ejercicios: x => `Poner los ejercicios en la app a ${nomC(x.nombre)}`, app: x => `Enviarle la app a ${nomC(x.nombre)}`, consent: x => `Que firme el consentimiento ${nomC(x.nombre)}` };
+  // Cada cosa lleva el enlace para arreglarla directamente: [[pac:id|Nombre|pestaña]] abre su ficha en esa pestaña
+  const pac = (x, tab) => /^rec[A-Za-z0-9]{14}$/.test(x.id || '') ? `[[pac:${x.id}|${nomC(x.nombre).replace(/[\]|]/g, '')}|${tab}]]` : nomC(x.nombre);
+  const TX = { cobrar: x => `Facturar la sesión del ${dm(x.fecha)} · ${pac(x, 'facturas')}`, marcar: x => `Marcar la cita del ${dm(x.fecha)} (hecha o no vino) · ${pac(x, 'citas')}`, historia: x => `Actualizar la historia (sesión del ${dm(x.fecha)}) · ${pac(x, 'historia')}`,
+    ejercicios: x => `Poner los ejercicios en la app · ${pac(x, 'programa')}`, app: x => `Enviarle la app · ${pac(x, 'resumen')}`, consent: x => `Que firme el consentimiento · ${pac(x, 'resumen')}` };
   const por = {}; const add = (k, o) => { if (!F[k]) return; (por[k] = por[k] || []).push(o); };
   pend.forEach(x => { if (TX[x.k]) add(fisioKey(x.fisio), { o: ORD[x.k], f: x.fecha, t: TX[x.k](x) }); });
   { const visto = new Set(); sx.sort((a, b) => String(b.fields.FECHA).localeCompare(String(a.fields.FECHA))).forEach(r => { const pid = r.fields['RELACIÓN - CITA'][0]; if (visto.has(pid)) return; visto.add(pid);
     const e = String(nmA(r.fields.ESTADO) || '').toUpperCase(), f = String(r.fields.FECHA || '').slice(0, 10), q = /CANCEL/.test(e) ? 'canceló' : /NO ASIST/.test(e) ? 'no vino' : /REAGENDAR/.test(e) ? 'quedó por reagendar' : 'vino';
-    add(pilaK(r.fields['PREF.']), { o: 4, f, t: `Explicar por qué ${nomP[pid] || 'un paciente'} no tiene próxima cita (${q} el ${dm(f)})` }); }); }
-  Object.entries(llam).forEach(([k, x]) => { if (x.atr) add(k, { o: 5, f: '', t: `Hacer ${x.atr === 1 ? 'la llamada atrasada' : 'las ' + x.atr + ' llamadas atrasadas'} (Llamadas)` }); });
+    add(pilaK(r.fields['PREF.']), { o: 4, f, t: `Explicar por qué no tiene próxima cita (${q} el ${dm(f)}) · [[pac:${pid}|${String(nomP[pid] || 'Paciente').replace(/[\]|]/g, '')}|resumen]]` }); }); }
+  Object.entries(llam).forEach(([k, x]) => { if (x.atr) add(k, { o: 5, f: '', t: `Hacer ${x.atr === 1 ? 'la llamada atrasada' : 'las ' + x.atr + ' llamadas atrasadas'} · [[sec:tar|Llamadas]]` }); });
   Object.values(por).forEach(L => L.sort((a, b) => a.o - b.o || String(a.f).localeCompare(String(b.f))));
   return { F, por };
 }
 // Una vez: a Nora, un ejemplo de lo que le llegará a Ramiro (lo lanza la primera vez que alguien abre el panel tras publicar)
 async function ejemploPendUnaVez() {
-  if (await ajuste('pend_ejemplo_nora_v1', '')) return; await guardarAjuste('pend_ejemplo_nora_v1', new Date().toISOString(), 'panel');
+  if (await ajuste('pend_ejemplo_nora_v2', '')) return; await guardarAjuste('pend_ejemplo_nora_v2', new Date().toISOString(), 'panel');
   const { por } = await pendPorFisio(), L = por.ramiro || [];
   const campos = L.length ? tareaPendCampos('Nora', L, hoyMad(), 'Ramiro') : { ...tareaPendCampos('Nora', [{ t: 'Ramiro lo tiene todo al día: mañana no le llegaría nada' }], hoyMad(), 'Ramiro'), ASUNTO: 'Ejemplo · Ramiro lo tiene todo al día' };
   await at('tbl2qRD3WsvQVPrwX', { method: 'POST', body: JSON.stringify({ typecast: true, records: [{ fields: campos }] }) });
