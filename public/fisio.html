@@ -8375,7 +8375,7 @@ function renderAgenda(wrap){
     fb.onclick=sin.length?()=>{AG.fil=AG.fil==='sinfac'?'':'sinfac';pintar();}:null;}}}
   // Sin explicar: aviso arriba con cuántas hay; al tocarlo, la lista para explicarlas (y cada cita sale grande y en rojo)
   {const sb=$c('.ag-sxa');if(sb){const se=(AG.dia&&AG.dia.sinExp)||new Set(),L=todas.filter(c=>se.has(c.id)&&(V==='lista'?(!AG.fisio||c.fisio===AG.fisio):ver.includes(c.fisio)));
-   sb.hidden=!L.length;if(L.length){sb.innerHTML=`⚠ ${L.length} sin explicar: no tienen otra cita y nadie ha apuntado por qué <u>Ver</u>`;sb.onclick=()=>agSinExpLista(L,()=>{window.__agFresco=true;cargar();});}}}
+   sb.hidden=!L.length;if(L.length){sb.innerHTML=`⚠ ${L.length} sin explicar: no tienen otra cita y nadie ha apuntado por qué <u>Ver</u>`;sb.onclick=()=>agSinExpLista(L,async()=>{window.__agFresco=true;try{await cargar();}catch(_){}});}}}
   $c('.ag-res').textContent=V==='lista'?`${C.length} resultado${C.length===1?'':'s'}${AG.dia&&AG.dia.limitado?' (solo las 2.500 más recientes)':''}`:`${act} cita${act===1?'':'s'}${lib?` · ${lib} libre${lib===1?'':'s'}`:''}`;
   // Con un filtro puesto la agenda puede salir casi vacía: se dice cuál y se quita de un toque
   if(AG.fil){const rs=$c('.ag-res'),qf=document.createElement('button');qf.type='button';qf.className='ag-qfil';qf.textContent=`Solo «${(AG_FIL.find(x=>x[0]===AG.fil)||['',''])[1]}» · ver todas ✕`;qf.onclick=()=>{AG.fil='';try{$c('.ag-fis').value='';$c('.ag-filt').textContent=AG_FIL[0][1];}catch(e){}pintar();};rs.appendChild(document.createTextNode(' '));rs.appendChild(qf);}
@@ -8852,10 +8852,14 @@ function agSinExpLista(L,onDone){
   <p class="fp-mu" style="font-size:13px;margin:0 0 10px">No tienen otra cita y nadie ha apuntado por qué. Si no se explican, mañana entran solas en «Por llamar».</p>
   <div class="seg-tabla">${L.map(c=>{const e=agEstInfo(c.estado);return `<div class="tk"><div class="tk-m"><b class="tk-nom sx-fi" data-id="${c.id}" style="cursor:pointer">${escH(c.paciente||'Paciente')}</b><p class="tk-meta">${escH((e.t||'Hecha')+' · '+fT(c.fecha||AG.fecha)+(c.hora?' a las '+String(c.hora).slice(0,5):'')+(c.fisio?' · '+agNom(c.fisio):''))}</p><div class="tk-pie"><button type="button" class="seg-ed tk-ed sx-fi" data-id="${c.id}">Ver ficha</button><div class="tk-a"><button type="button" class="tk-b sx-ex" data-id="${c.id}">Explicar</button></div></div></div></div>`;}).join('')}</div>`);
  m.querySelector('.hz-x').onclick=()=>m.remove();
- // Su ficha se abre encima; al cerrarla vuelves a esta lista tal cual
- m.querySelectorAll('.sx-fi').forEach(b=>b.onclick=()=>{const c=L.find(x=>x.id===b.dataset.id);if(c&&c.pacienteId)fichaEncima(c.pacienteId,c.paciente);});
+ // Al volver de la ficha (o de explicar uno), se mira otra vez la agenda y se tachan los que ya están explicados
+ const marca=tk=>{if(!tk||tk.dataset.ok)return;tk.dataset.ok=1;tk.style.opacity='.4';const bx=tk.querySelector('.sx-ex');if(bx)bx.replaceWith(Object.assign(document.createElement('span'),{className:'rd-gris',textContent:'✓ Explicado'}));};
+ const repasar=async()=>{try{await (onDone&&onDone());}catch(_){}const se=(AG.dia&&AG.dia.sinExp)||new Set();L.forEach(c=>{if(!se.has(c.id))marca(m.querySelector(`.sx-ex[data-id="${c.id}"]`)?.closest('.tk')||m.querySelector(`.sx-fi[data-id="${c.id}"]`)?.closest('.tk'));});};
+ // Su ficha se abre encima; al cerrarla vuelves a esta lista
+ m.querySelectorAll('.sx-fi').forEach(b=>b.onclick=()=>{const c=L.find(x=>x.id===b.dataset.id);if(!c||!c.pacienteId)return;const antes=new Set(document.querySelectorAll('.fp'));fichaEncima(c.pacienteId,c.paciente);
+  const fp=[...document.querySelectorAll('.fp')].find(x=>!antes.has(x));if(fp){const ob=new MutationObserver(()=>{if(!fp.isConnected){ob.disconnect();if(m.isConnected)repasar();}});ob.observe(document.body,{childList:true});}});
  m.querySelectorAll('.sx-ex').forEach(b=>b.onclick=()=>{const c=L.find(x=>x.id===b.dataset.id);if(!c)return;
-  abrirExplicar({id:c.pacienteId,nombre:c.paciente,ultima:c.fecha||AG.fecha,fisio:c.fisio,nota:''},()=>{const tk=b.closest('.tk');if(tk){tk.style.opacity='.4';b.replaceWith(Object.assign(document.createElement('span'),{className:'rd-gris',textContent:'✓ Explicado'}));}try{AG.dia.sinExp.delete(c.id);}catch(_){}onDone&&onDone();});});
+  abrirExplicar({id:c.pacienteId,nombre:c.paciente,ultima:c.fecha||AG.fecha,fisio:c.fisio,nota:''},()=>{marca(b.closest('.tk'));try{AG.dia.sinExp.delete(c.id);}catch(_){}repasar();});});
 }
 function agNuevaCitaPac(p,onDone){
  const eq=agEquipo(),yo=String((fisioActual&&fisioActual.nombre)||'').split(' ')[0].toLowerCase();
