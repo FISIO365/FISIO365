@@ -360,6 +360,9 @@ ul.tc li.fl b::after{content:' →';color:#c2552e}
 @media(max-width:600px){.fp-acc .fpa-row{flex-wrap:wrap!important;align-items:flex-start!important;row-gap:10px}.fp-acc .fpa-row>svg{margin-top:1px}.fp-acc .fpa-t{flex:1 1 calc(100% - 40px)!important}.fp-acc .fpa-t .fpa-ch{display:table;margin:5px 0 0}.fp-acc .fpa-bts{flex:1 1 100%!important;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;padding-left:32px}.fp-acc .fpa-bts button{width:100%!important;padding:9px 10px;text-align:center!important}}
 .rs-tipos button[data-v="fin"]{grid-column:1/-1}
 .fsg-mes{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#c2552e;margin:12px 0 2px;padding-left:40px}.fsg-tl>.fsg-mes:first-child{margin-top:16px}
+.fsg-it.ed{cursor:pointer;border-radius:12px;transition:background .15s;margin:0 -8px;padding-left:8px!important;padding-right:8px!important}.fsg-it.ed:hover{background:#fdf8f4}.fsg-it{position:relative}.fsg-it>div{flex:1;min-width:0}
+.fsg-edb{order:3;flex:none;align-self:center;width:30px;height:30px;border-radius:50%;border:1px solid #efd9cc;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.75}.fsg-it.ed:hover .fsg-edb{opacity:1;border-color:#c2552e}.fsg-edb svg{width:14px;height:14px;fill:none;stroke:#c2552e;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.fsg-tl .fsg-it.ed:not(:last-of-type)::before{left:22.5px}
 .mtv-i{width:19px;height:19px;flex:none;fill:none;stroke:#c2552e;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .mtv.falta .mtv-g button:not(.on){border-color:#e0a59f}.mtv.falta .mtv-txt{border-color:#e0a59f}
 .mtv-res{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;line-height:1.45;color:#5b4f47;background:#faf6f1;border:1px solid var(--border);border-radius:12px;padding:9px 11px;margin:8px 0 4px}.mtv-res svg{width:16px;height:16px;flex:none;margin-top:1px;fill:none;stroke:#c2552e;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.mtv-res.rojo{background:#fdf0ee;color:#9b2c22}.mtv-res.rojo svg{stroke:#d93025}
@@ -12605,30 +12608,30 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
    // Registro de todo
    const R=[];
    (d.citas||[]).forEach(c=>{const x=String(c.estado||'').toUpperCase();const q=/CANCELADA/.test(x)?['calx','Canceló la cita']:/NO ASIST/.test(x)?['novino','No vino a la cita']:/PERDIDA/.test(x)?['calx','Cita perdida']:/REAGENDAR/.test(x)?['calx','Cita por reagendar']:null;
-    if(q)R.push({f:c.fecha,h:c.hora,k:q[0],cita:1,t:`${q[1]} del ${fT(c.fecha)}${c.hora?' a las '+String(c.hora).slice(0,5):''}`,s:c.fisio?'Con '+agNom(c.fisio):''});});
+    if(q)R.push({f:c.fecha,h:c.hora,k:q[0],cita:1,ed:'c:'+c.id,t:`${q[1]} del ${fT(c.fecha)}${c.hora?' a las '+String(c.hora).slice(0,5):''}`,s:c.fisio?'Con '+agNom(c.fisio):''});});
    {const px=(d.citas||[]).filter(c=>c.fecha>=hoy&&!/CANCEL|REPROGRAM|REALIZADA|NO ASIST|PERDIDA|REAGENDAR/i.test(c.estado)).sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora))[0];
-    if(px)R.push({f:px.fecha,h:px.hora,k:'otra',t:`Próxima cita: ${fT(px.fecha)}${px.hora?' a las '+String(px.hora).slice(0,5):''}`,s:px.fisio?'Con '+agNom(px.fisio):''});}
+    if(px)R.push({f:px.fecha,h:px.hora,ed:'c:'+px.id,k:'otra',t:`Próxima cita: ${fT(px.fecha)}${px.hora?' a las '+String(px.hora).slice(0,5):''}`,s:px.fisio?'Con '+agNom(px.fisio):''});}
    // Cuándo entró en «Por llamar» (con su motivo y para quién); la salida ya sale como llamada o «volvió a reservar»
-   (d.seguimiento||[]).forEach(x=>{if(!x.creado)return;const m=mtvDe(x.motivo),ok=m&&!m.rojo;R.push({f:x.creado,k:ok?m.k:'tel',t:'Entró en «Por llamar»'+(ok?' · '+m.t:''),s:[x.quien?'Para '+x.quien:'',x.fecha?'llamar el '+fT(x.fecha):'',String(x.nota||'').replace(/^Recuperado de las llamadas antiguas[^\n]*/,'').trim()].filter(Boolean).join(' · ')});});
+   (d.seguimiento||[]).forEach(x=>{if(!x.creado)return;const m=mtvDe(x.motivo),ok=m&&!m.rojo;R.push({f:x.creado,ed:!x.hecho?'s:'+x.id:'',k:ok?m.k:'tel',t:'Entró en «Por llamar»'+(ok?' · '+m.t:''),s:[x.quien?'Para '+x.quien:'',x.fecha?'llamar el '+fT(x.fecha):'',String(x.nota||'').replace(/^Recuperado de las llamadas antiguas[^\n]*/,'').trim()].filter(Boolean).join(' · ')});});
    // Su última sesión hecha (y cuántas lleva), para saber de dónde viene el seguimiento
    {const re=(d.citas||[]).filter(c=>/REALIZADA/i.test(c.estado)&&c.fecha<=hoy).sort((a,b)=>(b.fecha+b.hora).localeCompare(a.fecha+a.hora));
-    if(re.length){const u=re[0];R.push({f:u.fecha,h:u.hora,k:'alta',t:`Última sesión · lleva ${re.length} ${re.length===1?'sesión hecha':'sesiones hechas'}`,s:u.fisio?'Con '+agNom(u.fisio):''});
-     if(re.length>1){const p0=re[re.length-1];R.push({f:p0.fecha,h:p0.hora,k:'mejor',t:'Primera visita',s:p0.fisio?'Con '+agNom(p0.fisio):''});}}}
+    if(re.length){const u=re[0];R.push({f:u.fecha,h:u.hora,ed:'c:'+u.id,k:'alta',t:`Última sesión · lleva ${re.length} ${re.length===1?'sesión hecha':'sesiones hechas'}`,s:u.fisio?'Con '+agNom(u.fisio):''});
+     if(re.length>1){const p0=re[re.length-1];R.push({f:p0.fecha,h:p0.hora,ed:'c:'+p0.id,k:'mejor',t:'Primera visita',s:p0.fisio?'Con '+agNom(p0.fisio):''});}}}
    const mot=(f,q,t)=>{const m=mtvDeTxt(t);R.push({f:String(f||'').slice(0,10),mot:1,mk:m?m.k:'',k:m?m.k:'nota',mt:m?m.t:'',mx:m?String(t).slice(m.t.length+1).trim():t,q,t:m?'Motivo: '+m.t:'Explicación apuntada',s:[q,m?String(t).slice(m.t.length+1).trim():t].filter(Boolean).join(' · ')});};
-   (P.porQueHist||[]).forEach(x=>{if(x&&x.t&&x.t!==P.porQue)mot(x.f,x.q,x.t);});if(P.porQue)mot(P.porQueFecha,P.porQueFisio,P.porQue);
+   (P.porQueHist||[]).forEach(x=>{if(x&&x.t&&x.t!==P.porQue)mot(x.f,x.q,x.t);});if(P.porQue){mot(P.porQueFecha,P.porQueFisio,P.porQue);R[R.length-1].ed='m';}
    // Si le dieron cita (agenda, enlace o app) sale solo de «Por llamar»: aquí se ve como «Ha cogido cita», no como una llamada
-   (d.llamadas||[]).forEach(u=>{const wa=/^WhatsApp/i.test(String(u.nota||'')),cita=/RECUPERADA/i.test(String(u.resultado||''))&&/^(Cita dada|Reserv)/i.test(String(u.nota||''));R.push({f:u.fecha,h:u.hora,k:wa?'wa':cita?'otra':'tel',t:wa?'WhatsApp enviado':cita?'Volvió a reservar: sale de «Por llamar»':'Llamada · '+resTxtG(u.resultado),s:[u.quien?quienNom(u.quien):'',String(u.nota||'').replace(/^WhatsApp enviado:\s*/i,'')].filter(Boolean).join(' · ')});});
+   (d.llamadas||[]).forEach(u=>{const wa=/^WhatsApp/i.test(String(u.nota||'')),cita=/RECUPERADA/i.test(String(u.resultado||''))&&/^(Cita dada|Reserv)/i.test(String(u.nota||''));R.push({f:u.fecha,h:u.hora,ed:u.id?'l:'+u.id:'',k:wa?'wa':cita?'otra':'tel',t:wa?'WhatsApp enviado':cita?'Volvió a reservar: sale de «Por llamar»':'Llamada · '+resTxtG(u.resultado),s:[u.quien?quienNom(u.quien):'',String(u.nota||'').replace(/^WhatsApp enviado:\s*/i,'')].filter(Boolean).join(' · ')});});
    // El motivo va junto a la cita que lo provocó (cancelada, no vino, por reagendar…): un solo punto con su icono
    {const dd=(x,y)=>Math.abs((new Date(x+'T12:00:00')-new Date(y+'T12:00:00'))/864e5);
     R.filter(x=>x.mot&&x.f).sort((a,b)=>b.f.localeCompare(a.f)).forEach(m=>{let best=null;R.filter(c=>c.cita&&!c.conMot).forEach(c=>{const d0=dd(c.f,m.f);if(d0<=14&&(!best||d0<best.d))best={c,d:d0};});
-     if(best){const c=best.c;c.conMot=1;c.k=m.mk||c.k;c.mot2=m.mt?'Motivo: '+m.mt:'';c.s=[c.mot2,m.mx,c.s,m.q?'Apuntó '+m.q+' el '+fT(m.f):''].filter(Boolean).join(' · ');m.quitar=1;}});
+     if(best){const c=best.c;c.conMot=1;c.k=m.mk||c.k;c.mot2=m.mt?'Motivo: '+m.mt:'';c.s=[c.mot2,m.mx,c.s,m.q?'Apuntó '+m.q+' el '+fT(m.f):''].filter(Boolean).join(' · ');if(m.ed)c.ed2='m';m.quitar=1;}});
     for(let i=R.length-1;i>=0;i--)if(R[i].quitar)R.splice(i,1);}
    R.sort((a,b)=>(String(b.f)+(b.h||'')).localeCompare(String(a.f)+(a.h||'')));
    // Separadores por mes («Diciembre 2026»…) para seguir el recorrido
    const MESL=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
    const mesDe=x=>x&&x.f?String(x.f).slice(0,7):'';
    const conMes=(L,prev)=>{let m0=prev;return L.map(x=>{const k=mesDe(x);let h='';if(k&&k!==m0){m0=k;h=`<div class="fsg-mes">${MESL[+k.slice(5,7)-1]} ${k.slice(0,4)}</div>`;}return h+it(x);}).join('');};
-   const it=x=>`<div class="fsg-it"><span class="fsg-ic">${ico(x.k)}</span><div><b>${escH(x.t)}</b>${x.s||x.f?`<small>${escH([x.f&&!/ del /.test(x.t)?fT(x.f)+(x.h?' '+String(x.h).slice(0,5):''):'',x.s].filter(Boolean).join(' · '))}</small>`:''}</div></div>`;
+   const it=x=>`<div class="fsg-it${x.ed||x.ed2?' ed':''}"${x.ed||x.ed2?` data-ed="${escH(x.ed2||x.ed)}" data-ed1="${escH(x.ed||'')}"`:''}><span class="fsg-ic">${ico(x.k)}</span>${x.ed||x.ed2?'<button type="button" class="fsg-edb" aria-label="Editar"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>':''}<div><b>${escH(x.t)}</b>${x.s||x.f?`<small>${escH([x.f&&!/ del /.test(x.t)?fT(x.f)+(x.h?' '+String(x.h).slice(0,5):''):'',x.s].filter(Boolean).join(' · '))}</small>`:''}</div></div>`;
    box.innerHTML=`<div class="fp-bt"><h3>Seguimiento</h3></div>
     ${e?`<div class="fsg-est${e.rojo?' rojo':e.ok?' ok':''}"><div class="fsg-top">${e.f?(()=>{const t=new Date(String(e.f).slice(0,10)+'T12:00:00');return `<div class="fsg-cal"><small>${['dom','lun','mar','mié','jue','vie','sáb'][t.getDay()]}</small><b>${t.getDate()}</b><small>${['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][t.getMonth()]}</small></div>`;})():`<span class="fsg-ic fsg-ic-g">${ico(e.k)}</span>`}
      <div class="fsg-tx"><b>${escH(e.t)}</b>${e.quitar?(e.mot?`<button type="button" class="fsg-mot" data-a="mot">${MTV_SVG(e.mot.k)}<span>${escH(e.mot.t)}</span></button>`:e.sinMot?`<button type="button" class="fsg-mot fsg-sel" data-a="mot"><span>＋ Seleccionar motivo</span></button>`:''):''}${e.s?`<p class="fsg-q">${escH(e.s)}</p>`:''}</div></div>
@@ -12638,6 +12641,12 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
    {const q=box.querySelector('.fsg-quitar');if(q)q.onclick=async()=>{const sp2=segAct();if(!sp2)return;const mot=await pideTexto('¿Por qué lo quitas de «Por llamar»?','Ya no hace falta');if(mot==null)return;
     const r=await agPost('seg-resultado',{id:sp2.id||'',pacienteId:id,resultado:'No volver a llamar',nota:'Quitado de Por llamar: '+(String(mot).trim()||'no hace falta'),quien:miNombreCorto()}).catch(()=>null);
     if(!r||!r.ok){toast('No se ha podido quitar',false);return;}delete SEG_PAC[id];toast('Quitado de «Por llamar»',true);recargarSeg();};}
+   // Cada punto se puede corregir: la cita (abre la cita), la llamada o el WhatsApp (resultado y nota), su paso por «Por llamar» o el motivo
+   box.querySelectorAll('.fsg-it.ed').forEach(el=>el.onclick=e=>{if(e.target.closest('summary'))return;const k=el.dataset.ed,[t,v]=k.split(':');
+    if(t==='m')return abrirExplicar({id,nombre:P.nombre,ultima:(d.citas||[]).filter(c=>/REALIZADA/i.test(c.estado)).map(c=>c.fecha).sort().pop()||'',nota:String(P.porQue||'').replace(/^[^:]{2,25}:\s*/,''),motivo:P.porQueMotivo||''},recargarSeg);
+    if(t==='c'){const c=(d.citas||[]).find(x=>x.id===v);if(c)return agAbrirCita(Object.assign({},c,{paciente:c.paciente||P.nombre,pacienteId:id,_enFicha:true}),recargarSeg);}
+    if(t==='l'){const u=(d.llamadas||[]).find(x=>x.id===v);if(u)return abrirEditarLlamada(Object.assign({},u,{nombre:P.nombre,pacienteId:id}),recargarSeg);}
+    if(t==='s'){const x=(d.seguimiento||[]).find(z=>z.id===v);if(x)return abrirEditarSeg({id:x.id,pacienteId:id,nombre:P.nombre,fecha:x.fecha,nota:x.nota,responsable:x.quien,motivo:x.motivo,tel:P.whatsapp||P.tel||P.telf||'',ult:d.llamadas&&d.llamadas[0],hist:(d.llamadas||[]).slice(1,8)},recargarSeg);}});
    box.querySelectorAll('.fsg-bts button,.fsg-mot').forEach(b=>b.onclick=()=>{const a=b.dataset.a,sp2=segAct();
     if(a==='res'&&sp2&&sp2.id)return abrirResultadoSeg(itSeg(sp2),recargarSeg);
     if(a==='wa')return waFicha();
@@ -15431,6 +15440,7 @@ async function cursoEquipoUno(box,CID){const R=WIKI_RUTAS.find(x=>x.id===CID);if
 // ── School: «Enséñamelo» (lleva a la pantalla real y señala dónde tocar) y Novedades ──
 // NOVEDADES: cada cambio de la app que note el equipo se apunta aquí (lo más nuevo arriba). Ver CLAUDE.md del proyecto.
 const NOVEDADES=[
+{f:'2026-12-14',t:'Ficha › Seguimiento: cada punto del recorrido se puede corregir con el lápiz (la cita, la llamada o el WhatsApp, su paso por «Por llamar» o el motivo).',ver:{sec:'pac'}},
 {f:'2026-12-14',t:'Llamadas › Resultado: nueva opción «Cerrar: ya no hay que llamarle» (no contesta varias veces, no quiere seguir, ya está bien u otro motivo). Sale de la lista.',ver:{sec:'tar'}},
 {f:'2026-12-14',t:'Ficha: «¿Juega en algún club?» ya no sale en el Resumen. Está en Más › Club deportivo (si ya tiene club, su parte sigue saliendo en el Resumen).',ver:{sec:'pac'}},
 {f:'2026-12-14',t:'Ficha: arriba, debajo del nombre, ya ves el motivo de visita, el teléfono, el email, el DNI, el cumpleaños y desde cuándo es paciente. Se editan ahí mismo, con «Editar».',ver:{sec:'pac'}},
