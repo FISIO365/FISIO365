@@ -350,7 +350,12 @@ ul.tc li.fl b::after{content:' →';color:#c2552e}
 .fp-hdm{padding:16px 104px 16px 20px!important;margin-bottom:12px!important;border-radius:18px!important}.fp-hdm span{margin-bottom:6px!important}.fp-hdm .fp-hded{top:50%!important;right:16px!important;transform:translateY(-50%)}
 .fp-hdg{border-radius:18px!important}.fp-hdg>.fp-hd{padding:15px 20px!important;gap:12px!important}.fp-hd span{margin-bottom:3px!important}
 .fp-hero .fp-acts{gap:10px!important;padding-top:20px!important}
-@media(max-width:600px){.fp-hero{padding:18px 16px 16px!important}.fp-hdm{padding:14px 16px 14px 16px!important}.fp-hdm .fp-hded{position:static!important;transform:none;margin-top:10px}.fp-hdg>.fp-hd{padding:12px 14px!important;flex-basis:45%!important}}
+@media(max-width:600px){.fp-hero{padding:18px 16px 16px!important}.fp-hdm{padding:14px 16px 14px 16px!important}.fp-hdm .fp-hded{position:static!important;transform:none;margin-top:10px}.fp-hdg>.fp-hd{padding:12px 14px!important}}
+/* Ficha: tira de datos alineada (ordenador: una fila; móvil: rejilla de 2 con el email en toda la fila) */
+.fp-hdg{display:flex!important;flex-wrap:wrap!important;gap:0!important;overflow:hidden}
+.fp-hdg>.fp-hd{flex:1 0 auto!important;min-width:0;padding:15px 16px!important;box-shadow:none!important;outline:1px solid var(--border);align-items:center!important}.fp-hd span{white-space:nowrap}
+.fp-hdg>.fp-hd i{width:20px!important;height:20px!important;display:flex!important;align-items:center;justify-content:center;flex:none}
+@media(max-width:700px){.fp-hdg{display:grid!important;grid-template-columns:1fr 1fr}.fp-hdg>.fp-hd{flex:none!important;padding:12px 14px!important}.fp-hdg>.fp-hd.k-mail{grid-column:1/-1;order:-1}.fsg-top{align-items:flex-start!important}.fsg-est .fsg-bts{grid-template-columns:1fr!important}}
 .mtv-i{width:19px;height:19px;flex:none;fill:none;stroke:#c2552e;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .mtv.falta .mtv-g button:not(.on){border-color:#e0a59f}.mtv.falta .mtv-txt{border-color:#e0a59f}
 .mtv-res{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;line-height:1.45;color:#5b4f47;background:#faf6f1;border:1px solid var(--border);border-radius:12px;padding:9px 11px;margin:8px 0 4px}.mtv-res svg{width:16px;height:16px;flex:none;margin-top:1px;fill:none;stroke:#c2552e;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.mtv-res.rojo{background:#fdf0ee;color:#9b2c22}.mtv-res.rojo svg{stroke:#d93025}
