@@ -3613,7 +3613,22 @@ async function pendAhora(nd) {
 async function tareasPendFisios(forzar) {
   const hoy = hoyMad(); if (!forzar && (await ajuste('pend_fisios_enviado', '')) === hoy) return { ya: true };
   await guardarAjuste('pend_fisios_enviado', hoy, 'cron');
-  const COMt = 'tbl2qRD3WsvQVPrwX', F = await fisiosActivos(), mv = (f, n) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const COMt = 'tbl2qRD3WsvQVPrwX', { F, por } = await pendPorFisio();
+  // Las de días anteriores se cierran
+  const viejas = await todosT(COMt, `filterByFormula=${encodeURIComponent("AND({HILO}='',{ESTADO}!='Cerrada',FIND('\"pendFisio\"',{DATOS}&''))")}&fields[]=ESTADO`).catch(() => []);
+  for (let i = 0; i < viejas.length; i += 10) await at(COMt, { method: 'PATCH', body: JSON.stringify({ records: viejas.slice(i, i + 10).map(r => ({ id: r.id, fields: { ESTADO: 'Cerrada' } })) }) }).catch(() => {});
+  let n = 0;
+  for (const [k, L] of Object.entries(por)) { const d = await at(COMt, { method: 'POST', body: JSON.stringify({ typecast: true, records: [{ fields: tareaPendCampos(F[k], L, hoy) }] }) }).catch(() => ({ error: 1 })); if (!d.error) n++; }
+  return { fisios: n, viejas: viejas.length };
+}
+function tareaPendCampos(nombre, L, hoy, ejemplo) {
+  return { ASUNTO: ejemplo ? `Ejemplo · lo que le llegará mañana a ${ejemplo}: ${L.length} ${L.length === 1 ? 'cosa' : 'cosas'}` : `Para cerrar: ${L.length} ${L.length === 1 ? 'cosa pendiente' : 'cosas pendientes'}`, TIPO: 'Tareas', DE: 'FISIO365', PARA: nombre, FECHA: new Date().toISOString(), MODO: 'hacer', 'REQUIERE ACCIÓN': !ejemplo, ...(ejemplo ? {} : { 'FECHA LÍMITE': hoy }),
+    CUERPO: (ejemplo ? `Así le llegará cada mañana a ${ejemplo} (con los datos de hoy). A cada fisio le llega la suya, solo si tiene algo pendiente.\n\n` : '') + `Buenos días, ${ejemplo || nombre}. Esto es lo que te quedó pendiente de los últimos días. Ve marcando lo que vayas arreglando; mañana te llegará otra con lo que siga sin hacer.${L.length > 40 ? `\n\n(Salen las 40 primeras de ${L.length}.)` : ''}`,
+    DATOS: JSON.stringify({ ...(ejemplo ? { pendEjemplo: 1 } : { pendFisio: { fecha: hoy, n: L.length } }), items: L.slice(0, 40).map(x => ({ t: x.t })) }), 'LEÍDO': '{}', HECHO: '{}', RECIBIDO: '{}', ESTADO: 'Abierta' };
+}
+// Lo pendiente de cada fisio (clave = nombre de pila en minúsculas), ya ordenado y con texto
+async function pendPorFisio() {
+  const hoy = hoyMad(), F = await fisiosActivos(), mv = (f, n) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   const dm = f => +String(f).slice(8, 10) + '/' + +String(f).slice(5, 7), nomC = n => { n = String(n || '').trim(); return n && n === n.toUpperCase() ? n.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : n; };
   const [pend, citas, llam] = await Promise.all([
     pendAhora(14).catch(e => { console.error('pendAhora', e.message); return []; }),
@@ -3632,20 +3647,15 @@ async function tareasPendFisios(forzar) {
     const e = String(nmA(r.fields.ESTADO) || '').toUpperCase(), f = String(r.fields.FECHA || '').slice(0, 10), q = /CANCEL/.test(e) ? 'canceló' : /NO ASIST/.test(e) ? 'no vino' : /REAGENDAR/.test(e) ? 'quedó por reagendar' : 'vino';
     add(pilaK(r.fields['PREF.']), { o: 4, f, t: `Explicar por qué ${nomP[pid] || 'un paciente'} no tiene próxima cita (${q} el ${dm(f)})` }); }); }
   Object.entries(llam).forEach(([k, x]) => { if (x.atr) add(k, { o: 5, f: '', t: `Hacer ${x.atr === 1 ? 'la llamada atrasada' : 'las ' + x.atr + ' llamadas atrasadas'} (Llamadas)` }); });
-  // Las de días anteriores se cierran
-  const viejas = await todosT(COMt, `filterByFormula=${encodeURIComponent("AND({HILO}='',{ESTADO}!='Cerrada',FIND('\"pendFisio\"',{DATOS}&''))")}&fields[]=ESTADO`).catch(() => []);
-  for (let i = 0; i < viejas.length; i += 10) await at(COMt, { method: 'PATCH', body: JSON.stringify({ records: viejas.slice(i, i + 10).map(r => ({ id: r.id, fields: { ESTADO: 'Cerrada' } })) }) }).catch(() => {});
-  let n = 0;
-  for (const [k, L] of Object.entries(por)) {
-    L.sort((a, b) => a.o - b.o || String(a.f).localeCompare(String(b.f)));
-    const nombre = F[k], items = L.slice(0, 40).map(x => ({ t: x.t }));
-    const d = await at(COMt, { method: 'POST', body: JSON.stringify({ typecast: true, records: [{ fields: {
-      ASUNTO: `Para cerrar: ${L.length} ${L.length === 1 ? 'cosa pendiente' : 'cosas pendientes'}`, TIPO: 'Tareas', DE: 'FISIO365', PARA: nombre, FECHA: new Date().toISOString(), MODO: 'hacer', 'REQUIERE ACCIÓN': true, 'FECHA LÍMITE': hoy,
-      CUERPO: `Buenos días, ${nombre}. Esto es lo que te quedó pendiente de los últimos días. Ve marcando lo que vayas arreglando; mañana te llegará otra con lo que siga sin hacer.${L.length > 40 ? `\n\n(Salen las 40 primeras de ${L.length}.)` : ''}`,
-      DATOS: JSON.stringify({ pendFisio: { fecha: hoy, n: L.length }, items }), 'LEÍDO': '{}', HECHO: '{}', RECIBIDO: '{}', ESTADO: 'Abierta' } }] }) }).catch(() => ({ error: 1 }));
-    if (!d.error) n++;
-  }
-  return { fisios: n, viejas: viejas.length };
+  Object.values(por).forEach(L => L.sort((a, b) => a.o - b.o || String(a.f).localeCompare(String(b.f))));
+  return { F, por };
+}
+// Una vez: a Nora, un ejemplo de lo que le llegará a Ramiro (lo lanza la primera vez que alguien abre el panel tras publicar)
+async function ejemploPendUnaVez() {
+  if (await ajuste('pend_ejemplo_nora_v1', '')) return; await guardarAjuste('pend_ejemplo_nora_v1', new Date().toISOString(), 'panel');
+  const { por } = await pendPorFisio(), L = por.ramiro || [];
+  const campos = L.length ? tareaPendCampos('Nora', L, hoyMad(), 'Ramiro') : { ...tareaPendCampos('Nora', [{ t: 'Ramiro lo tiene todo al día: mañana no le llegaría nada' }], hoyMad(), 'Ramiro'), ASUNTO: 'Ejemplo · Ramiro lo tiene todo al día' };
+  await at('tbl2qRD3WsvQVPrwX', { method: 'POST', body: JSON.stringify({ typecast: true, records: [{ fields: campos }] }) });
 }
 
 // Aviso de la mañana: cuántas llamadas tiene cada fisio para hoy (y atrasadas) → { pila: { hoy, atr } }
@@ -5064,6 +5074,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
             respuestaVista: !!F['RESPUESTA VISTA'], respAdjuntos: verAdj(F['ADJUNTOS RESPUESTA']), fecha: F.FECHA || r.createdTime || '',
             hilo: (() => { try { const h = JSON.parse(F.HILO || '[]'); return Array.isArray(h) ? h : []; } catch (e) { return []; } })(), hiloPend: !!F['HILO PENDIENTE'] }; };
         if (action === 'seg-sug-contar') {
+          { const p = ejemploPendUnaVez().catch(e => console.error('ejemplo pend', e.message)); try { require('@vercel/functions').waitUntil(p); } catch (e) {} }
           const [nuevas, resp] = await Promise.all([
             lector ? todosT(SUG, `fields[]=RESUMEN&filterByFormula=${encodeURIComponent(veApp ? "OR(AND(OR({ESTADO}='Nueva',{ESTADO}='Vista',{ESTADO}=''),LEN({NOTA}&'')=0,LEN({HILO}&'')<3),{HILO PENDIENTE})" : `AND(OR(AND(OR({ESTADO}='Nueva',{ESTADO}='Vista',{ESTADO}=''),LEN({NOTA}&'')=0,LEN({HILO}&'')<3),{HILO PENDIENTE}),${sinApp})`)}`) : [],
             todosT(SUG, `fields[]=RESUMEN&filterByFormula=${encodeURIComponent(`AND(${mias},${RESPONDIDA},NOT({RESPUESTA VISTA}))`)}`)]);
@@ -9711,6 +9722,7 @@ module.exports.entradaPorLlamar = entradaPorLlamar;
 module.exports.citasSinExplicar = citasSinExplicar;
 module.exports.llamadasPorFisio = llamadasPorFisio;
 module.exports.tareasPendFisios = tareasPendFisios;
+module.exports.ejemploPendUnaVez = ejemploPendUnaVez;
 module.exports.valesDelDia = valesDelDia;
 module.exports.avisosReservarDelDia = avisosReservarDelDia;
 module.exports.emailsResumen = emailsResumen;
