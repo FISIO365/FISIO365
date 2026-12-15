@@ -3606,7 +3606,15 @@ async function pendAhora(nd) {
       if (!ya || f < ya.fecha) M.set(key, { fisio: fz, k: c.k, t: c.t, id: it.id || '', nombre: it.nombre || '', extra: it.para ? 'te lo pasó ' + (it.paraPor || 'un compañero') : (it.extra || ''), fecha: f });
     }))));
   }
-  return [...M.values()];
+  // «Sin próxima cita»: misma regla que la agenda y «Por llamar» (citasSinExplicar). Si ya se explicó (cualquier motivo),
+  // le llamaron después, está de alta, o lo cerraron en Pendientes, ya no sale.
+  const L = [...M.values()], px = L.filter(x => x.k === 'proxima' && /^rec[A-Za-z0-9]{14}$/.test(x.id));
+  if (px.length && px.length <= 400) {
+    const rows = px.map((x, i) => ({ id: 'px' + i, fields: { 'RELACIÓN - CITA': [x.id], FECHA: x.fecha, ESTADO: 'REALIZADA' } }));
+    const sigue = await citasSinExplicar(rows).then(r => new Set(r.map(z => z.id))).catch(() => null);
+    if (sigue) { const quitar = new Set(px.filter((x, i) => !sigue.has('px' + i))); return L.filter(x => !quitar.has(x)); }
+  }
+  return L;
 }
 // Cada mañana (laborables): a cada fisio, una tarea con lo que le quedó por cerrar de los últimos 14 días. Solo si tiene algo.
 // La de ayer se cierra sola (si algo sigue pendiente, vuelve a salir en la de hoy)

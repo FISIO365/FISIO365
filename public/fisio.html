@@ -9067,7 +9067,7 @@ function mtvPicker(root,o){o=o||{};let k='';
    if(!msg)return true;g.classList.remove('falta');void g.offsetWidth;g.classList.add('falta');g.scrollIntoView({behavior:'smooth',block:'center'});toast(msg,false);if(M&&!ta.hidden)ta.focus();return false;}};
 }
 // Aplica un motivo elegido fuera de la agenda (ficha, Por llamar, «Explicar»): a «Por llamar», o se cierra con su motivo
-async function mtvAplicar(p,v){const M=v.M||mtvDe(v.k),quien=String((fisioActual&&fisioActual.nombre)||'');if(!M)throw new Error('Elige el motivo');
+async function mtvAplicar(p,v){window.__pcAhoraP={};const M=v.M||mtvDe(v.k),quien=String((fisioActual&&fisioActual.nombre)||'');if(!M)throw new Error('Elige el motivo');
  if(M.tipo==='seg'&&v.noLlamar){const ok=await nohAplicar({pacienteId:p.pacienteId,fisio:p.fisio},{mot:'mtv',txt:v.txt,mk:M.k});if(!ok)throw new Error('No se ha podido guardar');return {ok:true};}
  if(M.tipo==='seg'){const r=await agPost('seg-crear',{pacienteId:p.pacienteId,fecha:v.fecha,nota:v.nota!=null?v.nota:(v.txt||(M.rojo?'Sin próxima cita y no sabemos por qué':'')),motivo:M.k,porQue:v.txt?M.t+': '+v.txt:'',responsable:p.fisio||'',quien}).catch(()=>null);
   if(!r||!r.ok)throw new Error('No se ha podido guardar');SEG_PAC[p.pacienteId]={fecha:v.fecha,quien:r.responsable||''};return r;}
@@ -9085,7 +9085,7 @@ function nohValida(root,v){const nh=root.querySelector('.nh');if(v.mot&&v.txt.le
  nh.classList.remove('falta');void nh.offsetWidth;nh.classList.add('falta');nh.scrollIntoView({behavior:'smooth',block:'center'});
  toast(!v.mot?'Elige por qué no hace falta':'Explica por qué no hace falta',false);if(v.mot)root.querySelector('.nh-txt').focus();return false;}
 // Lo apunta: alta (etiqueta y motivo), no llegó / dejó el tratamiento (estado y motivo). «Otra cita» va en las notas de la cita
-async function nohAplicar(c,v){const lab=(NOH.find(x=>x[0]===v.mot)||[])[1]||'',quien=String((fisioActual&&fisioActual.nombre)||'');
+async function nohAplicar(c,v){window.__pcAhoraP={};const lab=(NOH.find(x=>x[0]===v.mot)||[])[1]||'',quien=String((fisioActual&&fisioActual.nombre)||'');
  if(v.mot==='otra')return true;
  // Motivo elegido pero no hace falta llamarle: solo queda apuntado en la ficha (cuenta como explicado)
  if(v.mot==='mtv'){const M=mtvDe(v.mk)||{t:'Motivo'};const r=await fetch('/api/schedule?action=nota-reagenda',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,pacienteId:c.pacienteId,nota:M.t+(v.txt?': '+v.txt:'')+' (no hace falta llamarle)',fisio:quien,motivo:v.mk})}).then(x=>x.json()).catch(()=>({ok:false}));return !!(r&&r.ok);}
