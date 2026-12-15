@@ -3618,11 +3618,19 @@ async function tareasPendFisios(forzar) {
   const viejas = await todosT(COMt, `filterByFormula=${encodeURIComponent("AND({HILO}='',{ESTADO}!='Cerrada',FIND('\"pendFisio\"',{DATOS}&''))")}&fields[]=ESTADO`).catch(() => []);
   for (let i = 0; i < viejas.length; i += 10) await at(COMt, { method: 'PATCH', body: JSON.stringify({ records: viejas.slice(i, i + 10).map(r => ({ id: r.id, fields: { ESTADO: 'Cerrada' } })) }) }).catch(() => {});
   let n = 0;
-  for (const [k, L] of Object.entries(por)) { const d = await at(COMt, { method: 'POST', body: JSON.stringify({ typecast: true, records: [{ fields: tareaPendCampos(F[k], L, hoy) }] }) }).catch(() => ({ error: 1 })); if (!d.error) n++; }
+  const de = await remitenteDir();
+  for (const [k, L] of Object.entries(por)) { const d = await at(COMt, { method: 'POST', body: JSON.stringify({ typecast: true, records: [{ fields: tareaPendCampos(F[k], L, hoy, null, de) }] }) }).catch(() => ({ error: 1 })); if (!d.error) n++; }
   return { fisios: n, viejas: viejas.length };
 }
-function tareaPendCampos(nombre, L, hoy, ejemplo) {
-  return { ASUNTO: ejemplo ? `Ejemplo · lo que le llegará mañana a ${ejemplo}: ${L.length} ${L.length === 1 ? 'cosa' : 'cosas'}` : `Para cerrar: ${L.length} ${L.length === 1 ? 'cosa pendiente' : 'cosas pendientes'}`, TIPO: 'Tareas', DE: 'FISIO365', PARA: nombre, FECHA: new Date().toISOString(), MODO: 'hacer', 'REQUIERE ACCIÓN': !ejemplo, ...(ejemplo ? {} : { 'FECHA LÍMITE': hoy }),
+// Quien firma lo automático: dirección + administración (si no hay, el primero de dirección). Por rol, no por nombre.
+async function remitenteDir() {
+  const r = await todosT(FISIOS_TABLE, `fields[]=Name&fields[]=Role&fields[]=${encodeURIComponent('DIRECCIÓN')}&fields[]=${encodeURIComponent('FECHA BAJA')}`).catch(() => []);
+  const D = (r || []).filter(f => f.fields['DIRECCIÓN'] && !f.fields['FECHA BAJA']), f = D.find(x => String(x.fields.Role || '').toLowerCase() === 'admin') || D[0];
+  const p = f ? String(f.fields.Name || '').trim().split(/\s+/)[0] : '';
+  return p ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : 'FISIO365';
+}
+function tareaPendCampos(nombre, L, hoy, ejemplo, de) {
+  return { ASUNTO: ejemplo ? `Ejemplo · lo que le llegará mañana a ${ejemplo}: ${L.length} ${L.length === 1 ? 'cosa' : 'cosas'}` : `Para cerrar: ${L.length} ${L.length === 1 ? 'cosa pendiente' : 'cosas pendientes'}`, TIPO: 'Tareas', DE: de || 'FISIO365', PARA: nombre, FECHA: new Date().toISOString(), MODO: 'hacer', 'REQUIERE ACCIÓN': !ejemplo, ...(ejemplo ? {} : { 'FECHA LÍMITE': hoy }),
     CUERPO: (ejemplo ? `Así le llegará cada mañana a ${ejemplo} (con los datos de hoy). A cada fisio le llega la suya, solo si tiene algo pendiente.\n\n` : '') + `Buenos días, ${ejemplo || nombre}. Esto es lo que te quedó pendiente de los últimos días. Ve marcando lo que vayas arreglando; mañana te llegará otra con lo que siga sin hacer.${L.length > 40 ? `\n\n(Salen las 40 primeras de ${L.length}.)` : ''}`,
     DATOS: JSON.stringify({ ...(ejemplo ? { pendEjemplo: 1 } : { pendFisio: { fecha: hoy, n: L.length } }), items: L.slice(0, 40).map(x => ({ t: x.t })) }), 'LEÍDO': '{}', HECHO: '{}', RECIBIDO: '{}', ESTADO: 'Abierta' };
 }
@@ -3656,6 +3664,10 @@ async function pendPorFisio() {
 }
 // Una vez: borrar los ejemplos de «Para cerrar» que se mandaron a Nora (con sus respuestas). Ya no se crean más.
 async function ejemploPendUnaVez() {
+  // Una vez: las tareas «Para cerrar» ya enviadas por «FISIO365» pasan a salir como enviadas por dirección
+  if (!(await ajuste('pend_de_v1', ''))) { await guardarAjuste('pend_de_v1', new Date().toISOString(), 'panel');
+    try { const de = await remitenteDir(); if (de !== 'FISIO365') { const rs = await todosT('tbl2qRD3WsvQVPrwX', 'fields[]=DE&fields[]=DATOS'); const ids = rs.filter(r => r.fields.DE === 'FISIO365' && /"pendFisio"/.test(String(r.fields.DATOS || ''))).map(r => r.id);
+      for (let i = 0; i < ids.length; i += 10) await at('tbl2qRD3WsvQVPrwX', { method: 'PATCH', body: JSON.stringify({ records: ids.slice(i, i + 10).map(id => ({ id, fields: { DE: de } })) }) }); console.log('pend DE', de, ids.length); } } catch (e) { console.error('pend DE', e.message); } }
   if (await ajuste('pend_ejemplo_borrado_v1', '')) return; await guardarAjuste('pend_ejemplo_borrado_v1', new Date().toISOString(), 'panel');
   const rs = await todosT('tbl2qRD3WsvQVPrwX', 'fields[]=HILO&fields[]=DATOS');
   const raices = rs.filter(r => !r.fields.HILO && /"pendEjemplo"/.test(String(r.fields.DATOS || ''))).map(r => r.id);

@@ -12679,6 +12679,9 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
      const mo=R.filter(x=>x.mot&&!x.quitar&&x.f&&dd(x.f,g.f)<=3).sort((a,b)=>dd(a.f,g.f)-dd(b.f,g.f))[0];
      if(mo){const m0=mtvDe(mo.mk);g.k=mo.mk||g.k;g.t='Entró en «Por llamar»'+(m0?' · '+m0.t:'');g.l1=mo.mx||'';g.s=[mo.q?'Apuntó '+mo.q:'',g.quien?'para '+g.quien:'',g.fl?'llamar el '+fT(g.fl):''].filter(Boolean).join(' · ');g.ed2=mo.ed?'m':'';mo.quitar=1;}
      else if(g.nota)g.l1=g.nota,g.s=[g.quien?'Para '+g.quien:'',g.fl?'llamar el '+fT(g.fl):''].filter(Boolean).join(' · ');});
+    // Una cita anulada sin motivo ni llamada solo cuenta si después no ha vuelto (si luego vino o tiene cita, ya no aporta nada)
+    {const vuelve=f=>(d.citas||[]).some(c=>{const e=String(c.estado||'').toUpperCase();return String(c.fecha||'')>f&&(/REALIZADA/.test(e)||/PENDIENTE|CONFIRMADA/.test(e));});
+     R.forEach(c=>{if(c.cita&&!c.conMot&&!c.conSeg&&vuelve(c.f))c.quitar=1;});}
     for(let i=R.length-1;i>=0;i--)if(R[i].quitar)R.splice(i,1);}
    // En orden, como una historia: de la primera visita a lo último (lo que no tiene hora va al final de su día)
    R.sort((a,b)=>(String(a.f)+(a.h||'23:59')).localeCompare(String(b.f)+(b.h||'23:59')));
