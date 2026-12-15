@@ -12682,7 +12682,7 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
    (P.porQueHist||[]).forEach(x=>{if(!x||!x.t)return;const k0=mtvLimpia(x.t);if(!k0||vistos.has(k0))return;vistos.add(k0);mot(x.f,x.q,x.t);});
    if(P.porQue&&!enHoy){mot(P.porQueFecha,P.porQueFisio,P.porQue);R[R.length-1].ed='m';}
    // Si le dieron cita (agenda, enlace o app) sale solo de «Por llamar»: aquí se ve como «Ha cogido cita», no como una llamada
-   (d.llamadas||[]).forEach(u=>{const wa=/^WhatsApp/i.test(String(u.nota||'')),cita=/RECUPERADA/i.test(String(u.resultado||''))&&/^(Cita dada|Reserv)/i.test(String(u.nota||''));R.push({f:u.fecha,h:u.hora,ll:1,nt:String(u.nota||''),ed:u.id?'l:'+u.id:'',k:wa?'wa':cita?'otra':'tel',t:wa?(u.quien?quienNom(u.quien)+' le escribió por WhatsApp':'WhatsApp enviado'):cita?'Reservó cita':(u.quien?quienNom(u.quien)+' le llamó · ':'Llamada · ')+resTxtG(u.resultado).toLowerCase(),s:[(wa||!cita)&&u.quien?'':u.quien?quienNom(u.quien):'',String(u.nota||'').replace(/^WhatsApp enviado:\s*/i,'')].filter(Boolean).join(' · ')});});
+   (d.llamadas||[]).forEach(u=>{const wa=/^WhatsApp/i.test(String(u.nota||'')),cita=/RECUPERADA/i.test(String(u.resultado||''))&&/^(Cita dada|Reserv)/i.test(String(u.nota||''));R.push({f:u.fecha,h:u.hora,ll:1,nt:String(u.nota||''),ed:u.id?'l:'+u.id:'',k:wa?'wa':cita?'otra':'tel',t:wa?(/^WhatsApp\s+enviado/i.test(String(u.nota||''))?(u.quien?quienNom(u.quien)+' le escribió por WhatsApp':'WhatsApp enviado'):/RECUPERADA/i.test(String(u.resultado||''))?'Cogió cita por WhatsApp':(u.quien?quienNom(u.quien)+' habló por WhatsApp':'Por WhatsApp')+(resTxtG(u.resultado)?' · '+resTxtG(u.resultado).toLowerCase():'')):cita?'Reservó cita':(u.quien?quienNom(u.quien)+' le llamó · ':'Llamada · ')+resTxtG(u.resultado).toLowerCase(),s:[(wa||!cita)&&u.quien?'':u.quien?quienNom(u.quien):'',String(u.nota||'').replace(/^WhatsApp(\s+enviado)?:?\s*/i,'')].filter(Boolean).join(' · ')});});
    // Lo que ya sale en «Hoy» (motivo y explicación) no se repite en la nota de la llamada
    if(enHoy)R.forEach(u=>{if(!u.ll||!u.nt.includes(pqAhora))return;const parts=String(u.s||'').split(' · ').map(x=>x.includes(pqAhora)?'':x).filter(Boolean);u.s=parts.join(' · ');});
    // Si la explicación ya está en la llamada o el WhatsApp de ese día, no sale otra vez aparte
@@ -13130,9 +13130,10 @@ const RS_OP=[['rec','Ha cogido cita','Sale de la lista'],['nc','No contesta','Se
 // «Cerrar»: por qué ya no hay que llamarle
 const RS_FIN=[['nc','No contesta (varias veces)'],['noq','No quiere seguir'],['bien','Ya está bien (alta)'],['otro','Otro motivo']];
 function abrirResultadoSeg(it,onSave){
- let res='',ncCerrar=false,fin='';const n0=+it.intentos||0;
+ let res='',ncCerrar=false,fin='',canal='';const n0=+it.intentos||0;
  const m=hzModal(`<div class="hz-top"><div><small>¿Qué ha pasado?</small><b>${escH(it.nombre)}</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
   <div class="hz-tipos rs-tipos">${RS_OP.map(([k,t,d])=>`<button type="button" data-v="${k}"><b>${t}</b><small style="display:block;font-weight:400;font-size:11.5px;color:#9b8f86;margin-top:2px">${d}</small></button>`).join('')}</div>
+  <div class="rs-canal" hidden><div class="hz-lab">¿Por dónde?</div><div class="seg-rap rs-canb"><button type="button" data-c="tel">Llamada</button><button type="button" data-c="wa">WhatsApp</button></div></div>
   ${n0?`<div class="sgr-int rs-int" hidden><b>Sería la ${n0+1}.ª vez que no contesta</b>Lo normal es cerrar y mandarle un WhatsApp para que sepa que estamos aquí.<div class="seg-rap" style="margin:8px 0 0"><button type="button" data-c="1">Cerrar y mandarle un WhatsApp</button><button type="button" data-c="0">Intentarlo una vez más</button></div></div>`:''}
   <div class="seg-nf" hidden><div class="hz-lab rs-nfq">¿Cuándo volver a llamar?</div><div class="seg-rap">${[['Mañana',1],['En 3 días',3],['En 1 semana',7],['En 2 semanas',14]].map(([t,d])=>`<button type="button" data-d="${d}">${t}</button>`).join('')}</div><input type="date" class="seg-f" value="${segIso(3)}" min="${segIso(0)}"></div>
   <div class="rs-mot" hidden></div>
@@ -13152,12 +13153,16 @@ function abrirResultadoSeg(it,onSave){
  m.querySelectorAll('.seg-nf .seg-rap button').forEach(b=>b.onclick=()=>{f.value=segIso(+b.dataset.d);pintaF();});f.onchange=pintaF;
  const pinta=()=>{m.querySelectorAll('.rs-tipos button').forEach(x=>x.classList.toggle('on',x.dataset.v===res));
   if(ri){ri.hidden=res!=='nc';ri.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',(x.dataset.c==='1')===ncCerrar));}
-  nf.hidden=!(res==='wa'||(res==='nc'&&!ncCerrar));m.querySelector('.rs-fin').hidden=res!=='fin';m.querySelectorAll('.rs-finb button').forEach(x=>x.classList.toggle('on',x.dataset.f===fin));m.querySelector('.rs-nfq').textContent=res==='wa'?'¿Cuándo lo volvemos a mirar?':'¿Cuándo volver a llamar?';rm.hidden=res!=='mot';};
+  nf.hidden=!(res==='wa'||(res==='nc'&&!ncCerrar));m.querySelector('.rs-fin').hidden=res!=='fin';m.querySelectorAll('.rs-finb button').forEach(x=>x.classList.toggle('on',x.dataset.f===fin));m.querySelector('.rs-nfq').textContent=res==='wa'?'¿Cuándo lo volvemos a mirar?':'¿Cuándo volver a llamar?';rm.hidden=res!=='mot';
+  // ¿Llamada o WhatsApp? Solo cuando ha contestado o se cierra (no contesta = llamada; le he escrito = WhatsApp)
+  const cv=m.querySelector('.rs-canal');cv.hidden=!['rec','mot','fin'].includes(res);cv.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.c===canal));};
+ m.querySelectorAll('.rs-canb button').forEach(x=>x.onclick=()=>{canal=x.dataset.c;pinta();});
  m.querySelectorAll('.rs-tipos button').forEach(b=>b.onclick=()=>{res=b.dataset.v;if(res==='nc'&&n0)ncCerrar=true;pinta();});
  if(ri)ri.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>{ncCerrar=x.dataset.c==='1';pinta();});
  m.querySelectorAll('.rs-finb button').forEach(x=>x.onclick=()=>{fin=x.dataset.f;pinta();if(fin==='otro')m.querySelector('.rs-nota').focus();});
  m.querySelector('.hz-x').onclick=()=>m.remove();
  m.querySelector('.hz-ok').onclick=async e=>{if(!res){toast('Elige qué ha pasado',false);return;}
+  if(['rec','mot','fin'].includes(res)&&!canal){toast('Elige si fue por llamada o por WhatsApp',false);return;}
   let v=null;if(res==='mot'){if(!mt.valida())return;v=mt.get();}
   if(res==='fin'&&!fin){toast('Elige por qué ya no hay que llamarle',false);return;}
   if(res==='fin'&&fin==='otro'&&m.querySelector('.rs-nota').value.trim().length<3){toast('Escribe el motivo en la nota',false);m.querySelector('.rs-nota').focus();return;}
@@ -13174,6 +13179,8 @@ function abrirResultadoSeg(it,onSave){
     :M.tipo==='seg'?{...base,resultado:'Volver a llamar',nota:nt,nuevaFecha:v.fecha,motivo:M.k,porQue:pq}
     :M.tipo==='pack'?{...base,resultado:'Pendiente de respuesta',nota:'Tiene pack y dijo que avisaría'+(v.txt?': '+v.txt:'')+(n1?' · '+n1:''),nuevaFecha:segIso(7),motivo:'pack',porQue:'Avisará cuando pueda (tiene pack)'+(v.txt?': '+v.txt:'')}
     :{...base,resultado:M.k==='alta'?'Alta':'No volver a llamar',nota:nt,motivo:M.k,porQue:pq};}
+  // Por WhatsApp: la nota empieza por «WhatsApp» y así sale en su recorrido como WhatsApp, no como llamada
+  if(res==='wa'||(canal==='wa'&&['rec','mot','fin'].includes(res)))body.nota=(res==='wa'?'WhatsApp enviado':'WhatsApp')+(body.nota?': '+body.nota:'');
   // WhatsApp al cerrar por no contestar: se abre antes de guardar (si no, el navegador lo bloquea)
   if(res==='nc'&&ncCerrar&&it.tel){const nom=capTit(String(it.nombre||'').split(' ')[0]);window.open(`https://wa.me/${segTel(it.tel)}?text=${encodeURIComponent(`Hola ${nom}, te hemos llamado un par de veces para saber qué tal sigues. Cuando quieras retomar, escríbenos y te buscamos hueco. Un abrazo, FISIO365`)}`,'_blank');}
   const b=e.target;b.disabled=true;b.textContent='Guardando…';
@@ -13223,20 +13230,22 @@ function abrirEditarSeg(it,onSave){
 }
 function abrirEditarLlamada(x,onSave){
  const inv={'CITA RECUPERADA':'Cita recuperada','VOLVER A LLAMAR':'Volver a llamar','NC - VOLVER A LLAMAR':'No contesta','PENDIENTE RESPUESTA':'Pendiente de respuesta','ALTA':'Alta'};
- let res=inv[x.resultado]||'';
- const m=hzModal(`<div class="hz-top"><div><small>Llamada del ${segFecha(x.fecha)}${x.hora?' a las '+x.hora:''}</small><b>${escH(x.nombre)}</b></div><button type="button" class="hz-x">✕</button></div>
+ let res=inv[x.resultado]||'';const waEnv=/^WhatsApp\s+enviado/i.test(String(x.nota||''));let canal=/^WhatsApp/i.test(String(x.nota||''))?'wa':'tel';
+ const m=hzModal(`<div class="hz-top"><div><small>${/^WhatsApp/i.test(String(x.nota||''))?'WhatsApp':'Llamada'} del ${segFecha(x.fecha)}${x.hora?' a las '+x.hora:''}</small><b>${escH(x.nombre)}</b></div><button type="button" class="hz-x">✕</button></div>
   <div class="hz-tipos">${SEG_RES.filter(t=>!/^(Tiene pack|Quitar:)/.test(t)).map(t=>`<button type="button" data-v="${t}">${t}</button>`).join('')}</div>
-  <div class="hz-lab">¿Quién llamó?</div><div class="seg-rap seg-quien"></div>
+  <div class="rs-canal"><div class="hz-lab">¿Por dónde?</div><div class="seg-rap rs-canb"><button type="button" data-c="tel">Llamada</button><button type="button" data-c="wa">WhatsApp</button></div></div>
+  <div class="hz-lab">¿Quién?</div><div class="seg-rap seg-quien"></div>
   <button type="button" class="exp-seg ll-resena${x.resena?' on':''}"><i></i>Le pidió reseña</button>
-  <div class="hz-lab">Nota</div><textarea class="seg-n" rows="2">${escH(x.nota||'')}</textarea>
+  <div class="hz-lab">Nota</div><textarea class="seg-n" rows="2">${escH(String(x.nota||'').replace(/^WhatsApp(\s+enviado)?:?\s*/i,''))}</textarea>
   <div class="hz-bts"><button type="button" class="hz-re">Volver a «Por llamar»</button><button type="button" class="hz-ok">Guardar</button></div>`);
- const pt=()=>m.querySelectorAll('.hz-tipos button').forEach(b=>b.classList.toggle('on',b.dataset.v===res));pt();
+ const pt=()=>{m.querySelectorAll('.hz-tipos button').forEach(b=>b.classList.toggle('on',b.dataset.v===res));m.querySelectorAll('.rs-canb button').forEach(b=>b.classList.toggle('on',b.dataset.c===canal));};pt();
+ m.querySelectorAll('.rs-canb button').forEach(b=>b.onclick=()=>{canal=b.dataset.c;pt();});
  m.querySelectorAll('.hz-tipos button').forEach(b=>b.onclick=()=>{res=b.dataset.v;pt();});
  m.querySelector('.hz-x').onclick=()=>m.remove();
  const getQ=chipsQuien(m,'.seg-quien',quienNom(x.quien));
  let resena=!!x.resena;{const br=m.querySelector('.ll-resena');br.onclick=()=>{resena=!resena;br.classList.toggle('on',resena);};}
  const enviar=async(reabrir,b)=>{b.disabled=true;
-  try{const d=await (await fetch('/api/schedule?action=seg-editar-llamada',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,id:x.id,segId:x.segId,pacienteId:x.pacienteId,resultado:res,nota:m.querySelector('.seg-n').value,quien:getQ(),resena,reabrir})})).json();if(!d.ok)throw 0;
+  try{const d=await (await fetch('/api/schedule?action=seg-editar-llamada',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,id:x.id,segId:x.segId,pacienteId:x.pacienteId,resultado:res,nota:(()=>{const t=m.querySelector('.seg-n').value.trim();return canal==='wa'?(waEnv?'WhatsApp enviado':'WhatsApp')+(t?': '+t:''):t;})(),quien:getQ(),resena,reabrir})})).json();if(!d.ok)throw 0;
    toast(reabrir?'Vuelve a estar en «Por llamar»':'Guardado',true);m.remove();onSave&&onSave();}catch(err){b.disabled=false;toast('No se ha podido guardar',false);}};
  m.querySelector('.hz-ok').onclick=e=>enviar(false,e.target);
  m.querySelector('.hz-re').onclick=e=>enviar(true,e.target);
@@ -15578,6 +15587,7 @@ async function cursoEquipoUno(box,CID){const R=WIKI_RUTAS.find(x=>x.id===CID);if
 // ── School: «Enséñamelo» (lleva a la pantalla real y señala dónde tocar) y Novedades ──
 // NOVEDADES: cada cambio de la app que note el equipo se apunta aquí (lo más nuevo arriba). Ver CLAUDE.md del proyecto.
 const NOVEDADES=[
+ {f:'2026-12-15',t:'«Apuntar llamada o mensaje»: si ha contestado, ahora eliges si fue por llamada o por WhatsApp (antes todo salía como llamada). Si alguno quedó mal, ábrelo con el lápiz y cámbialo a WhatsApp.'},
  {f:'2026-12-15',t:'Ficha › Seguimiento: ahora es una sola línea del tiempo. Arriba «Ahora» (cómo está hoy) y debajo todo lo que ha pasado, de lo más reciente a la primera visita. «Apuntar llamada o mensaje» está encima de todo.'},
  {f:'2026-12-15',t:'Ficha › Seguimiento: nuevo «Apuntar llamada o mensaje», siempre a mano (aunque el paciente no esté en «Por llamar»). Para apuntar una llamada, un WhatsApp o lo que te ha contestado.'},
  {f:'2026-12-14',t:'Llamadas: nuevo botón «Empezar a llamar». Te va poniendo los pacientes uno a uno con lo que hay que saber (motivo, última sesión, última llamada); apuntas qué ha pasado y pasa al siguiente.',aviso:1,ver:{sec:'tar',pasos:[{el:'.tar-top .seg-tabs button[data-v="seg"]',txt:'Llamadas.'},{el:'.ml-go',txt:'Empieza por aquí.'}]}},
