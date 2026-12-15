@@ -13238,7 +13238,7 @@ function abrirEditarLlamada(x,onSave){
   <div class="hz-lab">¿Quién?</div><div class="seg-rap seg-quien"></div>
   <button type="button" class="exp-seg ll-resena${x.resena?' on':''}"><i></i>Le pidió reseña</button>
   <div class="hz-lab">Nota</div><textarea class="seg-n" rows="2">${escH(String(x.nota||'').replace(/^WhatsApp(\s+enviado)?:?\s*/i,''))}</textarea>
-  <div class="hz-bts"><button type="button" class="hz-re hz-bor">Borrar</button><button type="button" class="hz-re">Volver a «Por llamar»</button><button type="button" class="hz-ok">Guardar</button></div>`);
+  <div class="hz-bts"><button type="button" class="hz-re hz-bor">Borrar</button><button type="button" class="hz-re hz-reab">Volver a «Por llamar»</button><button type="button" class="hz-ok">Guardar</button></div>`);
  // Borrar: para lo que se apuntó por error (no deja rastro en su recorrido)
  m.querySelector('.hz-bor').onclick=async e=>{if(!await pregunta('¿Borrar este contacto? Desaparece de su seguimiento.',{si:'Borrar',peligro:true}))return;const b=e.target;b.disabled=true;
   try{const d=await (await fetch('/api/schedule?action=seg-editar-llamada',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,id:x.id,borrar:true})})).json();if(!d.ok)throw new Error(d.error||'');toast('Borrado',true);m.remove();onSave&&onSave();}catch(err){b.disabled=false;toast('No se ha podido borrar'+(err&&err.message?': '+err.message:''),false);}};
@@ -13252,7 +13252,7 @@ function abrirEditarLlamada(x,onSave){
   try{const d=await (await fetch('/api/schedule?action=seg-editar-llamada',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,id:x.id,segId:x.segId,pacienteId:x.pacienteId,resultado:res,nota:(()=>{const t=m.querySelector('.seg-n').value.trim();return canal==='wa'?(waEnv?'WhatsApp enviado':'WhatsApp')+(t?': '+t:''):t;})(),quien:getQ(),resena,reabrir})})).json();if(!d.ok)throw 0;
    toast(reabrir?'Vuelve a estar en «Por llamar»':'Guardado',true);m.remove();onSave&&onSave();}catch(err){b.disabled=false;toast('No se ha podido guardar',false);}};
  m.querySelector('.hz-ok').onclick=e=>enviar(false,e.target);
- m.querySelector('.hz-re').onclick=e=>enviar(true,e.target);
+ m.querySelector('.hz-reab').onclick=e=>enviar(true,e.target);
 }
 const SEG_IC_TEL='<svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
 function notasExpandibles(box){box.querySelectorAll('.tk-nota').forEach(n=>{if(n.dataset.ok)return;n.dataset.ok=1;requestAnimationFrame(()=>{if(n.scrollHeight<=n.clientHeight+2)return;const b=document.createElement('button');b.type='button';b.className='tk-mas';b.textContent='Ver más';n.after(b);const t=e=>{e.stopPropagation();const ab=n.classList.toggle('abierta');b.textContent=ab?'Ver menos':'Ver más';};b.onclick=t;n.onclick=t;});});}
