@@ -8598,9 +8598,10 @@ Devuelve solo el texto del mensaje, sin comillas.`;
         return res.status(200).json({ ok: !d.error });
       }
       if (action === 'seg-editar-llamada') {
-        if (!/^rec[A-Za-z0-9]{14}$/.test(q.id || '')) return res.status(400).json({ ok: false });
+        console.log('editar-llamada', JSON.stringify({ id: q.id, borrar: !!q.borrar, res: q.resultado }));
+        if (!/^rec[A-Za-z0-9]{14}$/.test(q.id || '')) return res.status(400).json({ ok: false, error: 'Contacto sin id' });
         // Borrar un contacto apuntado por error (llamada o WhatsApp): solo esa fila de LLAMADAS
-        if (q.borrar) { const d = await at(`${LLA}/${q.id}`, { method: 'DELETE' }); return res.status(200).json({ ok: !d.error, error: d.error && d.error.message }); }
+        if (q.borrar) { const d = await at(`${LLA}/${q.id}`, { method: 'DELETE' }); console.log('borrar-llamada', q.id, JSON.stringify(d).slice(0, 300)); return res.status(200).json({ ok: !d.error, error: d.error && d.error.message }); }
         const MAP = { 'Cita recuperada': 'CITA RECUPERADA ', 'Volver a llamar': 'VOLVER A LLAMAR', 'No contesta': 'NC - VOLVER A LLAMAR', 'Pendiente de respuesta': 'PENDIENTE RESPUESTA ', 'Alta': 'ALTA', 'No volver a llamar': 'NO VOLVER A LLAMAR' };
         const f = {}; if (q.resultado) f.RESULTADO = MAP[q.resultado] || q.resultado; if (q.nota != null) f.NOTAS = String(q.nota); if (q.resena != null) f['RESEÑA'] = !!q.resena; { const qm = { jonathan: 'JONY', jony: 'JONY', sara: 'SARA', ramiro: 'RAMIRO', nora: 'NORA', juan: 'JUAN' }[String(q.quien || '').split(' ')[0].toLowerCase()] || String(q.quien || '').trim().split(' ')[0].toUpperCase(); if (qm) f['QUIEN LLAMA'] = qm; }
         const d = await at(`${LLA}/${q.id}`, { method: 'PATCH', body: JSON.stringify({ fields: f, typecast: true }) });

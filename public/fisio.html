@@ -13241,7 +13241,7 @@ function abrirEditarLlamada(x,onSave){
   <div class="hz-bts"><button type="button" class="hz-re hz-bor">Borrar</button><button type="button" class="hz-re">Volver a «Por llamar»</button><button type="button" class="hz-ok">Guardar</button></div>`);
  // Borrar: para lo que se apuntó por error (no deja rastro en su recorrido)
  m.querySelector('.hz-bor').onclick=async e=>{if(!await pregunta('¿Borrar este contacto? Desaparece de su seguimiento.',{si:'Borrar',peligro:true}))return;const b=e.target;b.disabled=true;
-  try{const d=await (await fetch('/api/schedule?action=seg-editar-llamada',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,id:x.id,borrar:true})})).json();if(!d.ok)throw 0;toast('Borrado',true);m.remove();onSave&&onSave();}catch(err){b.disabled=false;toast('No se ha podido borrar',false);}};
+  try{const d=await (await fetch('/api/schedule?action=seg-editar-llamada',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,id:x.id,borrar:true})})).json();if(!d.ok)throw new Error(d.error||'');toast('Borrado',true);m.remove();onSave&&onSave();}catch(err){b.disabled=false;toast('No se ha podido borrar'+(err&&err.message?': '+err.message:''),false);}};
  const pt=()=>{m.querySelectorAll('.hz-tipos button').forEach(b=>b.classList.toggle('on',b.dataset.v===res));m.querySelectorAll('.rs-canb button').forEach(b=>b.classList.toggle('on',b.dataset.c===canal));};pt();
  m.querySelectorAll('.rs-canb button').forEach(b=>b.onclick=()=>{canal=b.dataset.c;pt();});
  m.querySelectorAll('.hz-tipos button').forEach(b=>b.onclick=()=>{res=b.dataset.v;pt();});
