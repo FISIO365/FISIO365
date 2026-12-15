@@ -381,6 +381,7 @@ ul.tc li.fl b::after{content:' →';color:#c2552e}
 .fsg-tl .fsg-it.ed:not(:last-of-type)::before{left:22.5px}
 .ag-sgr[hidden],.ag-decl[hidden],.ag-noh[hidden],.ag-sgo[hidden],.ag-pkn[hidden],.ag-mtv[hidden]{display:none!important}
 .fsg-it small.fsg-l1{color:#7a4a33;font-weight:500}
+.hz-bts .hz-bor{color:#b3261e;border-color:#f0c4bf;margin-right:auto}
 .fsg-it small.fsg-sub{display:flex;gap:7px;align-items:flex-start;margin-top:8px;padding-top:8px;border-top:1px solid #f1e9e2}
 .fsg-it small.fsg-sub b{font-weight:600;color:#3a302a}
 .fsg-subi{flex:none;display:inline-flex;margin-top:1px}.fsg-subi svg{width:14px;height:14px}.fsg-it small.fsg-l3{color:#c2552e;font-weight:500;margin-top:2px}
@@ -13237,7 +13238,10 @@ function abrirEditarLlamada(x,onSave){
   <div class="hz-lab">¿Quién?</div><div class="seg-rap seg-quien"></div>
   <button type="button" class="exp-seg ll-resena${x.resena?' on':''}"><i></i>Le pidió reseña</button>
   <div class="hz-lab">Nota</div><textarea class="seg-n" rows="2">${escH(String(x.nota||'').replace(/^WhatsApp(\s+enviado)?:?\s*/i,''))}</textarea>
-  <div class="hz-bts"><button type="button" class="hz-re">Volver a «Por llamar»</button><button type="button" class="hz-ok">Guardar</button></div>`);
+  <div class="hz-bts"><button type="button" class="hz-re hz-bor">Borrar</button><button type="button" class="hz-re">Volver a «Por llamar»</button><button type="button" class="hz-ok">Guardar</button></div>`);
+ // Borrar: para lo que se apuntó por error (no deja rastro en su recorrido)
+ m.querySelector('.hz-bor').onclick=async e=>{if(!await pregunta('¿Borrar este contacto? Desaparece de su seguimiento.',{si:'Borrar',peligro:true}))return;const b=e.target;b.disabled=true;
+  try{const d=await (await fetch('/api/schedule?action=seg-editar-llamada',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,id:x.id,borrar:true})})).json();if(!d.ok)throw 0;toast('Borrado',true);m.remove();onSave&&onSave();}catch(err){b.disabled=false;toast('No se ha podido borrar',false);}};
  const pt=()=>{m.querySelectorAll('.hz-tipos button').forEach(b=>b.classList.toggle('on',b.dataset.v===res));m.querySelectorAll('.rs-canb button').forEach(b=>b.classList.toggle('on',b.dataset.c===canal));};pt();
  m.querySelectorAll('.rs-canb button').forEach(b=>b.onclick=()=>{canal=b.dataset.c;pt();});
  m.querySelectorAll('.hz-tipos button').forEach(b=>b.onclick=()=>{res=b.dataset.v;pt();});
@@ -15587,6 +15591,7 @@ async function cursoEquipoUno(box,CID){const R=WIKI_RUTAS.find(x=>x.id===CID);if
 // ── School: «Enséñamelo» (lleva a la pantalla real y señala dónde tocar) y Novedades ──
 // NOVEDADES: cada cambio de la app que note el equipo se apunta aquí (lo más nuevo arriba). Ver CLAUDE.md del proyecto.
 const NOVEDADES=[
+ {f:'2026-12-15',t:'Ficha › Seguimiento: un contacto apuntado por error se puede borrar. Ábrelo con el lápiz y dale a «Borrar».'},
  {f:'2026-12-15',t:'«Apuntar llamada o mensaje»: si ha contestado, ahora eliges si fue por llamada o por WhatsApp (antes todo salía como llamada). Si alguno quedó mal, ábrelo con el lápiz y cámbialo a WhatsApp.'},
  {f:'2026-12-15',t:'Ficha › Seguimiento: ahora es una sola línea del tiempo. Arriba «Ahora» (cómo está hoy) y debajo todo lo que ha pasado, de lo más reciente a la primera visita. «Apuntar llamada o mensaje» está encima de todo.'},
  {f:'2026-12-15',t:'Ficha › Seguimiento: nuevo «Apuntar llamada o mensaje», siempre a mano (aunque el paciente no esté en «Por llamar»). Para apuntar una llamada, un WhatsApp o lo que te ha contestado.'},
