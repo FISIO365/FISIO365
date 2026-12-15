@@ -12733,8 +12733,10 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
    // Solo su historia (primera visita, sesiones, última visita) y lo último que ha pasado después: lo demás estorba
    const ultV=(R.find(x=>x.rec&&/^Última visita|^Primera visita · de momento/.test(x.t))||{}).f||'';
    const ultimo=R.find(x=>!x.rec&&!/^Próxima cita/.test(x.t)&&String(x.f||'')>=ultV);
-   // Se ven: sus sesiones, las citas que se quedaron sin hacer (con su motivo), lo último que ha pasado y, si tiene, su próxima cita
-   const vista=R.filter(x=>x.rec||x.cita||x===ultimo||(e&&e.ok&&/^Próxima cita/.test(x.t)));
+   // Se ven: sus sesiones, la última cita que se quedó sin hacer (con su motivo), lo último que ha pasado y, si tiene, su próxima cita
+   // De las citas sin hacer solo cuenta la última (R va de lo más reciente a lo más antiguo)
+   const ultCita=R.find(x=>x.cita);
+   const vista=R.filter(x=>x.rec||x===ultCita||x===ultimo||(e&&e.ok&&/^Próxima cita/.test(x.t)));
    const L2=vista.map(it).join('');
    box.innerHTML=`<div class="fp-bt"><h3>Seguimiento</h3></div>
     <div class="fsg-row fsg-rnuevo"><div class="fsg-fc"></div><button type="button" class="fsg-nuevo" data-a="res">＋ Apuntar llamada o mensaje <small>Le has llamado, le has escrito o te ha contestado</small></button></div>
