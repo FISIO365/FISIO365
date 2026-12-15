@@ -378,7 +378,7 @@ ul.tc li.fl b::after{content:' →';color:#c2552e}
 .fsg-mes{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#c2552e;margin:12px 0 2px;padding-left:40px}.fsg-tl{margin-top:14px}
 .fsg-it.ed{cursor:pointer;border-radius:12px;transition:background .15s;margin:0 -8px;padding-left:8px!important;padding-right:8px!important}.fsg-it.ed:hover{background:#fdf8f4}.fsg-it{position:relative}.fsg-it>div{flex:1;min-width:0}
 .fsg-edb{order:3;flex:none;align-self:center;width:30px;height:30px;border-radius:50%;border:1px solid #efd9cc;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.75}.fsg-it.ed:hover .fsg-edb{opacity:1;border-color:#c2552e}.fsg-edb svg{width:14px;height:14px;fill:none;stroke:#c2552e;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
-.fsg-tl .fsg-it.ed:not(:last-of-type)::before{left:22.5px}
+.fsg-tl .fsg-row:not(:last-child) .fsg-it.ed::before{left:22.5px}
 .ag-sgr[hidden],.ag-decl[hidden],.ag-noh[hidden],.ag-sgo[hidden],.ag-pkn[hidden],.ag-mtv[hidden]{display:none!important}
 .fsg-it small.fsg-l1{color:#7a4a33;font-weight:500}
 .hz-bts .hz-bor{color:#b3261e;border-color:#f0c4bf;margin-right:auto}
@@ -12681,7 +12681,7 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
     else if(n){const u=re[0],p0=re[n-1];
      R.push({rec:1,f:u.fecha,h:u.hora,ed:'c:'+u.id,k:'alta',t:`Última visita · sesión ${n}`,s:[con(u),pack].filter(Boolean).join(' · ')});
      if(n>2){const mid=re.slice(1,n-1),fs=mid.slice().reverse().map(c=>segFecha(c.fecha).replace(/^\S+\s/,''));
-      R.push({rec:1,f:mid[0].fecha,h:mid[0].hora,k:'otra',t:n===3?'Sesión 2':`Sesiones 2 a ${n-1}`,s:fs.join(', ')});}
+      R.push({rec:1,f:mid[0].fecha,k:'otra',t:n===3?'Sesión 2':`Sesiones 2 a ${n-1}`,s:fs.join(', ')});}
      R.push({rec:1,f:p0.fecha,h:p0.hora,ed:'c:'+p0.id,k:'mejor',t:'Primera visita',s:con(p0),l1:aQue});}}
    const mot=(f,q,t)=>{const m=mtvDeTxt(t),mx=mtvLimpia(t);R.push({f:String(f||'').slice(0,10),mot:1,mk:m?m.k:'',k:m?m.k:'nota',mt:m?m.t:'',mx,q,t:m?'Motivo: '+m.t:'Explicación apuntada',s:[q,mx].filter(Boolean).join(' · ')});};
    // Cada explicación sale una vez: la de ahora va arriba, en «Hoy» (si sale); las antiguas iguales no se repiten
@@ -12728,11 +12728,11 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
     return `<div class="fsg-row"><div class="fsg-fc">${fCol(x.f)}</div><div class="fsg-it${x.ed||x.ed2?' ed':''}"${x.ed||x.ed2?` data-ed="${escH(x.ed2||x.ed)}" data-ed1="${escH(x.ed||'')}"`:''}><span class="fsg-ic">${ico(x.k)}</span>${x.ed||x.ed2?'<button type="button" class="fsg-edb" aria-label="Editar"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>':''}<div><b>${escH(limpiaT(x.t)+(x.mot2?' · '+x.mot2.replace(/^Motivo:\s*/,'').toLowerCase():''))}</b>${det?`<small>${corta(det,90)}</small>`:''}${x.l1?`<small class="fsg-l1">«${corta(frase(String(x.l1).replace(/^Motivo:\s*[^·]+·\s*/,'')),140)}»</small>`:''}${(x.sub||[]).map(y=>`<small class="fsg-sub"${y.ed?` data-sed="${escH(y.ed)}"`:''}><span class="fsg-subi">${ico(y.k)}</span><span><b>${escH(limpiaT(y.t))}</b>${(()=>{const dt=[y.h&&y.h!=='23:59'?String(y.h).slice(0,5):'',frase(y.s)].filter(Boolean).join(' · ');return dt?' · '+corta(dt,80):'';})()}</span></small>`).join('')}</div></div></div>`;};
    // «Ahora»: su situación actual, primer punto del recorrido (si tiene cita, ya lo dice la próxima cita)
    const ahora=e&&!e.ok?`<div class="fsg-row"><div class="fsg-fc fsg-hoy">Hoy</div><div class="fsg-it fsg-now${e.rojo?' rojo':''}"><span class="fsg-ic">${ico(e.k)}</span><div><b>${escH(e.f&&e.quitar?'Hay que llamarle el '+fT(e.f):e.t)}</b>${e.f&&e.quitar&&sp&&sp.quien?`<small>Le toca a ${escH(agNom(sp.quien))}</small>`:''}${e.quitar?(e.mot?`<button type="button" class="fsg-mot" data-a="mot">${MTV_SVG(e.mot.k)}<span>${escH(e.mot.t)}</span></button>`:e.sinMot?`<button type="button" class="fsg-mot fsg-sel" data-a="mot"><span>＋ Seleccionar motivo</span></button>`:''):''}${e.s?`<small>${escH(e.s)}</small>`:''}${pqAhora?`<small class="fsg-l1">«${corta(frase(pqAhora),160)}»</small>${e.quitar&&(P.porQueFisio||P.porQueFecha)&&!R.some(u=>u.ll&&String(u.f||'').slice(0,10)===String(P.porQueFecha||'').slice(0,10))?`<small>${escH(['Lo apuntó '+(P.porQueFisio||'alguien'),fT(P.porQueFecha)].filter(Boolean).join(' el '))}</small>`:''}`:''}${(()=>{const lap=b=>b[0]==='ed'||(b[0]==='exp'&&!e.rojo),B=e.bts.filter(b=>b[0]!=='res'&&!lap(b));return B.length?`<div class="fsg-bts">${B.map(([k,t])=>`<button type="button" data-a="${k}"${e.rojo&&k==='exp'?' class="pr"':''}>${t}</button>`).join('')}</div>`:'';})()}</div>${(()=>{const L=e.bts.find(b=>b[0]==='ed'||(b[0]==='exp'&&!e.rojo));return L?`<button type="button" class="fsg-edb fsg-edn" data-a="${L[0]}" aria-label="${escH(L[1])}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>`:'';})()}</div></div>`:'';
-   // A la vista solo su historia (primera visita, sesiones, última visita) y lo último que ha pasado después; lo demás, plegado
+   // Solo su historia (primera visita, sesiones, última visita) y lo último que ha pasado después: lo demás estorba
    const ultV=(R.find(x=>x.rec&&/^Última visita|^Primera visita · de momento/.test(x.t))||{}).f||'';
    const ultimo=R.find(x=>!x.rec&&!/^Próxima cita/.test(x.t)&&String(x.f||'')>=ultV);
-   const vista=R.filter(x=>x.rec||x===ultimo),resto=R.filter(x=>!vista.includes(x));
-   const L2=vista.map(it).join('')+(resto.length?`<details class="fsg-mas"><summary>Ver todo lo que ha pasado (${resto.length})</summary>${resto.map(it).join('')}</details>`:'');
+   const vista=R.filter(x=>x.rec||x===ultimo);
+   const L2=vista.map(it).join('');
    box.innerHTML=`<div class="fp-bt"><h3>Seguimiento</h3></div>
     <div class="fsg-row fsg-rnuevo"><div class="fsg-fc"></div><button type="button" class="fsg-nuevo" data-a="res">＋ Apuntar llamada o mensaje <small>Le has llamado, le has escrito o te ha contestado</small></button></div>
     ${ahora||R.length?`<div class="fsg-lst fsg-tl">${ahora}${L2}</div>`:'<p class="fp-mu" style="margin:10px 0 0">Aún no hay nada apuntado.</p>'}`;
