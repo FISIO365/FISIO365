@@ -9026,6 +9026,9 @@ const MTV=[
  {k:'otro',t:'Otro motivo',tipo:'seg',d:7,ej:'Lo que le pasa, con tus palabras'},
  {k:'nosabe',t:'No lo sabemos',tipo:'seg',d:1,rojo:1}
 ];
+// La explicación sin la etiqueta del motivo delante («Le cuesta pagar: …»), aunque venga repetida, ni la coletilla «(no hace falta llamarle)»
+const mtvLimpia=t=>{let s=String(t||'').trim(),o;const L=MTV.map(x=>x.t).concat(['Avisará cuando pueda (tiene pack)','Está malo','De viaje','Trabajo u horarios','No lo sabemos']);
+ do{o=s;for(const l of L)if(s.startsWith(l+':'))s=s.slice(l.length+1).trim();}while(s!==o);return s.replace(/\s*\(no hace falta llamarle\)\s*$/,'').trim();};
 const MTV_I={enfermo:'<path d="M10 14.2V5.5a2 2 0 1 1 4 0v8.7a4 4 0 1 1-4 0z"/><path d="M12 9.5v6.5"/>',
  viaje:'<path d="M2.5 13.5 10 11V5.8a2 2 0 0 1 4 0V11l7.5 2.5v2L14 14v3.8l2.3 1.7v1.5L12 20l-4.3 1v-1.5l2.3-1.7V14l-7.5 1.5z"/>',
  trabajo:'<rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3.5 12.5h17"/>',
@@ -9050,7 +9053,7 @@ function mtvPicker(root,o){o=o||{};let k='';
   <div class="mtv-det" hidden><div class="mtv-cu"><div class="hz-lab mtv-q"></div><div class="seg-rap mtv-ops"></div><input type="date" class="seg-f mtv-f" min="${segIso(0)}"></div>
   <div class="hz-lab mtv-lt"></div><textarea class="seg-n mtv-txt" rows="2"></textarea><div class="mtv-res"></div></div></div>`;
  const g=root.querySelector('.mtv'),det=g.querySelector('.mtv-det'),cu=g.querySelector('.mtv-cu'),q=g.querySelector('.mtv-q'),ops=g.querySelector('.mtv-ops'),fi=g.querySelector('.mtv-f'),ta=g.querySelector('.mtv-txt'),rs=g.querySelector('.mtv-res'),lt=g.querySelector('.mtv-lt');
- if(o.txt0)ta.value=o.txt0;
+ if(o.txt0)ta.value=mtvLimpia(o.txt0);
  let noLl=false;
  const fLlamar=()=>{const M=mtvDe(k);if(!M||M.tipo!=='seg'||noLl)return '';if(M.rojo)return segIso(1);const v=fi.value||segIso(M.d);return M.vuelta?agMover(v,1):v;};
  const pinta=()=>{const M=mtvDe(k);g.querySelectorAll('.mtv-g button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));det.hidden=!M;if(!M)return;
@@ -9067,7 +9070,7 @@ function mtvPicker(root,o){o=o||{};let k='';
  fi.addEventListener('change',pinta);ta.addEventListener('input',()=>g.classList.remove('falta'));
  if(o.k0&&mtvDe(o.k0)&&!(o.sin||[]).includes(o.k0)){k=o.k0;const M=mtvDe(k);if(M.tipo==='seg'&&!M.rojo)fi.value=segIso(M.d);}
  pinta();
- return {el:g,get:()=>{const M=mtvDe(k);return {k,M,txt:ta.hidden?'':ta.value.trim(),fecha:fLlamar(),noLlamar:!!(M&&M.tipo==='seg'&&!M.rojo&&noLl)};},
+ return {el:g,get:()=>{const M=mtvDe(k);return {k,M,txt:ta.hidden?'':mtvLimpia(ta.value),fecha:fLlamar(),noLlamar:!!(M&&M.tipo==='seg'&&!M.rojo&&noLl)};},
   otra:(on,t)=>{const b=g.querySelector('[data-k="otra"]');if(b)b.hidden=!on;o.otraTxt=t||'';if(!on&&k==='otra')k='';pinta();},
   valida:()=>{const M=mtvDe(k);let msg='';if(!M)msg='Elige el motivo';else if(!M.rojo&&M.tipo!=='otra'&&ta.value.trim().length<3)msg='Explica un poco el motivo';
    if(!msg)return true;g.classList.remove('falta');void g.offsetWidth;g.classList.add('falta');g.scrollIntoView({behavior:'smooth',block:'center'});toast(msg,false);if(M&&!ta.hidden)ta.focus();return false;}};
@@ -12670,13 +12673,18 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
     if(re.length===1){const u=re[0];R.push({f:u.fecha,h:u.hora,ed:'c:'+u.id,k:'mejor',t:'Primera visita · de momento, su única sesión',s:u.fisio?'Con '+agNom(u.fisio):''});}
     else if(re.length){const u=re[0];R.push({f:u.fecha,h:u.hora,ed:'c:'+u.id,k:'alta',t:`Última sesión · lleva ${re.length} sesiones hechas`,s:u.fisio?'Con '+agNom(u.fisio):''});
      if(re.length>1){const p0=re[re.length-1];R.push({f:p0.fecha,h:p0.hora,ed:'c:'+p0.id,k:'mejor',t:'Primera visita',s:p0.fisio?'Con '+agNom(p0.fisio):''});}}}
-   const mot=(f,q,t)=>{const m=mtvDeTxt(t);R.push({f:String(f||'').slice(0,10),mot:1,mk:m?m.k:'',k:m?m.k:'nota',mt:m?m.t:'',mx:m?String(t).slice(m.t.length+1).trim():t,q,t:m?'Motivo: '+m.t:'Explicación apuntada',s:[q,m?String(t).slice(m.t.length+1).trim():t].filter(Boolean).join(' · ')});};
-   (P.porQueHist||[]).forEach(x=>{if(x&&x.t&&x.t!==P.porQue)mot(x.f,x.q,x.t);});if(P.porQue){mot(P.porQueFecha,P.porQueFisio,P.porQue);R[R.length-1].ed='m';}
+   const mot=(f,q,t)=>{const m=mtvDeTxt(t),mx=mtvLimpia(t);R.push({f:String(f||'').slice(0,10),mot:1,mk:m?m.k:'',k:m?m.k:'nota',mt:m?m.t:'',mx,q,t:m?'Motivo: '+m.t:'Explicación apuntada',s:[q,mx].filter(Boolean).join(' · ')});};
+   // Cada explicación sale una vez: la de ahora va arriba, en «Hoy» (si sale); las antiguas iguales no se repiten
+   const pqAhora=mtvLimpia(P.porQue),enHoy=!!(e&&!e.ok&&pqAhora),vistos=new Set(pqAhora?[pqAhora]:[]);
+   (P.porQueHist||[]).forEach(x=>{if(!x||!x.t)return;const k0=mtvLimpia(x.t);if(!k0||vistos.has(k0))return;vistos.add(k0);mot(x.f,x.q,x.t);});
+   if(P.porQue&&!enHoy){mot(P.porQueFecha,P.porQueFisio,P.porQue);R[R.length-1].ed='m';}
    // Si le dieron cita (agenda, enlace o app) sale solo de «Por llamar»: aquí se ve como «Ha cogido cita», no como una llamada
-   (d.llamadas||[]).forEach(u=>{const wa=/^WhatsApp/i.test(String(u.nota||'')),cita=/RECUPERADA/i.test(String(u.resultado||''))&&/^(Cita dada|Reserv)/i.test(String(u.nota||''));R.push({f:u.fecha,h:u.hora,ed:u.id?'l:'+u.id:'',k:wa?'wa':cita?'otra':'tel',t:wa?(u.quien?quienNom(u.quien)+' le escribió por WhatsApp':'WhatsApp enviado'):cita?'Reservó cita':(u.quien?quienNom(u.quien)+' le llamó · ':'Llamada · ')+resTxtG(u.resultado).toLowerCase(),s:[(wa||!cita)&&u.quien?'':u.quien?quienNom(u.quien):'',String(u.nota||'').replace(/^WhatsApp enviado:\s*/i,'')].filter(Boolean).join(' · ')});});
+   (d.llamadas||[]).forEach(u=>{const wa=/^WhatsApp/i.test(String(u.nota||'')),cita=/RECUPERADA/i.test(String(u.resultado||''))&&/^(Cita dada|Reserv)/i.test(String(u.nota||''));R.push({f:u.fecha,h:u.hora,ll:1,nt:String(u.nota||''),ed:u.id?'l:'+u.id:'',k:wa?'wa':cita?'otra':'tel',t:wa?(u.quien?quienNom(u.quien)+' le escribió por WhatsApp':'WhatsApp enviado'):cita?'Reservó cita':(u.quien?quienNom(u.quien)+' le llamó · ':'Llamada · ')+resTxtG(u.resultado).toLowerCase(),s:[(wa||!cita)&&u.quien?'':u.quien?quienNom(u.quien):'',String(u.nota||'').replace(/^WhatsApp enviado:\s*/i,'')].filter(Boolean).join(' · ')});});
+   // Si la explicación ya está en la llamada o el WhatsApp de ese día, no sale otra vez aparte
+   R.forEach(m=>{if(m.mot&&m.mx&&R.some(u=>u.ll&&String(u.f||'').slice(0,10)===m.f&&u.nt.includes(m.mx)))m.quitar=1;});
    // El motivo va junto a la cita que lo provocó (cancelada, no vino, por reagendar…): un solo punto con su icono
    {const dd=(x,y)=>Math.abs((new Date(x+'T12:00:00')-new Date(y+'T12:00:00'))/864e5);
-    R.filter(x=>x.mot&&x.f).sort((a,b)=>b.f.localeCompare(a.f)).forEach(m=>{let best=null;R.filter(c=>c.cita&&!c.conMot).forEach(c=>{const d0=dd(c.f,m.f);if(d0<=14&&(!best||d0<best.d))best={c,d:d0};});
+    R.filter(x=>x.mot&&x.f&&!x.quitar).sort((a,b)=>b.f.localeCompare(a.f)).forEach(m=>{let best=null;R.filter(c=>c.cita&&!c.conMot).forEach(c=>{const d0=dd(c.f,m.f);if(d0<=14&&(!best||d0<best.d))best={c,d:d0};});
      if(best){const c=best.c;c.conMot=1;c.k=m.mk||c.k;c.mot2=m.mt?'Motivo: '+m.mt:'';c.l1=[c.mot2,m.mx].filter(Boolean).join(' · ');c.s=[c.s,m.q?'apuntó '+m.q+' el '+fT(m.f):''].filter(Boolean).join(' · ');c.ed2='m';m.quitar=1;}});
     // Y su entrada en «Por llamar» (consecuencia de lo mismo) va en ese mismo punto
     R.filter(x=>x.seg&&x.f).forEach(g=>{let best=null;R.filter(c=>c.cita&&!c.conSeg).forEach(c=>{const d0=dd(c.f,g.f);if(d0<=14&&(!best||d0<best.d))best={c,d:d0};});
@@ -12704,12 +12712,12 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
    const it=x=>{const det=[x.h&&x.h!=='23:59'?String(x.h).slice(0,5):'',frase(x.s)].filter(Boolean).join(' · ');
     return `<div class="fsg-row"><div class="fsg-fc">${fCol(x.f)}</div><div class="fsg-it${x.ed||x.ed2?' ed':''}"${x.ed||x.ed2?` data-ed="${escH(x.ed2||x.ed)}" data-ed1="${escH(x.ed||'')}"`:''}><span class="fsg-ic">${ico(x.k)}</span>${x.ed||x.ed2?'<button type="button" class="fsg-edb" aria-label="Editar"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>':''}<div><b>${escH(limpiaT(x.t)+(x.mot2?' · '+x.mot2.replace(/^Motivo:\s*/,'').toLowerCase():''))}</b>${det?`<small>${corta(det,90)}</small>`:''}${x.l1?`<small class="fsg-l1">«${corta(frase(String(x.l1).replace(/^Motivo:\s*[^·]+·\s*/,'')),140)}»</small>`:''}</div></div></div>`;};
    // «Ahora»: su situación actual, primer punto del recorrido (si tiene cita, ya lo dice la próxima cita)
-   const ahora=e&&!e.ok?`<div class="fsg-row"><div class="fsg-fc fsg-hoy">Hoy</div><div class="fsg-it fsg-now${e.rojo?' rojo':''}"><span class="fsg-ic">${ico(e.k)}</span><div><b>${escH(e.f&&e.quitar?'Hay que llamarle el '+fT(e.f):e.t)}</b>${e.f&&e.quitar&&sp&&sp.quien?`<small>Le toca a ${escH(agNom(sp.quien))}</small>`:''}${e.quitar?(e.mot?`<button type="button" class="fsg-mot" data-a="mot">${MTV_SVG(e.mot.k)}<span>${escH(e.mot.t)}</span></button>`:e.sinMot?`<button type="button" class="fsg-mot fsg-sel" data-a="mot"><span>＋ Seleccionar motivo</span></button>`:''):''}${e.s?`<small>${escH(e.s)}</small>`:''}${(()=>{const lap=b=>b[0]==='ed'||(b[0]==='exp'&&!e.rojo),B=e.bts.filter(b=>b[0]!=='res'&&!lap(b));return B.length?`<div class="fsg-bts">${B.map(([k,t])=>`<button type="button" data-a="${k}"${e.rojo&&k==='exp'?' class="pr"':''}>${t}</button>`).join('')}</div>`:'';})()}</div>${(()=>{const L=e.bts.find(b=>b[0]==='ed'||(b[0]==='exp'&&!e.rojo));return L?`<button type="button" class="fsg-edb fsg-edn" data-a="${L[0]}" aria-label="${escH(L[1])}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>`:'';})()}</div></div>`:'';
+   const ahora=e&&!e.ok?`<div class="fsg-row"><div class="fsg-fc fsg-hoy">Hoy</div><div class="fsg-it fsg-now${e.rojo?' rojo':''}"><span class="fsg-ic">${ico(e.k)}</span><div><b>${escH(e.f&&e.quitar?'Hay que llamarle el '+fT(e.f):e.t)}</b>${e.f&&e.quitar&&sp&&sp.quien?`<small>Le toca a ${escH(agNom(sp.quien))}</small>`:''}${e.quitar?(e.mot?`<button type="button" class="fsg-mot" data-a="mot">${MTV_SVG(e.mot.k)}<span>${escH(e.mot.t)}</span></button>`:e.sinMot?`<button type="button" class="fsg-mot fsg-sel" data-a="mot"><span>＋ Seleccionar motivo</span></button>`:''):''}${e.s?`<small>${escH(e.s)}</small>`:''}${pqAhora?`<small class="fsg-l1">«${corta(frase(pqAhora),160)}»</small>${e.quitar&&(P.porQueFisio||P.porQueFecha)?`<small>${escH(['Lo apuntó '+(P.porQueFisio||'alguien'),fT(P.porQueFecha)].filter(Boolean).join(' el '))}</small>`:''}`:''}${(()=>{const lap=b=>b[0]==='ed'||(b[0]==='exp'&&!e.rojo),B=e.bts.filter(b=>b[0]!=='res'&&!lap(b));return B.length?`<div class="fsg-bts">${B.map(([k,t])=>`<button type="button" data-a="${k}"${e.rojo&&k==='exp'?' class="pr"':''}>${t}</button>`).join('')}</div>`:'';})()}</div>${(()=>{const L=e.bts.find(b=>b[0]==='ed'||(b[0]==='exp'&&!e.rojo));return L?`<button type="button" class="fsg-edb fsg-edn" data-a="${L[0]}" aria-label="${escH(L[1])}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>`:'';})()}</div></div>`:'';
    const L2=R.length>8?R.slice(0,6).map(it).join('')+`<details class="fsg-mas"><summary>Ver ${R.length-7} más</summary>${R.slice(6,-1).map(it).join('')}</details>`+it(R[R.length-1]):R.map(it).join('');
    box.innerHTML=`<div class="fp-bt"><h3>Seguimiento</h3></div>
     <div class="fsg-row fsg-rnuevo"><div class="fsg-fc"></div><button type="button" class="fsg-nuevo" data-a="res">＋ Apuntar llamada o mensaje <small>Le has llamado, le has escrito o te ha contestado</small></button></div>
     ${ahora||R.length?`<div class="fsg-lst fsg-tl">${ahora}${L2}</div>`:'<p class="fp-mu" style="margin:10px 0 0">Aún no hay nada apuntado.</p>'}`;
-   const itSeg=sp2=>({id:sp2.id,pacienteId:id,nombre:P.nombre,fecha:sp2.fecha,nota:sp2.nota,responsable:sp2.quien,motivo:sp2.motivo,tel:P.whatsapp||P.tel||P.telf||'',intentos:(()=>{let n=0;for(const u of (d.llamadas||[])){if(/^NC/i.test(String(u.resultado||'')))n++;else break;}return n;})(),ult:d.llamadas&&d.llamadas[0],hist:(d.llamadas||[]).slice(1,8)});
+   const itSeg=sp2=>({id:sp2.id,pacienteId:id,nombre:P.nombre,porQue:P.porQue||'',fecha:sp2.fecha,nota:sp2.nota,responsable:sp2.quien,motivo:sp2.motivo,tel:P.whatsapp||P.tel||P.telf||'',intentos:(()=>{let n=0;for(const u of (d.llamadas||[])){if(/^NC/i.test(String(u.resultado||'')))n++;else break;}return n;})(),ult:d.llamadas&&d.llamadas[0],hist:(d.llamadas||[]).slice(1,8)});
    {const q=box.querySelector('.fsg-quitar');if(q)q.onclick=async()=>{const sp2=segAct();if(!sp2)return;const mot=await pideTexto('¿Por qué lo quitas de «Por llamar»?','Ya no hace falta');if(mot==null)return;
     const r=await agPost('seg-resultado',{id:sp2.id||'',pacienteId:id,resultado:'No volver a llamar',nota:'Quitado de Por llamar: '+(String(mot).trim()||'no hace falta'),quien:miNombreCorto()}).catch(()=>null);
     if(!r||!r.ok){toast('No se ha podido quitar',false);return;}delete SEG_PAC[id];toast('Quitado de «Por llamar»',true);recargarSeg();};}
@@ -12723,7 +12731,7 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
    box.querySelectorAll('.fsg-bts button,.fsg-mot,.fsg-nuevo,.fsg-edn').forEach(b=>b.onclick=()=>{const a=b.dataset.a,sp2=segAct();
     if(a==='res'&&sp2&&sp2.id)return abrirResultadoSeg(itSeg(sp2),recargarSeg);
     // Sin estar en «Por llamar» también se puede apuntar un contacto (ha contestado, le he escrito…): queda en su recorrido
-    if(a==='res')return abrirResultadoSeg({id:'',pacienteId:id,nombre:P.nombre,tel:P.whatsapp||P.tel||P.telf||'',intentos:0,ult:d.llamadas&&d.llamadas[0],hist:(d.llamadas||[]).slice(1,8)},recargarSeg);
+    if(a==='res')return abrirResultadoSeg({id:'',pacienteId:id,nombre:P.nombre,porQue:P.porQue||'',tel:P.whatsapp||P.tel||P.telf||'',intentos:0,ult:d.llamadas&&d.llamadas[0],hist:(d.llamadas||[]).slice(1,8)},recargarSeg);
     if(a==='wa')return waFicha();
     if(a==='mot'&&sp2&&sp2.id)return abrirMotivoSeg(itSeg(sp2),recargarSeg);
     if(a==='ed'&&sp2&&sp2.id)return abrirEditarSeg(itSeg(sp2),recargarSeg);
@@ -13128,7 +13136,7 @@ function abrirResultadoSeg(it,onSave){
   <div class="hz-lab">Estado del paciente</div><div class="est-slot"></div>
   <div class="hz-bts"><button type="button" class="hz-ok">Guardar</button></div>`);
  const f=m.querySelector('.seg-f'),nf=m.querySelector('.seg-nf'),ri=m.querySelector('.rs-int'),rm=m.querySelector('.rs-mot');
- const mt=mtvPicker(rm,{fisio:it.responsable||it.fisio,sin:['otra','nosabe'],titulo:'¿Por qué no coge cita?',k0:it.motivo&&it.motivo!=='nosabe'?it.motivo:''});
+ const mt=mtvPicker(rm,{fisio:it.responsable||it.fisio,sin:['otra','nosabe'],titulo:'¿Por qué no coge cita?',txt0:it.porQue||'',k0:it.motivo&&it.motivo!=='nosabe'?it.motivo:''});
  const est0=pacEstados(it.pacienteId).slice(),selE=selectorEstados(est0);m.querySelector('.est-slot').appendChild(selE);
  const getQ=chipsQuien(m,'.seg-quien',miNombreCorto());
  let resena=false;{const br=m.querySelector('.ll-resena');br.onclick=()=>{resena=!resena;br.classList.toggle('on',resena);};}
@@ -13173,7 +13181,7 @@ function abrirMotivoSeg(it,onSave){
  const m=hzModal(`<div class="hz-top"><div><small>${it.motivo&&it.motivo!=='nosabe'?'Cambiar el motivo':'Poner el motivo'}</small><b>${escH(it.nombre)}</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
   <div class="ms-mtv"></div><div class="hz-bts"><button type="button" class="hz-ok">Guardar</button></div>`);
  m.querySelector('.hz-x').onclick=()=>m.remove();
- const mt=mtvPicker(m.querySelector('.ms-mtv'),{fisio:it.responsable||it.fisio,sin:['otra'],k0:it.motivo&&it.motivo!=='nosabe'?it.motivo:''});
+ const mt=mtvPicker(m.querySelector('.ms-mtv'),{fisio:it.responsable||it.fisio,sin:['otra'],txt0:it.porQue||'',k0:it.motivo&&it.motivo!=='nosabe'?it.motivo:''});
  m.querySelector('.hz-ok').onclick=async e=>{if(!mt.valida())return;const v=mt.get(),M=v.M,b=e.target,pq=v.txt?M.t+': '+v.txt:M.t;b.disabled=true;b.textContent='Guardando…';
   try{let r;
    if(M.tipo==='seg'&&v.noLlamar)r=await agPost('seg-resultado',{id:it.id,pacienteId:it.pacienteId,resultado:'No volver a llamar',nota:pq+' · no hace falta volver a llamarle',motivo:M.k,porQue:pq,quien:miNombreCorto()});
