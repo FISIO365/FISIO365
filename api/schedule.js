@@ -8477,6 +8477,15 @@ REGLAS: español de España, tercera persona, lenguaje clínico claro y conciso 
           const cola = (t, n) => { t = String(t || '').replace(/\*\*|`/g, '').replace(/\n{3,}/g, '\n\n').trim(); return t.length > n ? '…' + t.slice(-n) : t; };
           hist = cola(F.fldjBUieOOqXd3Bo6, 1200); notasF = cola(F.fldDkRqKrUOh2DPH1, 600); porQue = String(F.fldULHf1PxwJie889 || '').trim().slice(0, 400);
         } catch (e) { console.error('seg-wa-ia ficha', e.message); } }
+        // Última sesión y próxima cita de verdad (las de la lista pueden ser viejas): de sus citas
+        if (/^rec[A-Za-z0-9]{14}$/.test(q.pacienteId || '')) { try {
+          const cs = await todosT(CIT_T, `filterByFormula=${encodeURIComponent(`FIND('${q.pacienteId}',ARRAYJOIN({PacienteRec}))`)}&fields[]=FECHA&fields[]=ESTADO`);
+          const hoyC = hoyMad(), est = c => String((c.fields.ESTADO && c.fields.ESTADO.name) || c.fields.ESTADO || '').toUpperCase(), fC = c => String(c.fields.FECHA || '').slice(0, 10);
+          const hechas = cs.filter(c => fC(c) && fC(c) <= hoyC && /REALIZADA/.test(est(c))).map(fC).sort();
+          const prox = cs.filter(c => fC(c) > hoyC && !/CANCEL|NO ASIST|REAGENDAR/.test(est(c))).map(fC).sort()[0];
+          if (hechas.length) q.ultima = hechas[hechas.length - 1] + ` (lleva ${hechas.length} sesiones)`;
+          if (prox) q.proxima = prox; else if (!q.proxima) q.proxima = '';
+        } catch (e) { console.error('seg-wa-ia citas', e.message); } }
         const prompt = `Escribe un WhatsApp corto (2 frases, máx. 220 caracteres) de un fisio de FISIO365 (Barcelona) a un paciente al que trató. El objetivo es que el paciente CONTESTE: el mensaje termina con UNA pregunta concreta y fácil de responder.
 Datos:
 - Hoy es: ${hoyF}
@@ -8496,7 +8505,7 @@ Cómo escribirlo:
 - Termina con UNA pregunta concreta que se conteste en una línea y que, sutilmente, abra la puerta a volver. Ejemplos del estilo: «¿Cómo la notas ahora al levantarte por las mañanas?», «¿Has podido volver al pádel sin molestias?», «¿Te va bien que te guarde un hueco la semana que viene para revisarla?».
 - Si el último contacto fue un WhatsApp que no ha contestado: es un segundo intento. Sin reproches ni «te escribí la semana pasada» insistente; no repitas la misma pregunta: haz otra distinta, todavía más fácil de contestar (por ejemplo, ofrecerle dos opciones o preguntarle si prefiere que le llamemos).
 - Si YA tiene próxima cita, no ofrezcas hueco: pregunta algo sobre cómo está y menciona que os veis ese día.
-- Referencias de tiempo: solo si salen de comparar «Hoy» con la fecha de la última sesión (p. ej. «hace un par de meses»). NUNCA menciones fiestas, estaciones ni fechas que aparezcan en el historial (puede ser antiguo).
+- Referencias de tiempo: mejor ninguna. Solo si salen claras de comparar «Hoy» con la fecha de la última sesión, y nunca si fue hace menos de un mes. NUNCA menciones fiestas, estaciones ni fechas que aparezcan en el historial (puede ser antiguo).
 - Que suene a persona normal escribiendo por WhatsApp: frases cortas y sencillas, como se habla. Prohibido empezar frases con «Mira», «Oye», «Pues», «Por cierto», «Te cuento», y prohibido «quería saber», «solo quería», «paso a saludarte», «¿qué tal todo?». Nada de palabras de fisio («descargar», «cadena», «tratamiento de…»): di la zona y ya.
 - Las preguntas, completas y naturales (nada de «¿sin molestias?» suelto). Como mucho dos frases después del saludo.
 - UNA sola pregunta, nunca dos. Mejor corto: el saludo y una pregunta basta.
