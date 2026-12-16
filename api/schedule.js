@@ -4845,10 +4845,12 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
       const base = `${APPU()}/taller/${id}`;
       const f = { mode: 'payment', 'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'eur', 'line_items[0][price_data][unit_amount]': String(T.precio),
         'line_items[0][price_data][product_data][name]': `${T.nombre} · ${T.cuando}`, 'line_items[0][price_data][product_data][description]': 'Precio por persona. Elige cuántas plazas quieres: puedes venir con quien quieras.',
-        'line_items[0][adjustable_quantity][enabled]': 'true', 'line_items[0][adjustable_quantity][minimum]': '1', 'line_items[0][adjustable_quantity][maximum]': String(quedan),
-        'phone_number_collection[enabled]': 'true', 'custom_fields[0][key]': 'nombre', 'custom_fields[0][label][type]': 'custom', 'custom_fields[0][label][custom]': 'Nombre y apellidos', 'custom_fields[0][type]': 'text',
+                'phone_number_collection[enabled]': 'true', 'custom_fields[0][key]': 'nombre', 'custom_fields[0][label][type]': 'custom', 'custom_fields[0][label][custom]': 'Nombre y apellidos', 'custom_fields[0][type]': 'text',
         locale: 'es', 'metadata[taller]': id, 'payment_intent_data[description]': T.nombre, 'payment_intent_data[metadata][taller]': id,
         success_url: base + '-ok-{CHECKOUT_SESSION_ID}', cancel_url: base, expires_at: String(Math.floor(Date.now() / 1000) + 35 * 60) };
+      // Elegir cuántas plazas solo si quedan 2 o más (Stripe no acepta «de 1 a 1»); con una sola, se paga esa plaza
+      if (quedan >= 2) Object.assign(f, { 'line_items[0][adjustable_quantity][enabled]': 'true', 'line_items[0][adjustable_quantity][minimum]': '1', 'line_items[0][adjustable_quantity][maximum]': String(quedan) });
+      else f['line_items[0][price_data][product_data][description]'] = 'Queda la última plaza.';
       const ses = await stripeApi('checkout/sessions', f);
       return res.redirect(303, ses.url);
     } catch (e) { console.log('taller', e.message); return res.status(200).send(pagina('Ahora no podemos abrir el pago', 'Escríbenos por WhatsApp y te reservamos la plaza.', waL('Hola, quiero reservar plaza en el ' + T.nombre) + 'Escribir por WhatsApp</a>')); }
