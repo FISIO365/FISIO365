@@ -621,7 +621,7 @@ button.ses-vid{display:block;width:100%;border:none;padding:0;cursor:pointer}
 .rv-vacio{text-align:center;color:#8a837b;font-size:14px;padding:40px 20px;line-height:1.5}
 .rv-modal{position:fixed;inset:0;z-index:560;background:rgba(17,17,17,.42);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:24px}
 .rv-modal.on{display:flex}
-.rv-card{background:#fff;width:100%;max-width:360px;border-radius:28px;padding:28px 22px 18px;text-align:center;box-shadow:0 24px 60px rgba(17,17,17,.25);animation:rvPop .22s ease-out}
+.rv-card{background:#fff;width:100%;max-width:360px;border-radius:28px;padding:28px 22px 18px;text-align:center;box-shadow:0 24px 60px rgba(17,17,17,.25);animation:rvPop .22s ease-out;max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 @keyframes rvPop{from{opacity:0;transform:scale(.92) translateY(10px)}to{opacity:1;transform:none}}
 .rv-ico{width:60px;height:60px;border-radius:20px;background:#fbeee7;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
 .rv-ico svg{width:28px;height:28px;fill:none;stroke:#c2552e;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
