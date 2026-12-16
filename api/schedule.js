@@ -8569,7 +8569,9 @@ Devuelve solo el texto del mensaje, sin comillas.`;
         const MAP = { 'Cita recuperada': 'CITA RECUPERADA ', 'Volver a llamar': 'VOLVER A LLAMAR', 'No contesta': 'NC - VOLVER A LLAMAR', 'Pendiente de respuesta': 'PENDIENTE RESPUESTA ', 'Alta': 'ALTA', 'No volver a llamar': 'NO VOLVER A LLAMAR' };
         const quienMap = { jonathan: 'JONY', jony: 'JONY', sara: 'SARA', ramiro: 'RAMIRO', nora: 'NORA', juan: 'JUAN' };
         const kq = String(q.quien || '').trim().split(' ')[0].toLowerCase(), quien = quienMap[kq] || (kq ? kq.toUpperCase() : ''); // fisios nuevos: su nombre (Airtable crea la opción)
-        const ll = { FECHA: new Date().toISOString(), NOTAS: String(q.nota || ''), RESULTADO: MAP[q.resultado] || q.resultado };
+        // Si se apunta tarde, la fecha real del contacto (día, a mediodía) — nunca en el futuro
+        const fCont = /^\d{4}-\d{2}-\d{2}$/.test(q.fechaContacto || '') && q.fechaContacto < new Date().toISOString().slice(0, 10) ? new Date(q.fechaContacto + 'T11:00:00Z').toISOString() : new Date().toISOString();
+        const ll = { FECHA: fCont, NOTAS: String(q.nota || ''), RESULTADO: MAP[q.resultado] || q.resultado };
         if (/^rec[A-Za-z0-9]{14}$/.test(q.pacienteId || '')) ll.PACIENTE = [q.pacienteId];
         if (quien) ll['QUIEN LLAMA'] = quien;
         if (q.nuevaFecha) ll['FECHA PDTE LLAMAR'] = q.nuevaFecha;

@@ -346,6 +346,7 @@ ul.tc li.fl b::after{content:' →';color:#c2552e}
 .fsg-cal{width:54px;flex:none;border:1px solid #f0c9b6;border-radius:14px;text-align:center;padding:5px 0 6px;background:#fdf8f4;line-height:1.05}.fsg-cal small{display:block;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#c2552e}.fsg-cal b{display:block;font-size:21px;font-weight:600;color:#3d2a20;margin:2px 0}.fsg-est.ok .fsg-cal{border-color:#cfe8d6;background:#f4fbf6}.fsg-est.ok .fsg-cal small{color:#2e8b4e}
 .fsg-ic-g{width:44px!important;height:44px!important}.fsg-ic-g .mtv-i{width:20px!important;height:20px!important}
 .fsg-rnuevo{margin-bottom:6px}.fsg-rnuevo .fsg-nuevo{margin:0 -11px;width:calc(100% + 22px);box-sizing:border-box}.fsg-tl .fsg-row .fsg-it.fsg-now{margin:0 -11px 6px;padding:10px!important}.fsg-hoy{padding-top:16px!important;padding-right:13px}.fsg-now{align-items:flex-start}.fsg-now .fsg-edn{align-self:flex-start;margin-top:2px}
+.rs-otrodia{border:none;background:none;padding:0;font-family:var(--font);font-size:12.5px;font-weight:600;color:#c2552e;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.rs-fd{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:#3a3029}.rs-fd input{font-family:var(--font)}
 .fsg-row{display:grid;grid-template-columns:50px minmax(0,1fr);gap:8px;align-items:start}.fsg-fc{font-size:12px;font-weight:500;color:#9b8b80;padding-top:13px;text-align:right;line-height:1.2;white-space:nowrap}.fsg-fc i{display:block;font-style:normal;font-size:10.5px;opacity:.8}.fsg-hoy{color:#c2552e;font-weight:600}
 .fsg-tl .fsg-row .fsg-it{padding:7px 0}.fsg-tl .fsg-row:not(:last-child) .fsg-it::before{content:'';position:absolute;left:14.5px;top:38px;bottom:-8px;width:1px;background:#efd9cc}.fsg-tl .fsg-it:not(:last-of-type)::before{display:none}
 .fsg-l1{color:#5e524a!important;margin-top:4px!important;font-style:normal}.fsg-full{display:none}small.abierto .fsg-cut{display:none}small.abierto .fsg-full{display:inline}.fsg-ver{border:none;background:none;padding:0;font-family:var(--font);font-size:12px;font-weight:600;color:#c2552e;cursor:pointer}
@@ -13155,7 +13156,7 @@ function abrirResultadoSeg(it,onSave){
   <div class="rs-mot" hidden></div>
   <div class="rs-fin" hidden><div class="hz-lab">¿Por qué ya no hay que llamarle?</div><div class="seg-rap rs-finb">${RS_FIN.map(([k,t])=>`<button type="button" data-f="${k}">${t}</button>`).join('')}</div></div>
   <div class="hz-lab">¿Quién ha llamado?</div><div class="seg-rap seg-quien"></div>
-  <div class="hz-cuando">Se guarda con la fecha y hora de ahora: ${ahoraTxt()}</div>
+  <div class="hz-cuando rs-cuando"><span class="rs-ct">Se guarda con la fecha y hora de ahora: ${ahoraTxt()}</span> <button type="button" class="rs-otrodia">¿Fue otro día?</button><label class="rs-fd" hidden>Fue el día <input type="date" class="rs-fecha" max="${new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Madrid'})}"></label></div>
   <button type="button" class="exp-seg ll-resena"><i></i>Le he pedido reseña</button>
   <div class="hz-lab">Nota <span>(opcional)</span></div><textarea class="seg-n rs-nota" rows="2" placeholder="Qué te ha dicho…"></textarea>
   <div class="hz-lab">Estado del paciente</div><div class="est-slot"></div>
@@ -13177,6 +13178,7 @@ function abrirResultadoSeg(it,onSave){
  if(ri)ri.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>{ncCerrar=x.dataset.c==='1';pinta();});
  m.querySelectorAll('.rs-finb button').forEach(x=>x.onclick=()=>{fin=x.dataset.f;pinta();if(fin==='otro')m.querySelector('.rs-nota').focus();});
  m.querySelector('.hz-x').onclick=()=>m.remove();
+ {const ob=m.querySelector('.rs-otrodia');if(ob)ob.onclick=()=>{ob.hidden=true;m.querySelector('.rs-ct').textContent='Se guarda con el día que elijas:';const l=m.querySelector('.rs-fd');l.hidden=false;const f=l.querySelector('input');f.value=f.max;f.focus();};}
  m.querySelector('.hz-ok').onclick=async e=>{if(!res){toast('Elige qué ha pasado',false);return;}
   if(['rec','mot','fin'].includes(res)&&!canal){toast('Elige si fue por llamada o por WhatsApp',false);return;}
   let v=null;if(res==='mot'){if(!mt.valida())return;v=mt.get();}
@@ -13196,6 +13198,7 @@ function abrirResultadoSeg(it,onSave){
     :M.tipo==='pack'?{...base,resultado:'Pendiente de respuesta',nota:'Tiene pack y dijo que avisaría'+(v.txt?': '+v.txt:'')+(n1?' · '+n1:''),nuevaFecha:segIso(7),motivo:'pack',porQue:'Avisará cuando pueda (tiene pack)'+(v.txt?': '+v.txt:'')}
     :{...base,resultado:M.k==='alta'?'Alta':'No volver a llamar',nota:nt,motivo:M.k,porQue:pq};}
   // Por WhatsApp: la nota empieza por «WhatsApp» y así sale en su recorrido como WhatsApp, no como llamada
+  {const fd=m.querySelector('.rs-fecha');if(fd&&fd.value&&!m.querySelector('.rs-fd').hidden){body.fechaContacto=fd.value;}}
   if(res==='wa'||(canal==='wa'&&['rec','mot','fin'].includes(res)))body.nota=(res==='wa'?'WhatsApp enviado':'WhatsApp')+(body.nota?': '+body.nota:'');
   // WhatsApp al cerrar por no contestar: se abre antes de guardar (si no, el navegador lo bloquea)
   if(res==='nc'&&ncCerrar&&it.tel){const nom=capTit(String(it.nombre||'').split(' ')[0]);window.open(`https://wa.me/${segTel(it.tel)}?text=${encodeURIComponent(`Hola ${nom}, te hemos llamado un par de veces para saber qué tal sigues. Cuando quieras retomar, escríbenos y te buscamos hueco. Un abrazo, FISIO365`)}`,'_blank');}
@@ -15608,6 +15611,7 @@ async function cursoEquipoUno(box,CID){const R=WIKI_RUTAS.find(x=>x.id===CID);if
 // ── School: «Enséñamelo» (lleva a la pantalla real y señala dónde tocar) y Novedades ──
 // NOVEDADES: cada cambio de la app que note el equipo se apunta aquí (lo más nuevo arriba). Ver CLAUDE.md del proyecto.
 const NOVEDADES=[
+ {f:'2026-12-16',t:'«Qué ha pasado»: si lo apuntas tarde, toca «¿Fue otro día?» y elige el día real del contacto. Así el recorrido del paciente queda en su fecha.'},
  {f:'2026-12-16',t:'School: los módulos que tienes hechos (desde la tarea de Comunicaciones o en otro móvil u ordenador) ya salen hechos al entrar en el curso.'},
  {f:'2026-12-15',t:'Ficha › Seguimiento: el recorrido se lee como su historia: primera visita (y a qué vino), sus sesiones, la última visita con lo que le queda del pack, lo que ha pasado después y, arriba, qué hay que hacer ahora.'},
  {f:'2026-12-15',t:'Ficha › Seguimiento: un contacto apuntado por error se puede borrar. Ábrelo con el lápiz y dale a «Borrar».'},
