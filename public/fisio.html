@@ -13156,7 +13156,7 @@ function abrirResultadoSeg(it,onSave){
   <div class="rs-mot" hidden></div>
   <div class="rs-fin" hidden><div class="hz-lab">¿Por qué ya no hay que llamarle?</div><div class="seg-rap rs-finb">${RS_FIN.map(([k,t])=>`<button type="button" data-f="${k}">${t}</button>`).join('')}</div></div>
   <div class="hz-lab">¿Quién ha llamado?</div><div class="seg-rap seg-quien"></div>
-  <div class="hz-cuando rs-cuando"><span class="rs-ct">Se guarda con la fecha y hora de ahora: ${ahoraTxt()}</span> <button type="button" class="rs-otrodia">¿Fue otro día?</button><label class="rs-fd" hidden>Fue el día <input type="date" class="rs-fecha" max="${new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Madrid'})}"></label></div>
+  <div class="hz-cuando rs-cuando"><span class="rs-ct">Se guarda con la fecha y hora de ahora: ${ahoraTxt()}</span> <button type="button" class="rs-otrodia">¿Fue otro día?</button><input type="hidden" class="rs-fecha"></div>
   <button type="button" class="exp-seg ll-resena"><i></i>Le he pedido reseña</button>
   <div class="hz-lab">Nota <span>(opcional)</span></div><textarea class="seg-n rs-nota" rows="2" placeholder="Qué te ha dicho…"></textarea>
   <div class="hz-lab">Estado del paciente</div><div class="est-slot"></div>
@@ -13178,7 +13178,9 @@ function abrirResultadoSeg(it,onSave){
  if(ri)ri.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>{ncCerrar=x.dataset.c==='1';pinta();});
  m.querySelectorAll('.rs-finb button').forEach(x=>x.onclick=()=>{fin=x.dataset.f;pinta();if(fin==='otro')m.querySelector('.rs-nota').focus();});
  m.querySelector('.hz-x').onclick=()=>m.remove();
- {const ob=m.querySelector('.rs-otrodia');if(ob)ob.onclick=()=>{ob.hidden=true;m.querySelector('.rs-ct').textContent='Se guarda con el día que elijas:';const l=m.querySelector('.rs-fd');l.hidden=false;const f=l.querySelector('input');f.value=f.max;f.focus();};}
+ {const ob=m.querySelector('.rs-otrodia'),fd=m.querySelector('.rs-fecha'),ct=m.querySelector('.rs-ct'),hoyM=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Madrid'});
+  if(ob)ob.onclick=()=>miniCal(ob,fd.value||hoyM,f=>{if(!f)return;if(f>hoyM)return toast('Tiene que ser hoy o un día anterior');if(f===hoyM){fd.value='';ct.textContent='Se guarda con la fecha y hora de ahora: '+ahoraTxt();ob.textContent='¿Fue otro día?';return;}
+   fd.value=f;const d=new Date(f+'T12:00:00');ct.innerHTML='Se guarda como hecho el <b>'+escH(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))+'</b>';ob.textContent='Cambiar';});}
  m.querySelector('.hz-ok').onclick=async e=>{if(!res){toast('Elige qué ha pasado',false);return;}
   if(['rec','mot','fin'].includes(res)&&!canal){toast('Elige si fue por llamada o por WhatsApp',false);return;}
   let v=null;if(res==='mot'){if(!mt.valida())return;v=mt.get();}
@@ -13198,7 +13200,7 @@ function abrirResultadoSeg(it,onSave){
     :M.tipo==='pack'?{...base,resultado:'Pendiente de respuesta',nota:'Tiene pack y dijo que avisaría'+(v.txt?': '+v.txt:'')+(n1?' · '+n1:''),nuevaFecha:segIso(7),motivo:'pack',porQue:'Avisará cuando pueda (tiene pack)'+(v.txt?': '+v.txt:'')}
     :{...base,resultado:M.k==='alta'?'Alta':'No volver a llamar',nota:nt,motivo:M.k,porQue:pq};}
   // Por WhatsApp: la nota empieza por «WhatsApp» y así sale en su recorrido como WhatsApp, no como llamada
-  {const fd=m.querySelector('.rs-fecha');if(fd&&fd.value&&!m.querySelector('.rs-fd').hidden){body.fechaContacto=fd.value;}}
+  {const fd=m.querySelector('.rs-fecha');if(fd&&fd.value)body.fechaContacto=fd.value;}
   if(res==='wa'||(canal==='wa'&&['rec','mot','fin'].includes(res)))body.nota=(res==='wa'?'WhatsApp enviado':'WhatsApp')+(body.nota?': '+body.nota:'');
   // WhatsApp al cerrar por no contestar: se abre antes de guardar (si no, el navegador lo bloquea)
   if(res==='nc'&&ncCerrar&&it.tel){const nom=capTit(String(it.nombre||'').split(' ')[0]);window.open(`https://wa.me/${segTel(it.tel)}?text=${encodeURIComponent(`Hola ${nom}, te hemos llamado un par de veces para saber qué tal sigues. Cuando quieras retomar, escríbenos y te buscamos hueco. Un abrazo, FISIO365`)}`,'_blank');}
