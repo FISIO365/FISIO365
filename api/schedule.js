@@ -8497,6 +8497,9 @@ Cómo escribirlo:
 - Si el último contacto fue un WhatsApp que no ha contestado: es un segundo intento. Sin reproches ni «te escribí la semana pasada» insistente; no repitas la misma pregunta: haz otra distinta, todavía más fácil de contestar (por ejemplo, ofrecerle dos opciones o preguntarle si prefiere que le llamemos).
 - Si YA tiene próxima cita, no ofrezcas hueco: pregunta algo sobre cómo está y menciona que os veis ese día.
 - Referencias de tiempo: solo si salen de comparar «Hoy» con la fecha de la última sesión (p. ej. «hace un par de meses»). NUNCA menciones fiestas, estaciones ni fechas que aparezcan en el historial (puede ser antiguo).
+- Que suene a persona normal escribiendo por WhatsApp: frases cortas y sencillas, como se habla. Prohibido empezar frases con «Mira», «Oye», «Pues», «Por cierto», «Te cuento», y prohibido «quería saber», «solo quería», «paso a saludarte», «¿qué tal todo?». Nada de palabras de fisio («descargar», «cadena», «tratamiento de…»): di la zona y ya.
+- Las preguntas, completas y naturales (nada de «¿sin molestias?» suelto). Como mucho dos frases después del saludo.
+- Ejemplos de mensajes enteros con el tono bueno: «Hola Arturo, soy Juan de FISIO365. ¿Qué tal van las piernas? ¿Has podido seguir entrenando para la media sin molestias?» · «Hola Laura, soy Sara de FISIO365. ¿Cómo sigue la espalda desde la última sesión? ¿Te guardo un hueco esta semana para revisarla?» · «Hola Marc, soy Jonathan de FISIO365. ¿Cómo va la rodilla con el pádel? ¿La notas bien o te sigue molestando?»
 - Tono profesional y cercano, de fisio a paciente. Nada personal ni afectivo: prohibido «pensaba en ti», «me acordaba de ti», «te echamos de menos», «tenía ganas de saber de ti» y similares.
 - PROHIBIDO: «espero que…», «recuerda…», «cualquier cosa nos escribes», «aquí estamos», «no dudes en…», consejos o deberes, despedidas de relleno y emojis. Nada que se pueda leer sin contestar.
 Devuelve solo el texto del mensaje, sin comillas.`;
