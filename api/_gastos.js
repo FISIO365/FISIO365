@@ -137,7 +137,14 @@ async function importar(cuenta, movs) {
   const D = await db(); if (!(await cuentas()).some(c => c.id === cuenta)) throw new Error('Elige la cuenta');
   const L = (Array.isArray(movs) ? movs : []).slice(0, 5000).map(m => ({ fecha: m.fecha, fvalor: esFecha(m.fvalor) ? m.fvalor : null, concepto: txt(m.concepto, 400), importe: r2(m.importe), saldo: m.saldo == null || m.saldo === '' || !isFinite(Number(m.saldo)) ? null : r2(m.saldo) })).filter(m => esFecha(m.fecha) && m.importe);
   const vistos = {}; let nuevos = 0;
+  // El mismo movimiento puede llegar con otro texto (Excel, PDF, Holded…): si en esa cuenta ya hay uno del mismo día y el mismo importe
+  // (y el mismo saldo, si los dos lo traen), es ese. Cada uno de los que ya estaban solo «tapa» a uno de los nuevos (dos pagos iguales el mismo día siguen siendo dos)
+  const fs = [...new Set(L.map(m => m.fecha))];
+  const prev = fs.length ? (await D.query(`select id, fecha::text fecha, importe, saldo from fac_movimientos where cuenta=$1 and fecha = any($2::date[])`, [cuenta, fs])).rows.map(movFila) : [];
+  const usados = new Set();
+  const yaHay = m => { const x = prev.find(p => !usados.has(p.id) && p.fecha === m.fecha && Math.abs(p.importe - m.importe) < 0.005 && (p.saldo == null || m.saldo == null || Math.abs(p.saldo - m.saldo) < 0.005)); if (x) usados.add(x.id); return !!x; };
   await D.tx(async q => { for (const m of L) {
+    if (yaHay(m)) continue;
     const k = [cuenta, m.fecha, m.importe.toFixed(2), normCon(m.concepto), m.saldo == null ? '' : m.saldo.toFixed(2)].join('|'); vistos[k] = (vistos[k] || 0) + 1; // dos movimientos iguales el mismo día cuentan como dos
     const huella = crypto.createHash('sha256').update(k + '|' + vistos[k]).digest('hex').slice(0, 40);
     const r = await q.query(`insert into fac_movimientos(id,cuenta,fecha,fvalor,concepto,importe,saldo,huella) values($1,$2,$3,$4,$5,$6,$7,$8) on conflict (huella) do nothing returning id`, [nuevoId('mov'), cuenta, m.fecha, m.fvalor, m.concepto, m.importe, m.saldo, huella]);
