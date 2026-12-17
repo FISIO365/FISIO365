@@ -287,6 +287,19 @@ async function buscar(tipo, q, importe) { const D = await db(), t = '%' + String
     const ya = t === '%%' ? [] : (await D.query(`select g.id, g.fecha::text fecha, g.proveedor, g.numero, g.concepto, g.total::float total, m.id mid, m.cuenta mcta, m.fecha::text mfecha, m.concepto mcon, m.importe::float mimp from fac_gastos g join fac_movimientos m on m.id = g.pago->>'mov' where (lower(g.proveedor->>'nombre') like $1 or lower(coalesce(g.numero,'')) like $1 or g.total::text like $1) order by abs(g.total-$2), g.fecha desc limit 5`, [t, imp])).rows.map(g => ({ id: g.id, txt: `${g.proveedor.nombre} · ${g.numero || g.concepto || ''}`, fecha: g.fecha, total: g.total, ya: { id: g.mid, cuenta: g.mcta, fecha: g.mfecha, concepto: g.mcon, importe: g.mimp } }));
     return libres.concat(ya); }
   return (await D.query(`select id, codigo, fecha::text fecha, (total - case when pagos->>'estado'='parcial' then coalesce((pagos->>'cobrado')::numeric,0) else 0 end)::float total, cliente, pagos->>'estado' estado from fac_facturas where estado='emitida' and tipo<>'rectificativa' and (coalesce(pagos->>'mov','')='' or pagos->>'estado'='parcial') and ($1='%%' or lower(codigo) like $1 or lower(cliente->>'nombre') like $1 or total::text like $1) order by abs(total-$2), fecha desc limit 20`, [t, imp])).rows.map(f => ({ id: f.id, parcial: f.estado === 'parcial', txt: `Factura ${f.codigo} · ${(f.cliente || {}).nombre || ''}${f.estado === 'parcial' ? ' (lo que falta)' : ''}`, fecha: f.fecha, total: f.total })); }
+// Repetidos: el mismo pago subido dos veces desde sitios distintos (Holded, Excel, PDF) con otro texto.
+// Lo de una misma subida es real (dos pagos iguales el mismo día); entre subidas distintas, una copia.
+// Por cada día + importe se quedan tantos como trae la subida que más trae, prefiriendo los ya conciliados. Solo se quitan copias sin conciliar.
+async function repetidos(cuenta, quitar) { const D = await db();
+  const R = (await D.query(`select id, fecha::text fecha, importe::float importe, concepto, estado, importado from fac_movimientos where cuenta=$1 and (fecha, importe) in (select fecha, importe from fac_movimientos where cuenta=$1 group by fecha, importe having count(*) > 1 and count(distinct importado) > 1) order by fecha, importe`, [cuenta])).rows;
+  const G = {}; R.forEach(r => { (G[r.fecha + '|' + r.importe] = G[r.fecha + '|' + r.importe] || []).push(r); });
+  const fuera = [];
+  for (const L of Object.values(G)) { const porSubida = {}; L.forEach(r => { const k = new Date(r.importado).toISOString(); porSubida[k] = (porSubida[k] || 0) + 1; });
+    const quedan = Math.max(...Object.values(porSubida), L.filter(r => r.estado !== 'pendiente').length);
+    const orden = L.slice().sort((a, b) => (a.estado === 'pendiente') - (b.estado === 'pendiente'));
+    orden.slice(quedan).filter(r => r.estado === 'pendiente').forEach(r => fuera.push(r)); }
+  if (quitar) for (const r of fuera) await D.query(`delete from fac_movimientos where id=$1 and cuenta=$2 and estado='pendiente'`, [r.id, cuenta]);
+  return fuera.map(r => ({ id: r.id, fecha: r.fecha, importe: r.importe, concepto: r.concepto })); }
 async function borrarMovs(cuenta, ids) { const D = await db(); for (const id of ids || []) { await desconciliar(id); await D.query(`delete from fac_movimientos where id=$1 and cuenta=$2`, [id, cuenta]); } }
 
-module.exports = { leerNominas, casarNominas, listaProveedores, cambiarProveedor, esperados, noRepite, ivaReg, guardarIvaReg, CATEGORIAS, SIN_DOC, db, cuentas, guardarCuentas, calcGasto, guardarGasto, gastos, gasto, borrarGasto, proveedores, duplicado, subirArchivo, leerFactura, importar, movimientos, resumenBanco, sugerencias, mejores, conciliar, desconciliar, detalleEnlaces, buscar, borrarMovs };
+module.exports = { repetidos, leerNominas, casarNominas, listaProveedores, cambiarProveedor, esperados, noRepite, ivaReg, guardarIvaReg, CATEGORIAS, SIN_DOC, db, cuentas, guardarCuentas, calcGasto, guardarGasto, gastos, gasto, borrarGasto, proveedores, duplicado, subirArchivo, leerFactura, importar, movimientos, resumenBanco, sugerencias, mejores, conciliar, desconciliar, detalleEnlaces, buscar, borrarMovs };
