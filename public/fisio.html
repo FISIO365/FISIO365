@@ -19620,9 +19620,9 @@ async function fxImportar(listo){const C=FXG.ctas||[];if(!C.length){fxCuentas(()
    <div class="hz-bts"><button type="button" class="hz-re">Cancelar</button><button type="button" class="hz-ok">Subir ${M.length} movimientos</button></div>`);
   mm.querySelector('.hz-card').classList.add('fx-mod');mm.querySelector('.hz-x').onclick=mm.querySelector('.hz-re').onclick=()=>mm.remove();
   mm.querySelectorAll('.fxb-sel button').forEach(b=>b.onclick=()=>{cta=b.dataset.c;mm.querySelectorAll('.fxb-sel button').forEach(x=>x.classList.toggle('on',x===b));});
-  mm.querySelector('.hz-ok').onclick=async e=>{e.currentTarget.disabled=true;let n=0,rep=0;
-   for(let i=0;i<M.length;i+=800){const r=await agPost('fac-banco-importar',{cuenta:cta,movs:M.slice(i,i+800)}).catch(()=>({}));if(!r.ok){toast(r.error||'No se ha podido subir',false);e.currentTarget.disabled=false;return;}n+=r.nuevos;rep+=r.repetidos;}
-   mm.remove();FX.cta=cta;{const fs=M.map(x=>x.fecha).filter(Boolean).sort();if(fs.length)fxPerPon({t:'rango',d:fs[0],d2:fs[fs.length-1]});}toast(`${n} movimiento${n===1?'':'s'} nuevo${n===1?'':'s'}${rep?` (${rep} ya estaban)`:''}`,true);listo&&listo();};};
+  mm.querySelector('.hz-ok').onclick=async e=>{e.currentTarget.disabled=true;let n=0,rep=0,cor=0;
+   for(let i=0;i<M.length;i+=800){const r=await agPost('fac-banco-importar',{cuenta:cta,movs:M.slice(i,i+800)}).catch(()=>({}));if(!r.ok){toast(r.error||'No se ha podido subir',false);e.currentTarget.disabled=false;return;}n+=r.nuevos;rep+=r.repetidos;cor+=r.corregidos||0;}
+   mm.remove();FX.cta=cta;{const fs=M.map(x=>x.fecha).filter(Boolean).sort();if(fs.length)fxPerPon({t:'rango',d:fs[0],d2:fs[fs.length-1]});}toast(`${n} movimiento${n===1?'':'s'} nuevo${n===1?'':'s'}${rep?` (${rep} ya estaban${cor?`, ${cor} con la fecha y el texto del banco corregidos`:''})`:''}`,true);listo&&listo();};};
  inp.click();}
 
 // ── Resultados: lo que entra y lo que sale cada mes, por actividad (los gastos comunes se reparten según lo que factura cada una) ──

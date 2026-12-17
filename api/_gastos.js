@@ -169,14 +169,17 @@ async function importar(cuenta, movs) {
   const fs = [...new Set(L.flatMap(m => [-1, 0, 1].map(k => new Date(Date.parse(m.fecha) + k * 864e5).toISOString().slice(0, 10))))];
   const prev = fs.length ? (await D.query(`select id, fecha::text fecha, importe, saldo from fac_movimientos where cuenta=$1 and fecha = any($2::date[])`, [cuenta, fs])).rows.map(movFila) : [];
   const usados = new Set();
-  const yaHay = m => { const ig = p => !usados.has(p.id) && Math.abs(p.importe - m.importe) < 0.005, x = prev.find(p => ig(p) && p.fecha === m.fecha && (p.saldo == null || m.saldo == null || Math.abs(p.saldo - m.saldo) < 0.005)) || prev.find(p => ig(p) && (p.saldo == null) !== (m.saldo == null) && Math.abs(Date.parse(p.fecha) - Date.parse(m.fecha)) === 864e5); if (x) usados.add(x.id); return !!x; };
+  const yaHay = m => { const ig = p => !usados.has(p.id) && Math.abs(p.importe - m.importe) < 0.005, x = prev.find(p => ig(p) && p.fecha === m.fecha && (p.saldo == null || m.saldo == null || Math.abs(p.saldo - m.saldo) < 0.005)) || prev.find(p => ig(p) && (p.saldo == null) !== (m.saldo == null) && Math.abs(Date.parse(p.fecha) - Date.parse(m.fecha)) === 864e5); if (x) usados.add(x.id); return x || null; };
+  let corregidos = 0;
   await D.tx(async q => { for (const m of L) {
-    if (yaHay(m)) continue;
+    const x = yaHay(m);
+    // El que ya estaba venía sin saldo (Holded: fecha a veces un día antes y otro texto) → se queda con lo del banco, sin tocar su conciliación
+    if (x) { if (x.saldo == null && m.saldo != null) { await q.query(`update fac_movimientos set fecha=$2, fvalor=coalesce($3, fvalor), concepto=$4, saldo=$5 where id=$1`, [x.id, m.fecha, m.fvalor, m.concepto, m.saldo]); corregidos++; } continue; }
     const k = [cuenta, m.fecha, m.importe.toFixed(2), normCon(m.concepto), m.saldo == null ? '' : m.saldo.toFixed(2)].join('|'); vistos[k] = (vistos[k] || 0) + 1; // dos movimientos iguales el mismo día cuentan como dos
     const huella = crypto.createHash('sha256').update(k + '|' + vistos[k]).digest('hex').slice(0, 40);
     const r = await q.query(`insert into fac_movimientos(id,cuenta,fecha,fvalor,concepto,importe,saldo,huella) values($1,$2,$3,$4,$5,$6,$7,$8) on conflict (huella) do nothing returning id`, [nuevoId('mov'), cuenta, m.fecha, m.fvalor, m.concepto, m.importe, m.saldo, huella]);
     if (r.rows.length) nuevos++; } });
-  return { leidos: L.length, nuevos, repetidos: L.length - nuevos };
+  return { leidos: L.length, nuevos, repetidos: L.length - nuevos, corregidos };
 }
 const movFila = m => { m.importe = Number(m.importe); if (m.saldo != null) m.saldo = Number(m.saldo); return m; };
 async function movimientos(f) { const D = await db(); const p = [], w = [];
@@ -304,8 +307,9 @@ async function repetidos(cuenta, quitar) { const D = await db();
   for (const h of quedan.filter(r => r.sinSaldo)) { if (usados.has(h.id)) continue;
     const dia = d => Date.parse(d) / 864e5, b = quedan.find(x => !x.sinSaldo && !usados.has(x.id) && x.sub !== h.sub && x.importe === h.importe && Math.abs(dia(x.fecha) - dia(h.fecha)) === 1);
     if (!b) continue; usados.add(h.id); usados.add(b.id);
-    const q = h.estado === 'pendiente' ? h : b.estado === 'pendiente' ? b : null; if (q) { fuera.push(q); fueraIds.add(q.id); } }
-  if (quitar) for (const r of fuera) await D.query(`delete from fac_movimientos where id=$1 and cuenta=$2 and estado='pendiente'`, [r.id, cuenta]);
+    const q = h.estado === 'pendiente' ? h : b.estado === 'pendiente' ? b : null; if (q) { fuera.push(q); fueraIds.add(q.id); if (q === b) q.pasaA = h.id; } }
+  if (quitar) for (const r of fuera) { if (r.pasaA) await D.query(`update fac_movimientos k set fecha=b.fecha, fvalor=b.fvalor, concepto=b.concepto, saldo=b.saldo from fac_movimientos b where k.id=$1 and b.id=$2`, [r.pasaA, r.id]);
+    await D.query(`delete from fac_movimientos where id=$1 and cuenta=$2 and estado='pendiente'`, [r.id, cuenta]); }
   return fuera.map(r => ({ id: r.id, fecha: r.fecha, importe: r.importe, concepto: r.concepto })); }
 async function borrarMovs(cuenta, ids) { const D = await db(); for (const id of ids || []) { await desconciliar(id); await D.query(`delete from fac_movimientos where id=$1 and cuenta=$2`, [id, cuenta]); } }
 
