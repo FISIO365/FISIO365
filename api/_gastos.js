@@ -166,10 +166,10 @@ async function importar(cuenta, movs) {
   const vistos = {}; let nuevos = 0;
   // El mismo movimiento puede llegar con otro texto (Excel, PDF, Holded…): si en esa cuenta ya hay uno del mismo día y el mismo importe
   // (y el mismo saldo, si los dos lo traen), es ese. Cada uno de los que ya estaban solo «tapa» a uno de los nuevos (dos pagos iguales el mismo día siguen siendo dos)
-  const fs = [...new Set(L.map(m => m.fecha))];
+  const fs = [...new Set(L.flatMap(m => [-1, 0, 1].map(k => new Date(Date.parse(m.fecha) + k * 864e5).toISOString().slice(0, 10))))];
   const prev = fs.length ? (await D.query(`select id, fecha::text fecha, importe, saldo from fac_movimientos where cuenta=$1 and fecha = any($2::date[])`, [cuenta, fs])).rows.map(movFila) : [];
   const usados = new Set();
-  const yaHay = m => { const x = prev.find(p => !usados.has(p.id) && p.fecha === m.fecha && Math.abs(p.importe - m.importe) < 0.005 && (p.saldo == null || m.saldo == null || Math.abs(p.saldo - m.saldo) < 0.005)); if (x) usados.add(x.id); return !!x; };
+  const yaHay = m => { const ig = p => !usados.has(p.id) && Math.abs(p.importe - m.importe) < 0.005, x = prev.find(p => ig(p) && p.fecha === m.fecha && (p.saldo == null || m.saldo == null || Math.abs(p.saldo - m.saldo) < 0.005)) || prev.find(p => ig(p) && (p.saldo == null) !== (m.saldo == null) && Math.abs(Date.parse(p.fecha) - Date.parse(m.fecha)) === 864e5); if (x) usados.add(x.id); return !!x; };
   await D.tx(async q => { for (const m of L) {
     if (yaHay(m)) continue;
     const k = [cuenta, m.fecha, m.importe.toFixed(2), normCon(m.concepto), m.saldo == null ? '' : m.saldo.toFixed(2)].join('|'); vistos[k] = (vistos[k] || 0) + 1; // dos movimientos iguales el mismo día cuentan como dos
@@ -291,13 +291,20 @@ async function buscar(tipo, q, importe) { const D = await db(), t = '%' + String
 // Lo de una misma subida es real (dos pagos iguales el mismo día); entre subidas distintas, una copia.
 // Por cada día + importe se quedan tantos como trae la subida que más trae, prefiriendo los ya conciliados. Solo se quitan copias sin conciliar.
 async function repetidos(cuenta, quitar) { const D = await db();
-  const R = (await D.query(`select id, fecha::text fecha, importe::float importe, concepto, estado, importado from fac_movimientos where cuenta=$1 and (fecha, importe) in (select fecha, importe from fac_movimientos where cuenta=$1 group by fecha, importe having count(*) > 1 and count(distinct importado) > 1) order by fecha, importe`, [cuenta])).rows;
+  // Candidatos: mismo importe y, como mucho, un día de diferencia con otro de otra subida (Holded daba las fechas un día antes)
+  const R = (await D.query(`select a.id, a.fecha::text fecha, a.importe::float importe, a.concepto, a.estado, a.importado, a.saldo from fac_movimientos a where a.cuenta=$1 and exists (select 1 from fac_movimientos b where b.cuenta=$1 and b.id<>a.id and b.importe=a.importe and abs(b.fecha-a.fecha)<=1 and b.importado<>a.importado) order by a.fecha`, [cuenta])).rows.map(r => Object.assign(r, { sub: new Date(r.importado).toISOString(), sinSaldo: r.saldo == null }));
+  const fuera = [], fueraIds = new Set();
+  // 1) Mismo día: se quedan tantos como trae la subida que más trae (prefiriendo los conciliados)
   const G = {}; R.forEach(r => { (G[r.fecha + '|' + r.importe] = G[r.fecha + '|' + r.importe] || []).push(r); });
-  const fuera = [];
-  for (const L of Object.values(G)) { const porSubida = {}; L.forEach(r => { const k = new Date(r.importado).toISOString(); porSubida[k] = (porSubida[k] || 0) + 1; });
-    const quedan = Math.max(...Object.values(porSubida), L.filter(r => r.estado !== 'pendiente').length);
-    const orden = L.slice().sort((a, b) => (a.estado === 'pendiente') - (b.estado === 'pendiente'));
-    orden.slice(quedan).filter(r => r.estado === 'pendiente').forEach(r => fuera.push(r)); }
+  for (const L of Object.values(G)) { if (new Set(L.map(r => r.sub)).size < 2) continue; const ps = {}; L.forEach(r => { ps[r.sub] = (ps[r.sub] || 0) + 1; });
+    const quedan = Math.max(...Object.values(ps), L.filter(r => r.estado !== 'pendiente').length);
+    L.slice().sort((a, b) => (a.estado === 'pendiente') - (b.estado === 'pendiente') || (a.sinSaldo - b.sinSaldo)).slice(quedan).filter(r => r.estado === 'pendiente').forEach(r => { fuera.push(r); fueraIds.add(r.id); }); }
+  // 2) Un día de diferencia: solo si uno viene sin saldo (Holded) y el otro con saldo (el archivo del banco), uno por uno
+  const quedan = R.filter(r => !fueraIds.has(r.id)), usados = new Set();
+  for (const h of quedan.filter(r => r.sinSaldo)) { if (usados.has(h.id)) continue;
+    const dia = d => Date.parse(d) / 864e5, b = quedan.find(x => !x.sinSaldo && !usados.has(x.id) && x.sub !== h.sub && x.importe === h.importe && Math.abs(dia(x.fecha) - dia(h.fecha)) === 1);
+    if (!b) continue; usados.add(h.id); usados.add(b.id);
+    const q = h.estado === 'pendiente' ? h : b.estado === 'pendiente' ? b : null; if (q) { fuera.push(q); fueraIds.add(q.id); } }
   if (quitar) for (const r of fuera) await D.query(`delete from fac_movimientos where id=$1 and cuenta=$2 and estado='pendiente'`, [r.id, cuenta]);
   return fuera.map(r => ({ id: r.id, fecha: r.fecha, importe: r.importe, concepto: r.concepto })); }
 async function borrarMovs(cuenta, ids) { const D = await db(); for (const id of ids || []) { await desconciliar(id); await D.query(`delete from fac_movimientos where id=$1 and cuenta=$2`, [id, cuenta]); } }

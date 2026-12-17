@@ -63,7 +63,7 @@ async function ausenciasEn(desde, hasta) {
 }
 // Gastos al mes desde las cuentas bancarias conectadas en Holded: suma de los movimientos negativos (salidas)
 const fechaMov = m => { for (const k of ['date', 'operation_date', 'value_date', 'booking_date', 'created_at']) { const v = m[k]; if (v == null || v === '') continue;
-  if (typeof v === 'number' || /^\d{9,13}$/.test(String(v))) { const n = Number(v); return new Date(n < 1e12 ? n * 1000 : n).toISOString().slice(0, 10); }
+  if (typeof v === 'number' || /^\d{9,13}$/.test(String(v))) { const n = Number(v); return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(n < 1e12 ? n * 1000 : n)); } // en hora de Madrid: en UTC, lo de las 00:00 caía el día anterior
   const t = String(v).slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t; } return ''; };
 // Concepto del movimiento del banco (Holded lo da con nombres distintos según el banco)
 const textoMov = m => { for (const k of ['description', 'desc', 'concept', 'concepto', 'notes', 'reference', 'counterpart', 'counterpart_name', 'name', 'title']) { const v = m[k]; if (typeof v === 'string' && v.trim()) return v.trim().replace(/\s+/g, ' ').slice(0, 140); if (v && typeof v === 'object' && typeof v.name === 'string') return v.name.slice(0, 140); }
