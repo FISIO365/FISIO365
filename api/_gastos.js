@@ -307,7 +307,12 @@ async function repetidos(cuenta, quitar) { const D = await db();
   // 1) Mismo día: se quedan tantos como trae la subida que más trae (prefiriendo los conciliados)
   const G = {}; R.forEach(r => { (G[r.fecha + '|' + r.importe] = G[r.fecha + '|' + r.importe] || []).push(r); });
   for (const L of Object.values(G)) { if (new Set(L.map(r => r.sub)).size < 2) continue; const ps = {}; L.forEach(r => { ps[r.sub] = (ps[r.sub] || 0) + 1; });
-    const quedan = Math.max(...Object.values(ps), L.filter(r => r.estado !== 'pendiente').length);
+    // Dos pagos del mismo día e importe son distintos si traen saldos distintos o nombres que no tienen nada en común (p. ej. dos nóminas iguales a dos personas)
+    const COM = /^(TRANSFERENCIAS?|NOMINAS?|PAGO|ADEUDO|CARGO|RECIBO|CUOTA|SEPA|ORDENANTE|BENEFICIARIO|CONCEPTO|BIZUM|ENVIADO|RECIBIDO|COMPRA|TARJETA|FACTURA)$/;
+    const pal = r => new Set(String(r.concepto || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^A-Z]+/).filter(w => w.length >= 4 && !COM.test(w)));
+    const mismo = (a, b) => { if (a.saldo != null && b.saldo != null && Math.abs(a.saldo - b.saldo) > 0.005) return false; const A = pal(a), B = pal(b); if (!A.size || !B.size) return true; for (const w of A) if (B.has(w)) return true; return false; };
+    const grupos = []; L.forEach(r => { const g = grupos.find(g => g.every(x => mismo(x, r))); g ? g.push(r) : grupos.push([r]); });
+    const quedan = Math.max(...Object.values(ps), L.filter(r => r.estado !== 'pendiente').length, grupos.length);
     L.slice().sort((a, b) => (a.estado === 'pendiente') - (b.estado === 'pendiente') || (a.sinSaldo - b.sinSaldo)).slice(quedan).filter(r => r.estado === 'pendiente').forEach(r => { fuera.push(r); fueraIds.add(r.id); }); }
   // 2) Un día de diferencia: solo si uno viene sin saldo (Holded) y el otro con saldo (el archivo del banco), uno por uno
   const quedan = R.filter(r => !fueraIds.has(r.id)), usados = new Set();
