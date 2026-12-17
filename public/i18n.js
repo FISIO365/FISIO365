@@ -56,6 +56,14 @@
 "Grup",
 "Group"
 ],
+"Te queda 1 sesión de tu pack": [
+"Et queda 1 sessió del teu pack",
+"You have 1 session left in your pack"
+],
+"Te quedan {} sesiones de tu pack": [
+"Et queden {} sessions del teu pack",
+"You have {} sessions left in your pack"
+],
 "Canal del equipo · {} persona": [
 "Canal de l'equip · {} persona",
 "Team channel · {} person"

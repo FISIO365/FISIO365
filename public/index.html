@@ -672,6 +672,7 @@ button.ses-vid{display:block;width:100%;border:none;padding:0;cursor:pointer}
 .ses-pauta i{width:38px;height:38px;border-radius:12px;background:#fbeee7;display:flex;align-items:center;justify-content:center;flex:none}
 .ses-pauta svg{width:20px;height:20px;fill:none;stroke:#c2552e;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pl-tx .pl-frase{display:block;font-size:12.5px;line-height:1.6;color:#8a817a;margin-top:4px;font-weight:400}.pl-tx .pl-frase b{display:inline!important;font-size:inherit!important;font-weight:500!important;color:#4a423c;letter-spacing:0;margin:0}
+.cpk{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #efe6dd;border-radius:16px;padding:12px 14px;margin:0 0 12px;font-size:14px;color:#1a1a1a;line-height:1.35}.cpk[hidden]{display:none}.cpk-ic{flex:none;width:36px;height:36px;border-radius:50%;background:#fbf3ec;display:flex;align-items:center;justify-content:center}.cpk-ic svg{width:19px;height:19px;fill:none;stroke:#c2552e;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.cpk-t{font-weight:500}
 .citas-pol{margin:14px 2px 0;font-size:12.5px;line-height:1.5;color:#8a837b;text-align:center}
 
 .ej-exp{margin:6px 0 10px;border-radius:14px;background:#f7f3ef;overflow:hidden}.ej-exp summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;font-weight:600;font-size:13.5px;color:#1E2A38;cursor:pointer}.ej-exp summary::-webkit-details-marker{display:none}
@@ -1063,6 +1064,7 @@ body.solo-equipo #tabbar,body.solo-equipo #notifBtn,body.solo-equipo .nm-head sp
  </div>
  <div id="vistaCitas" style="display:none;">
  <div class="date-h" style="margin-top:4px;"><div class="date-today" style="font-size:20px;">Mis citas</div><div class="date-sub">Tu agenda con el fisio</div></div>
+ <div id="citasPack" class="cpk" hidden><i class="cpk-ic"><svg viewBox="0 0 24 24"><path d="M4 8.5V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3.5a2.5 2.5 0 0 0 0-5z"/><path d="M14 5v2M14 11v2M14 17v2"/></svg></i><span class="cpk-t"></span></div>
  <button class="rv-btn" onclick="abrirReserva()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Reservar una cita</button>
 <div id="calendarWrap"></div><div id="citaDetalle"></div><div id="citasLista"></div><div id="citasPol" class="citas-pol" hidden></div>
  </div>
@@ -1517,7 +1519,11 @@ let citasData=[],calMesActual=new Date(),diaSeleccionado=null;
 // Citas: se piden en segundo plano al entrar y se guardan en el móvil, así el calendario sale al instante
 let _citasPromesa=null;
 function pedirCitas(){if(!patient)return Promise.resolve(null);_citasPromesa=fetch(`/api/citas?patientId=${encodeURIComponent(patient.id)}`).then(r=>r.json()).then(d=>{const c=d.citas||[];try{localStorage.setItem('f365_citas_'+patient.id,JSON.stringify(c));}catch(e){}try{pintarCitaHoy(c);}catch(e){}return c;}).catch(()=>null).finally(()=>{setTimeout(()=>{_citasPromesa=null;},60000);});return _citasPromesa;}
-async function initCitas(){const lista=document.getElementById('citasLista');document.getElementById('citaDetalle').innerHTML='';calMesActual=new Date();
+// Sesiones que le quedan del pack (solo si el pack se cobró desde el panel; si no se sabe, no sale nada)
+function pintarPack(){const b=document.getElementById('citasPack');if(!b||!patient)return;let g=null;try{g=JSON.parse(localStorage.getItem('f365_pack_'+patient.id)||'null');}catch(e){}
+ const pon=p=>{if(!p||!(p.quedan>0)){b.hidden=true;return;}b.querySelector('.cpk-t').textContent=p.quedan===1?'Te queda 1 sesión de tu pack':`Te quedan ${p.quedan} sesiones de tu pack`;b.hidden=false;};
+ pon(g);fetch(`/api/schedule?action=seg-agenda-paciente-pack&pacienteId=${encodeURIComponent(patient.id)}`).then(r=>r.json()).then(d=>{if(!d||!d.ok)return;try{localStorage.setItem('f365_pack_'+patient.id,JSON.stringify(d.pack||null));}catch(e){}pon(d.pack);}).catch(()=>{});}
+async function initCitas(){const lista=document.getElementById('citasLista');document.getElementById('citaDetalle').innerHTML='';calMesActual=new Date();try{pintarPack();}catch(e){}
   let guardadas=null;try{guardadas=JSON.parse(localStorage.getItem('f365_citas_'+patient.id)||'null');}catch(e){}
   citasData=guardadas||[];renderCalendario();
   if(guardadas)renderProximasCitas();else lista.innerHTML='<div style="text-align:center;padding:16px"><div class="spinner"></div></div>';

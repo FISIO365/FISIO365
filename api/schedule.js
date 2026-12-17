@@ -5030,7 +5030,8 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
   // ── PANEL: SEGUIMIENTO (lista de pacientes a llamar) y LLAMADAS ──
   if (action && action.startsWith('seg-')) {
     const q = req.method === 'POST' ? (req.body || {}) : req.query;
-    if (!process.env.FISIO_PASSWORD || String(q.pwd || '').trim() !== process.env.FISIO_PASSWORD.trim()) return res.status(401).json({ ok: false, error: 'No autorizado' });
+    // seg-agenda-paciente-pack lo pide la app del paciente (sin contraseña del panel): solo devuelve cuántas sesiones le quedan
+    if (action !== 'seg-agenda-paciente-pack' && (!process.env.FISIO_PASSWORD || String(q.pwd || '').trim() !== process.env.FISIO_PASSWORD.trim())) return res.status(401).json({ ok: false, error: 'No autorizado' });
     const SEG = 'tblu9YxiktpAh5w87', LLA = 'tbla5rZTwMkMpAiaI', CIT = 'tblTPlcuiSjQngkaD';
     const todosT = async (t, query) => { let recs = [], off = ''; do { const d = await at(`${t}?${query}&pageSize=100${off ? '&offset=' + off : ''}`); if (d.error || d.errors) throw new Error((d.error && d.error.message) || 'Airtable'); recs = recs.concat(d.records || []); off = d.offset || ''; } while (off); return recs; };
     const hoyF = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -6628,7 +6629,9 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           let out = { t: 'sin' }; { const rep = repartirLotes(claves, lotes), a = rep[claves.indexOf(clave)], lo = a && a.lo;
             out = !lo ? { t: 'sin' } : lo.n > 1 || lo.previo ? { t: 'pack', i: lo.previo && lo.desde ? a.i : a.i + (lo.off || 0), n: lo.tot || lo.n, vale: !!lo.vale } : { t: 'suelta' }; }
           const total = lotes.reduce((t, l) => t + l.n, 0);
-          return { activo: true, ...out, quedan: Math.max(0, total - claves.length) };
+          // Para la app del paciente: cuántas pagadas lleva hechas hasta ahora (no cuenta las que tiene reservadas)
+          const ahoraK = hoyF + ' ' + new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+          return { activo: true, ...out, quedan: Math.max(0, total - claves.length), total, hechas: claves.filter(k => k !== clave && k < ahoraK).length, conPack: lotes.some(l => l.n > 1 || l.previo) };
         };
         if (action === 'seg-agenda-fuera') { // marcar (o desmarcar) una sesión como facturada fuera del panel
           const cid = String(q.citaId || ''); if (!okId(cid)) return res.status(400).json({ ok: false, error: 'Falta la cita' });
@@ -6669,6 +6672,15 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           }
           const d = await at(`${PACIENTES}/${q.con}`, { method: 'PATCH', body: JSON.stringify({ fields: { 'PACK COMPARTE': L.length ? JSON.stringify(L) : '' } }) });
           return res.status(200).json({ ok: !d.error, error: d.error && d.error.message });
+        }
+        if (action === 'seg-agenda-paciente-pack') {
+          // App del paciente: sesiones que le quedan del pack cobrado desde el panel. Si el panel no lo sabe (sin pack, pack compartido, antes de cobrar desde el panel), no sale nada
+          if (!okId(q.pacienteId)) return res.status(400).json({ ok: false });
+          try {
+            const r = await packDe(q.pacienteId, '2099-12-31', '23:59');
+            if (!r || !r.activo || !r.conPack || r.compartido || !(r.total > 0)) return res.status(200).json({ ok: true, pack: null });
+            return res.status(200).json({ ok: true, pack: { quedan: Math.max(0, r.total - r.hechas) } });
+          } catch (e) { return res.status(200).json({ ok: true, pack: null }); }
         }
         if (action === 'seg-agenda-pack') {
           // Al dar una cita: qué sesión del pack sería (mismo reparto que la agenda: los pagos se gastan por orden de fecha)
