@@ -3233,11 +3233,16 @@ function docsPrevia(x){const a=x.adj||{},nom=a.filename||'',ext=(nom.split('.').
  if(tipo==='application/pdf'||ext==='pdf')return `<span class="dc-pv hoja pdf" data-pdf="${escH(a.url)}"><em class="dc-ext">PDF</em></span>`;
  return `<span class="dc-pv hoja"><span class="dc-ic archivo">${docIc('archivo')}</span><em class="dc-ext">${escH((ext||'archivo').toUpperCase())}</em></span>`;}
 const _pdfMini=new Map();
-function pdfJs(){if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);return window.__pdfJsP=window.__pdfJsP||new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
- sc.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';ok(window.pdfjsLib);};sc.onerror=ko;document.head.appendChild(sc);});}
+// pdf.js: si otra librería ha dejado un «define» (AMD), pdf.js se registra ahí y no como window.pdfjsLib; se aparta mientras carga
+function pdfLectorJs(){const L0=window.pdfjsLib||window['pdfjs-dist/build/pdf'];if(L0)return Promise.resolve(window.pdfjsLib=L0);
+ return window.__pdfJsP=window.__pdfJsP||new Promise((ok,ko)=>{const def=window.define;try{window.define=undefined;}catch(e){}const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+ const fin=()=>{try{if(def!==undefined)window.define=def;}catch(e){}};
+ sc.onload=()=>{fin();const L=window.pdfjsLib||window['pdfjs-dist/build/pdf'];if(!L){window.__pdfJsP=null;return ko(new Error('No se ha podido cargar el lector de PDF. Recarga la página y vuelve a probar.'));}
+  window.pdfjsLib=L;L.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';ok(L);};
+ sc.onerror=()=>{fin();window.__pdfJsP=null;ko(new Error('No se ha podido cargar el lector de PDF. Mira la conexión y vuelve a probar.'));};document.head.appendChild(sc);});}
 function docsMiniPdf(box){const L=[...box.querySelectorAll('.dc-pv.pdf[data-pdf]')];if(!L.length)return;
  const pinta=async el=>{const u=el.dataset.pdf;el.removeAttribute('data-pdf');
-  try{let src=_pdfMini.get(u);if(!src){const lib=await pdfJs();const buf=await (await fetch(u+'&raw=1')).arrayBuffer();const pdf=await lib.getDocument({data:buf}).promise;const pg=await pdf.getPage(1);
+  try{let src=_pdfMini.get(u);if(!src){const lib=await pdfLectorJs();const buf=await (await fetch(u+'&raw=1')).arrayBuffer();const pdf=await lib.getDocument({data:buf}).promise;const pg=await pdf.getPage(1);
     const v0=pg.getViewport({scale:1}),sc=360/v0.width,v=pg.getViewport({scale:sc}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;
     await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;src=c.toDataURL('image/jpeg',.8);_pdfMini.set(u,src);}
    if(el.isConnected){el.classList.add('img');el.insertAdjacentHTML('afterbegin',`<img src="${src}" alt="">`);}}catch(e){}};
@@ -19521,7 +19526,7 @@ function fxCuentas(listo){const C=(FXG.ctas||[]).map(x=>Object.assign({},x));con
  mm.querySelector('.hz-ok').onclick=async()=>{const r=await agPost('fac-cuentas',{cuentas:C.filter(x=>String(x.nombre||'').trim())}).catch(()=>({}));if(!r.ok){toast(r.error||'No se ha podido guardar',false);return;}FXG.ctas=r.cuentas;mm.remove();toast('Cuentas guardadas',true);listo&&listo();};}
 // Leer el extracto del banco en el navegador: Norma 43 (cualquier banco), Excel o CSV
 // Extracto en PDF (el «Movimientos» del banco): se saca el texto y se buscan las filas «fecha fecha código concepto importe EUR saldo EUR»
-async function fxLeePdfExtracto(buf){const lib=await pdfJs(),doc=await lib.getDocument({data:new Uint8Array(buf)}).promise;let T='';
+async function fxLeePdfExtracto(buf){const lib=await pdfLectorJs(),doc=await lib.getDocument({data:new Uint8Array(buf)}).promise;let T='';
  for(let p=1;p<=doc.numPages;p++){const tc=await (await doc.getPage(p)).getTextContent();T+=' '+tc.items.map(i=>i.str).join(' ');}
  T=T.replace(/\s+/g,' ');const num=x=>+String(x).replace(/\./g,'').replace(',','.'),iso=d=>{const [dd,mm,yy]=d.split('/');return `${yy}-${mm}-${dd}`;};
  const out=[],re=/(\d{2}\/\d{2}\/\d{4}) (\d{2}\/\d{2}\/\d{4}) (?:(\d{3,6}) )?(.+?) (-?[\d.]+,\d{1,2}) ?(?:EUR|€) (-?[\d.]+,\d{1,2}) ?(?:EUR|€)/g;let m;
