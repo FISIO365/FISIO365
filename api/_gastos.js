@@ -18,6 +18,9 @@ alter table fac_gastos add column if not exists importe_moneda numeric(12,2);
 alter table fac_gastos add column if not exists cada int not null default 0;
 create table if not exists fac_movimientos (id text primary key, cuenta text not null, fecha date not null, fvalor date, concepto text not null default '', importe numeric(12,2) not null, saldo numeric(12,2), huella text not null unique, estado text not null default 'pendiente', enlaces jsonb not null default '[]'::jsonb, nota text, importado timestamptz not null default now(), conciliado timestamptz);
 create index if not exists fac_movimientos_cuenta on fac_movimientos (cuenta, fecha)
+;
+alter table fac_movimientos add column if not exists aviso text;
+alter table fac_movimientos add column if not exists pedida date
 `;
 const ini = { p: null };
 async function db() { const D = await FACX.db(); if (!ini.p) ini.p = (async () => { for (const s of SQL.split(/;\s*\n/).map(x => x.trim()).filter(Boolean)) await D.query(s); })().catch(e => { ini.p = null; throw e; }); await ini.p; return D; }
@@ -236,6 +239,10 @@ const fFmt = f => `${+f.slice(8)}/${+f.slice(5, 7)}`;
 async function mejores(ids) { const out = {}; for (const id of ids.slice(0, 60)) { try { const s = await sugerencias(id); if (s.sugerencias[0]) out[id] = s.sugerencias[0]; else if (s.plantilla) out[id] = { tipo: 'plantilla', txt: 'Como otras veces: ' + s.plantilla.proveedor.nombre, plantilla: s.plantilla }; } catch (e) {} } return out; }
 
 // Conciliar: el movimiento queda unido a lo que paga o cobra, y eso queda pagado
+// Nota libre del movimiento y «factura pedida, la estamos esperando» (no cambia si está cuadrado o no)
+async function notaMov(id, o) { const D = await db();
+  const r = await D.query(`update fac_movimientos set aviso=$2, pedida=$3 where id=$1 returning id`, [String(id), txt(o.aviso, 400) || null, o.pedida ? (esFecha(o.pedida) ? o.pedida : isoMad()) : null]);
+  if (!r.rows.length) throw new Error('No encuentro ese movimiento'); return { ok: true }; }
 async function conciliar(id, o) {
   const D = await db(); const m = (await D.query(`select *, fecha::text fecha from fac_movimientos where id=$1`, [id])).rows[0]; if (!m) throw new Error('No encuentro ese movimiento'); movFila(m);
   if (m.estado === 'conciliado') await desconciliar(id);
