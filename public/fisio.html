@@ -1641,7 +1641,7 @@ textarea.fx-in{resize:vertical;line-height:1.5}.fx-bus{flex:1;min-width:200px;ma
 .fxb-res{margin-top:8px}.fxb-pie{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fff;border:1.5px solid #c2552e;border-radius:14px;padding:10px 14px;margin-top:6px;font-size:13px}.fxb-vacio{padding:22px}.fxb-cr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto 30px;gap:6px;align-items:center;margin-bottom:8px}.fxb-cr:not(:has(select)){grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px}
 .fxb-prev{display:flex;flex-direction:column;gap:6px}.fxb-prev div{display:flex;gap:10px;font-size:12.5px;align-items:baseline}.fxb-prev span:first-child{color:#9a8d84;flex:none;width:40px}.fxb-prev span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:600px){.fxg-iv,.fxg-ivh{grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr) 30px}.fxb-cr{grid-template-columns:1fr 30px}.fxb-cr input:nth-child(2),.fxb-cr select{grid-column:1}}
-.fx-est{font-style:normal;font-weight:600}.fx-est.pend{color:#b7791f}.fx-est.ok{color:#1d7a3e}.fx-est.no{color:#b42318}.fx-est.fac{color:#7d6a60}
+.fxb-rs{display:block;font-size:12px;color:#8a7c72;margin-top:2px}.fxb-fal{color:#b42318}.fxb-pdf{margin:0 0 12px}.fx-est{font-style:normal;font-weight:600}.fx-est.pend{color:#b7791f}.fx-est.ok{color:#1d7a3e}.fx-est.no{color:#b42318}.fx-est.fac{color:#7d6a60}
 .fxsel-bt{font:600 12.5px var(--font);border:1.5px solid #e6ddd5;background:#fff;color:#7d6a60;border-radius:99px;padding:8px 14px;cursor:pointer;margin-left:auto}
 .fxsel-on .fx-f{cursor:pointer}.fxsel-on .fxp-bts{display:none!important}.fxsel-ck{width:20px;height:20px;border-radius:7px;border:1.5px solid #d9cfc6;flex:none;margin-right:10px;align-self:center;display:grid;place-items:center;background:#fff}
 .fx-f.sel{background:#fdf6f1}.fx-f.sel .fxsel-ck{background:#c2552e;border-color:#c2552e}.fx-f.sel .fxsel-ck::after{content:'';width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
@@ -15641,6 +15641,7 @@ async function cursoEquipoUno(box,CID){const R=WIKI_RUTAS.find(x=>x.id===CID);if
 // ── School: «Enséñamelo» (lleva a la pantalla real y señala dónde tocar) y Novedades ──
 // NOVEDADES: cada cambio de la app que note el equipo se apunta aquí (lo más nuevo arriba). Ver CLAUDE.md del proyecto.
 const NOVEDADES=[
+ {f:'2026-12-17',dir:1,t:'Facturación › Banco: nuevo filtro «Salidas: ¿tienen factura?» con todo el dinero que sale, cuáles tienen factura y cuáles faltan (y un PDF de las que faltan). Al subir un extracto, salen directamente sus fechas.',ver:{sec:'fx'}},
  {f:'2026-12-17',dir:1,t:'Facturación › Banco: «Subir extracto» ya acepta el PDF de movimientos del banco (además del Excel y el Norma 43).',ver:{sec:'fx'}},
  {f:'2026-12-17',t:'Ficha › Seguimiento: si un WhatsApp o una llamada se apunta dos veces seguidas, sale una sola vez (con su nota). Arriba pone cuándo toca llamar («en 3 días», «mañana», «hoy») y la nota ya no repite lo que dice el título.'},
  {f:'2026-12-17',t:'Agenda › Lista: al buscar un paciente, cada cita sale con su nº de sesión y su pack. Y en la app, en «Citas», el paciente ve cuántas sesiones le quedan de su pack (si se cobró desde el panel).'},
@@ -19447,7 +19448,7 @@ async function fxGasto(g,listo,pre){g=g||{};pre=pre||{};const nuevo=!g.id;await 
 
 // ── Banco: extractos de cada cuenta y conciliación ──
 const fxSig=n=>(n>0?'+':'−')+fxEur(Math.abs(n));
-async function fxBanco(c){const [desde,hasta]=fxPerIni();const est=FX.best||'pendiente',pend=est==='pendiente';
+async function fxBanco(c){const [desde,hasta]=fxPerIni();const est=FX.best||'pendiente',pend=est==='pendiente',sal0=est==='salidas';
  c.innerHTML='<div class="card"><div class="fac-vacio">Cargando…</div></div>';
 
  let r=await agPost('fac-banco',{cuenta:FX.cta||'-',estado:'x'}).catch(()=>({}));
@@ -19455,17 +19456,24 @@ async function fxBanco(c){const [desde,hasta]=fxPerIni();const est=FX.best||'pen
  const C=r.cuentas,R=Object.fromEntries(r.resumen.map(x=>[x.cuenta,x]));FXG.ctas=C;
  if(!C.length){c.innerHTML=`<div class="card fxb-vacio"><h3 class="fx-h">Primero, vuestras cuentas</h3><p class="fx-p">Di qué cuentas del banco usáis (la de la empresa, la de Nora…). Luego subes el extracto de cada una (el Excel, CSV o Norma 43 que te da el banco) y aquí se cruza cada movimiento con sus facturas y gastos.</p><button type="button" class="fx-btn fxb-cc">Añadir cuentas</button></div>`;c.querySelector('.fxb-cc').onclick=()=>fxCuentas(()=>fxBanco(c));return;}
  if(!C.some(x=>x.id===FX.cta))FX.cta=C[0].id;
- r=await agPost('fac-banco',Object.assign({cuenta:FX.cta,estado:est==='todos'?'':est,desde,hasta},FX.bq?{q:FX.bq}:{})).catch(()=>({}));
- const L=r.movimientos||[],Rc=R[FX.cta]||{};
+ r=await agPost('fac-banco',Object.assign({cuenta:FX.cta,estado:est==='todos'||sal0?'':est,desde,hasta},FX.bq?{q:FX.bq}:{})).catch(()=>({}));
+ // «Salidas»: todo el dinero que sale, con su factura o sin ella
+ const L=(r.movimientos||[]).filter(x=>!sal0||x.importe<0),Rc=R[FX.cta]||{};
+ const sCon=L.filter(x=>x.estado==='conciliado'),sNo=L.filter(x=>x.estado==='ignorado'),sFal=L.filter(x=>x.estado==='pendiente');
  const ent=L.filter(x=>x.importe>0).reduce((t,x)=>t+x.importe,0),sal=L.filter(x=>x.importe<0).reduce((t,x)=>t+x.importe,0);
  c.innerHTML=`<div class="fx-fil fxb-ctas">${fxSel('fxb-cta',C.map(x=>{const s=R[x.id]||{};return [x.id,x.nombre+(s.pendientes?' · '+s.pendientes+' por revisar':'')];}),FX.cta,'Cuenta')}<button type="button" class="fx-btn sec fxb-edc">Cuentas</button><button type="button" class="fx-btn sec fxb-hol">Traer de Holded</button></div>
   <div class="fx-fil"><span class="fx-perw"></span>
-  ${fxSel('fxb-est',[['pendiente','Por revisar'],['conciliado','Cuadrados'],['ignorado','Sin factura'],['todos','Todos']],est,'Estado')}
+  ${fxSel('fxb-est',[['pendiente','Por revisar'],['salidas','Salidas: ¿tienen factura?'],['conciliado','Cuadrados'],['ignorado','Sin factura'],['todos','Todos']],est,'Estado')}
   <input class="fx-in fx-bus" type="search" placeholder="Buscar concepto o importe" value="${escH(FX.bq||'')}"></div>
-  <div class="fx-res"><div><small>Movimientos</small><b>${L.length}</b></div><div><small>Entradas</small><b class="fxb-in">${fxEur(ent)}</b></div><div><small>Salidas</small><b>${fxEur(Math.abs(sal))}</b></div><div><small>Saldo${Rc.hasta?' al '+fxD(Rc.hasta):''}</small><b>${Rc.saldo!=null?fxEur(Rc.saldo):'—'}</b></div></div>
+  ${sal0?`<div class="fx-res"><div><small>Salidas</small><b>${L.length}</b><span class="fxb-rs">${fxEur(Math.abs(sal))}</span></div><div><small>Con factura</small><b class="fxb-in">${sCon.length}</b></div><div><small>Faltan</small><b class="fxb-fal">${sFal.length}</b><span class="fxb-rs">${fxEur(Math.abs(sFal.reduce((t,x)=>t+x.importe,0)))}</span></div><div><small>No llevan</small><b>${sNo.length}</b></div></div>${sFal.length?'<button type="button" class="fx-btn sec fxb-pdf">PDF de las que faltan</button>':''}`:`<div class="fx-res"><div><small>Movimientos</small><b>${L.length}</b></div><div><small>Entradas</small><b class="fxb-in">${fxEur(ent)}</b></div><div><small>Salidas</small><b>${fxEur(Math.abs(sal))}</b></div><div><small>Saldo${Rc.hasta?' al '+fxD(Rc.hasta):''}</small><b>${Rc.saldo!=null?fxEur(Rc.saldo):'—'}</b></div></div>`}
   <div class="fxb-seg" hidden></div>
-  <div class="card fx-l">${L.length?L.map(x=>`<div class="fx-f fxb-m" data-id="${x.id}" role="button" tabindex="0"><span class="fx-cod"><b>${fxD(x.fecha)}${!['mes','dia','semana'].includes(FX.per.t)?'/'+x.fecha.slice(2,4):''}</b><small>${x.estado==='conciliado'?'<em class="fx-est ok">Cuadrado</em>':x.estado==='ignorado'?'<em class="fx-est fac">Sin factura</em>':''}</small></span><span class="fx-cli"><b class="fxb-con">${escH(x.concepto||'—')}</b><small class="fxb-s">${x.estado==='ignorado'&&x.nota?escH(x.nota):''}</small></span><span class="fx-tot ${x.importe>0?'fxb-in':''}">${fxSig(x.importe)}</span></div>`).join('')
-   :`<div class="fac-vacio">${pend?(Rc.total?'Nada por revisar en este periodo ✓':'Aún no hay movimientos. Con «＋ Subir extracto» subes el archivo que te da el banco.'):'No hay movimientos.'}</div>`}</div>`;
+  <div class="card fx-l">${L.length?L.map(x=>`<div class="fx-f fxb-m" data-id="${x.id}" role="button" tabindex="0"><span class="fx-cod"><b>${fxD(x.fecha)}${!['mes','dia','semana'].includes(FX.per.t)?'/'+x.fecha.slice(2,4):''}</b><small>${x.estado==='conciliado'?`<em class="fx-est ok">${sal0?'Con factura':'Cuadrado'}</em>`:x.estado==='ignorado'?`<em class="fx-est fac">${sal0?'No lleva':'Sin factura'}</em>`:sal0?'<em class="fx-est no">Falta factura</em>':''}</small></span><span class="fx-cli"><b class="fxb-con">${escH(x.concepto||'—')}</b><small class="fxb-s">${x.estado==='ignorado'&&x.nota?escH(x.nota):''}</small></span><span class="fx-tot ${x.importe>0?'fxb-in':''}">${fxSig(x.importe)}</span></div>`).join('')
+   :`<div class="fac-vacio">${Rc.total&&Rc.hasta&&Rc.hasta<desde?`Este periodo no tiene movimientos: el extracto de esta cuenta llega hasta el ${fxD(Rc.hasta)}/${Rc.hasta.slice(0,4)}.<br><button type="button" class="fx-btn fxb-vertodo" style="margin-top:12px">Ver todo el extracto</button>`:Rc.total&&Rc.pendientes&&pend?`Nada por revisar en este periodo ✓<br><small>Hay ${Rc.pendientes} por revisar en otras fechas.</small><br><button type="button" class="fx-btn sec fxb-vertodo" style="margin-top:12px">Ver todas las fechas</button>`:pend?(Rc.total?'Nada por revisar en este periodo ✓':'Aún no hay movimientos. Con «＋ Subir extracto» subes el archivo que te da el banco.'):'No hay movimientos.'}</div>`}</div>`;
+ {const vt=c.querySelector('.fxb-vertodo');if(vt)vt.onclick=()=>{fxPerPon({t:'todo',d:fxHoy()});fxBanco(c);};}
+ {const pb=c.querySelector('.fxb-pdf');if(pb)pb.onclick=()=>pdfVista({etiqueta:'FISIO365 · SALIDAS SIN FACTURA',titulo:(FXG.ctas.find(x=>x.id===FX.cta)||{}).nombre||'Banco',sub:fxPerTxt(FX.per),
+  kpis:[['Salidas',L.length],['Con factura',sCon.length,'ok'],['Faltan',sFal.length,'no'],['Importe sin factura',fxEur(Math.abs(sFal.reduce((t,x)=>t+x.importe,0))),'no']],
+  secciones:[{titulo:'Faltan las facturas de estas salidas',cols:[['Fecha',14],['Concepto',62],['Importe',18]],filas:sFal.map(x=>[`${fxD(x.fecha)}/${x.fecha.slice(0,4)}`,x.concepto||'—',{t:fxEur(Math.abs(x.importe)),b:true}])}],
+  nombre:`Salidas_sin_factura_${fxHoy()}`});}
  c.querySelector('.fxb-cta').onchange=e=>{FX.cta=e.target.value;fxBanco(c);};c.querySelector('.fx-perw').replaceWith(fxPeriodo(()=>fxBanco(c)));
  c.querySelector('.fxb-edc').onclick=()=>fxCuentas(()=>fxBanco(c));
  c.querySelector('.fxb-hol').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Trayendo…';const x=await agPost('fac-holded-bancos',{}).catch(()=>({}));b.disabled=false;b.textContent='Traer de Holded';
@@ -19578,7 +19586,7 @@ async function fxImportar(listo){const C=FXG.ctas||[];if(!C.length){fxCuentas(()
   mm.querySelectorAll('.fxb-sel button').forEach(b=>b.onclick=()=>{cta=b.dataset.c;mm.querySelectorAll('.fxb-sel button').forEach(x=>x.classList.toggle('on',x===b));});
   mm.querySelector('.hz-ok').onclick=async e=>{e.currentTarget.disabled=true;let n=0,rep=0;
    for(let i=0;i<M.length;i+=800){const r=await agPost('fac-banco-importar',{cuenta:cta,movs:M.slice(i,i+800)}).catch(()=>({}));if(!r.ok){toast(r.error||'No se ha podido subir',false);e.currentTarget.disabled=false;return;}n+=r.nuevos;rep+=r.repetidos;}
-   mm.remove();FX.cta=cta;FX.best='pendiente';toast(`${n} movimiento${n===1?'':'s'} nuevo${n===1?'':'s'}${rep?` (${rep} ya estaban)`:''}`,true);listo&&listo();};};
+   mm.remove();FX.cta=cta;FX.best='pendiente';{const fs=M.map(x=>x.fecha).filter(Boolean).sort();if(fs.length)fxPerPon({t:'rango',d:fs[0],d2:fs[fs.length-1]});}toast(`${n} movimiento${n===1?'':'s'} nuevo${n===1?'':'s'}${rep?` (${rep} ya estaban)`:''}`,true);listo&&listo();};};
  inp.click();}
 
 // ── Resultados: lo que entra y lo que sale cada mes, por actividad (los gastos comunes se reparten según lo que factura cada una) ──
