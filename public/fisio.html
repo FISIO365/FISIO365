@@ -17,6 +17,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
+/* Lo que lleva «hidden» no se ve nunca, aunque su clase diga display:flex/block (evita barras vacías) */
+[hidden]{display:none!important}
+
 :root{--cream:#f5f2ee;--black:#000;--white:#fff;--lila:#d9774f;--lila-light:#f7e6dd;--muted:#888;--border:rgba(0,0,0,0.1);--font:'Poppins',sans-serif;--r:14px;--r-sm:8px}
 *{box-sizing:border-box;margin:0;padding:0}
 html{overflow-x:clip}body{font-family:var(--font);background:var(--cream);color:var(--black);min-height:100vh;overflow-x:clip;overscroll-behavior-x:none}
