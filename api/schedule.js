@@ -9203,7 +9203,7 @@ ${fuera ? `<p style="font-size:13px;color:#9a3d1d">${fuera} facturas de gastos n
         }
         if (action === 'fac-gas-prov') return res.status(200).json({ ok: true, proveedores: await GX.proveedores(String(q.actividad || 'principal'), q.q) });
         if (!post) return res.status(405).json({ ok: false });
-        if (action === 'fac-nom-leer') { // PDF del gestor con todas las nóminas → cada una con su pago del banco
+        if (action === 'fac-gas-nominas') { // PDF del gestor con todas las nóminas → cada una con su pago del banco
           const archivo = await GX.subirArchivo(q.file, q.nombre || 'nominas.pdf', 'application/pdf');
           try { return res.status(200).json({ ok: true, archivo, nominas: await GX.casarNominas(await GX.leerNominas(q.file)) }); } catch (e) { return res.status(200).json({ ok: false, error: e.message }); } }
         if (action === 'fac-gas-leer') { // sube el archivo y la IA lo lee (si falla la lectura, el archivo queda subido igual)
