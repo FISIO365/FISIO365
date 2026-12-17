@@ -19481,8 +19481,14 @@ r=await agPost('fac-banco',Object.assign({cuenta:FX.cta,estado:'',desde,hasta},F
  // Pagos subidos dos veces (de Holded y del PDF, con otro texto): aviso para quitarlos de una vez
  agPost('fac-banco-repetidos',{cuenta:FX.cta}).then(x=>{if(!x.ok||!x.repetidos.length||!c.isConnected)return;const d=ce('div','fxb-repb');
   d.innerHTML=`<span><b>${x.repetidos.length} pago${x.repetidos.length===1?'':'s'} repetido${x.repetidos.length===1?'':'s'}</b>: el mismo movimiento del banco subido dos veces (de sitios distintos, con otro texto).</span><button type="button" class="fx-btn">Quitar repetidos</button>`;
-  c.querySelector('.fxb-tipo').after(d);d.querySelector('button').onclick=async e=>{if(!await pregunta(`Se quitan ${x.repetidos.length} copias sin conciliar. Los conciliados no se tocan. ¿Seguimos?`,{si:'Quitar',no:'Cancelar'}))return;e.target.disabled=true;
-   const y=await agPost('fac-banco-repetidos',{cuenta:FX.cta,quitar:1}).catch(()=>({}));if(!y.ok){e.target.disabled=false;toast('No se ha podido',false);return;}toast(`${y.repetidos.length} repetidos quitados`,true);fxBanco(c);};}).catch(()=>{});
+  c.querySelector('.fxb-tipo').after(d);d.querySelector('button').textContent='Ver cuáles son';d.querySelector('button').onclick=()=>{
+   // Antes de quitar nada, la lista: cada copia con el pago que se queda (mismo día y mismo importe)
+   const mm=hzModal(`<div class="hz-top"><div><small>Mismo día y mismo importe, subidos dos veces</small><b>${x.repetidos.length} pagos repetidos</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
+    <p class="fx-p">Se quita la copia y se queda el otro (el conciliado, si lo hay). Los gastos que se repiten cada mes no salen aquí: van en días distintos.</p>
+    <div class="card fx-l">${x.repetidos.map(r=>`<div class="fx-f"><span class="fx-cod"><b>${fxD(r.fecha)}/${r.fecha.slice(2,4)}</b></span><span class="fx-cli"><b class="fxb-con">${escH(r.concepto||'—')}</b></span><span class="fx-tot">${fxSig(r.importe)}</span></div>`).join('')}</div>
+    <div class="hz-bts"><button type="button" class="hz-re">Cancelar</button><button type="button" class="hz-ok">Quitar estas ${x.repetidos.length} copias</button></div>`);
+   mm.querySelector('.hz-card').classList.add('fx-mod');mm.querySelector('.hz-x').onclick=mm.querySelector('.hz-re').onclick=()=>mm.remove();
+   mm.querySelector('.hz-ok').onclick=async e=>{e.target.disabled=true;const y=await agPost('fac-banco-repetidos',{cuenta:FX.cta,quitar:1}).catch(()=>({}));if(!y.ok){e.target.disabled=false;toast('No se ha podido',false);return;}mm.remove();toast(`${y.repetidos.length} repetidos quitados`,true);fxBanco(c);};};}).catch(()=>{});
  c.querySelector('.fxb-cta').onchange=e=>{FX.cta=e.target.value;fxBanco(c);};c.querySelector('.fx-perw').replaceWith(fxPeriodo(()=>fxBanco(c)));
  c.querySelector('.fxb-edc').onclick=()=>fxCuentas(()=>fxBanco(c));
  c.querySelector('.fxb-hol').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Trayendo…';const x=await agPost('fac-holded-bancos',{}).catch(()=>({}));b.disabled=false;b.textContent='Traer de Holded';
