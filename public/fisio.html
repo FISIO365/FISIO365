@@ -15636,6 +15636,7 @@ async function cursoEquipoUno(box,CID){const R=WIKI_RUTAS.find(x=>x.id===CID);if
 // ── School: «Enséñamelo» (lleva a la pantalla real y señala dónde tocar) y Novedades ──
 // NOVEDADES: cada cambio de la app que note el equipo se apunta aquí (lo más nuevo arriba). Ver CLAUDE.md del proyecto.
 const NOVEDADES=[
+ {f:'2026-12-17',dir:1,t:'Facturación › Banco: «Subir extracto» ya acepta el PDF de movimientos del banco (además del Excel y el Norma 43).',ver:{sec:'fx'}},
  {f:'2026-12-17',t:'Ficha › Seguimiento: si un WhatsApp o una llamada se apunta dos veces seguidas, sale una sola vez (con su nota). Arriba pone cuándo toca llamar («en 3 días», «mañana», «hoy») y la nota ya no repite lo que dice el título.'},
  {f:'2026-12-17',t:'Agenda › Lista: al buscar un paciente, cada cita sale con su nº de sesión y su pack. Y en la app, en «Citas», el paciente ve cuántas sesiones le quedan de su pack (si se cobró desde el panel).'},
  {f:'2026-12-17',t:'Agenda: el aviso de vacaciones y ausencias se ve más claro (quién, qué y cuándo vuelve), y el aviso de citas sin explicar sale en verde cuando no queda ninguna.'},
@@ -19519,7 +19520,17 @@ function fxCuentas(listo){const C=(FXG.ctas||[]).map(x=>Object.assign({},x));con
  mm.querySelector('.hz-x').onclick=mm.querySelector('.fxb-can').onclick=()=>mm.remove();
  mm.querySelector('.hz-ok').onclick=async()=>{const r=await agPost('fac-cuentas',{cuentas:C.filter(x=>String(x.nombre||'').trim())}).catch(()=>({}));if(!r.ok){toast(r.error||'No se ha podido guardar',false);return;}FXG.ctas=r.cuentas;mm.remove();toast('Cuentas guardadas',true);listo&&listo();};}
 // Leer el extracto del banco en el navegador: Norma 43 (cualquier banco), Excel o CSV
-async function fxLeeExtracto(f){const buf=await f.arrayBuffer(),t0=new TextDecoder('latin1').decode(buf.slice(0,4000));
+// Extracto en PDF (el «Movimientos» del banco): se saca el texto y se buscan las filas «fecha fecha código concepto importe EUR saldo EUR»
+async function fxLeePdfExtracto(buf){const lib=await pdfJs(),doc=await lib.getDocument({data:new Uint8Array(buf)}).promise;let T='';
+ for(let p=1;p<=doc.numPages;p++){const tc=await (await doc.getPage(p)).getTextContent();T+=' '+tc.items.map(i=>i.str).join(' ');}
+ T=T.replace(/\s+/g,' ');const num=x=>+String(x).replace(/\./g,'').replace(',','.'),iso=d=>{const [dd,mm,yy]=d.split('/');return `${yy}-${mm}-${dd}`;};
+ const out=[],re=/(\d{2}\/\d{2}\/\d{4}) (\d{2}\/\d{2}\/\d{4}) (?:(\d{3,6}) )?(.+?) (-?[\d.]+,\d{1,2}) ?(?:EUR|€) (-?[\d.]+,\d{1,2}) ?(?:EUR|€)/g;let m;
+ while((m=re.exec(T))){const con=m[4].replace(/\s*\|\s*/g,' · ').replace(/(F\. CONTABLE|F\. VALOR|CÓDIGO|CONCEPTO\|BENEF\.\/ORDENANTE|IMPORTE|SALDO|Movimientos|\d+\/\d+ Movimientos)/g,'').replace(/\s+/g,' ').trim();
+  out.push({fecha:iso(m[1]),fvalor:iso(m[2]),importe:fxR2(num(m[5])),saldo:fxR2(num(m[6])),concepto:con.slice(0,300)});}
+ if(!out.length)throw new Error('No encuentro movimientos en este PDF. Prueba con el Excel o el Norma 43 que te da el banco.');
+ const ib=T.replace(/\s/g,'').match(/ES\d{22}/);out.cuenta=ib?ib[0]:'';return out;}
+async function fxLeeExtracto(f){if(/\.pdf$/i.test(f.name)||f.type==='application/pdf')return fxLeePdfExtracto(await f.arrayBuffer());
+ const buf=await f.arrayBuffer(),t0=new TextDecoder('latin1').decode(buf.slice(0,4000));
  const iso=(y,m,d)=>`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
  if(/^11\d{18}/.test(t0.trim())&&/\n22/.test(t0)){ // Norma 43
   const L=new TextDecoder('latin1').decode(buf).split(/\r?\n/),out=[];let saldo=null,cta='';
@@ -19545,10 +19556,10 @@ async function fxLeeExtracto(f){const buf=await f.arrayBuffer(),t0=new TextDecod
     out.push({fecha:fe,fvalor:cV>=0?fecha(row[cV]):'',importe:imp,saldo:cS>=0&&row[cS]!==''?fxR2(fxNum(row[cS])):null,concepto:cT.map(i=>String(row[i]||'').trim()).filter(Boolean).filter((x,i,A)=>A.indexOf(x)===i).join(' · ')});}
    R.slice(0,h).forEach(rw=>rw.forEach(v=>{const m=String(v).replace(/\s/g,'').match(/ES\d{22}/);if(m)iban=m[0];}));
    if(out.length>best.length){best=out;best.cuenta=iban;}break;}}
- if(!best.length)throw new Error('No reconozco este archivo. Prueba con el Excel o el Norma 43 que te da el banco.');
+ if(!best.length)throw new Error('No reconozco este archivo. Prueba con el PDF, el Excel o el Norma 43 que te da el banco.');
  return best;}
 async function fxImportar(listo){const C=FXG.ctas||[];if(!C.length){fxCuentas(()=>listo&&listo());return;}
- const inp=ce('input');inp.type='file';inp.accept='.xlsx,.xls,.csv,.txt,.n43,.q43,.aeb,.ods';
+ const inp=ce('input');inp.type='file';inp.accept='.xlsx,.xls,.csv,.txt,.n43,.q43,.aeb,.ods,.pdf';
  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;let M;try{M=await fxLeeExtracto(f);}catch(e){toast(e.message,false);return;}
   const F=M.map(x=>x.fecha).sort(),ent=M.filter(x=>x.importe>0).reduce((t,x)=>t+x.importe,0),sal=M.filter(x=>x.importe<0).reduce((t,x)=>t+x.importe,0);
   const dig=String(M.cuenta||'').replace(/\D/g,'').slice(-4);let cta=(dig&&C.find(x=>String(x.iban||'').replace(/\D/g,'').endsWith(dig))||{}).id||FX.cta||C[0].id;
