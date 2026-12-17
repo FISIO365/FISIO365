@@ -1641,7 +1641,7 @@ textarea.fx-in{resize:vertical;line-height:1.5}.fx-bus{flex:1;min-width:200px;ma
 .fxb-res{margin-top:8px}.fxb-pie{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fff;border:1.5px solid #c2552e;border-radius:14px;padding:10px 14px;margin-top:6px;font-size:13px}.fxb-vacio{padding:22px}.fxb-cr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto 30px;gap:6px;align-items:center;margin-bottom:8px}.fxb-cr:not(:has(select)){grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px}
 .fxb-prev{display:flex;flex-direction:column;gap:6px}.fxb-prev div{display:flex;gap:10px;font-size:12.5px;align-items:baseline}.fxb-prev span:first-child{color:#9a8d84;flex:none;width:40px}.fxb-prev span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:600px){.fxg-iv,.fxg-ivh{grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr) 30px}.fxb-cr{grid-template-columns:1fr 30px}.fxb-cr input:nth-child(2),.fxb-cr select{grid-column:1}}
-.fxb-rs{display:block;font-size:12px;color:#8a7c72;margin-top:2px}.fxb-fal{color:#b42318}.fxb-tipo{margin:0 0 12px}.fxb-res2{grid-template-columns:1fr 1fr}.fxb-todo{background:#e8f6ec;color:#16803c;font-weight:600;font-size:13px;border-radius:12px;padding:11px 14px;margin:12px 0}.fx-est{font-style:normal;font-weight:600}.fx-est.pend{color:#b7791f}.fx-est.ok{color:#1d7a3e}.fx-est.no{color:#b42318}.fx-est.fac{color:#7d6a60}
+.fxb-rs{display:block;font-size:12px;color:#8a7c72;margin-top:2px}.fxb-fal{color:#b42318}.fxb-tipo{margin:0 0 12px}.fxb-nom{margin:0 0 12px}.fxb-res2{grid-template-columns:1fr 1fr}.fxb-todo{background:#e8f6ec;color:#16803c;font-weight:600;font-size:13px;border-radius:12px;padding:11px 14px;margin:12px 0}.fx-est{font-style:normal;font-weight:600}.fx-est.pend{color:#b7791f}.fx-est.ok{color:#1d7a3e}.fx-est.no{color:#b42318}.fx-est.fac{color:#7d6a60}
 .fxsel-bt{font:600 12.5px var(--font);border:1.5px solid #e6ddd5;background:#fff;color:#7d6a60;border-radius:99px;padding:8px 14px;cursor:pointer;margin-left:auto}
 .fxsel-on .fx-f{cursor:pointer}.fxsel-on .fxp-bts{display:none!important}.fxsel-ck{width:20px;height:20px;border-radius:7px;border:1.5px solid #d9cfc6;flex:none;margin-right:10px;align-self:center;display:grid;place-items:center;background:#fff}
 .fx-f.sel{background:#fdf6f1}.fx-f.sel .fxsel-ck{background:#c2552e;border-color:#c2552e}.fx-f.sel .fxsel-ck::after{content:'';width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
@@ -15641,7 +15641,7 @@ async function cursoEquipoUno(box,CID){const R=WIKI_RUTAS.find(x=>x.id===CID);if
 // ── School: «Enséñamelo» (lleva a la pantalla real y señala dónde tocar) y Novedades ──
 // NOVEDADES: cada cambio de la app que note el equipo se apunta aquí (lo más nuevo arriba). Ver CLAUDE.md del proyecto.
 const NOVEDADES=[
- {f:'2026-12-17',dir:1,t:'Facturación › Banco: dividido en Gastos e Ingresos, cada uno con lo sin conciliar arriba y lo conciliado debajo. Al subir un extracto, salen directamente sus fechas.',ver:{sec:'fx'}},
+ {f:'2026-12-17',dir:1,t:'Facturación › Banco › Gastos: «Subir nóminas del gestor»: subes el PDF con todas y cada nómina se une sola a su transferencia. Y Banco va dividido en Gastos e Ingresos, cada uno con lo sin conciliar arriba y lo conciliado debajo. Al subir un extracto, salen directamente sus fechas.',ver:{sec:'fx'}},
  {f:'2026-12-17',dir:1,t:'Facturación › Banco: «Subir extracto» ya acepta el PDF de movimientos del banco (además del Excel y el Norma 43).',ver:{sec:'fx'}},
  {f:'2026-12-17',t:'Ficha › Seguimiento: si un WhatsApp o una llamada se apunta dos veces seguidas, sale una sola vez (con su nota). Arriba pone cuándo toca llamar («en 3 días», «mañana», «hoy») y la nota ya no repite lo que dice el título.'},
  {f:'2026-12-17',t:'Agenda › Lista: al buscar un paciente, cada cita sale con su nº de sesión y su pack. Y en la app, en «Citas», el paciente ve cuántas sesiones le quedan de su pack (si se cobró desde el panel).'},
@@ -19466,12 +19466,14 @@ r=await agPost('fac-banco',Object.assign({cuenta:FX.cta,estado:'',desde,hasta},F
  c.innerHTML=`<div class="fx-fil fxb-ctas">${fxSel('fxb-cta',C.map(x=>[x.id,x.nombre]),FX.cta,'Cuenta')}<button type="button" class="fx-btn sec fxb-edc">Cuentas</button><button type="button" class="fx-btn sec fxb-hol">Traer de Holded</button></div>
   <div class="ag-vis fxb-tipo"><button type="button" data-t="gas" class="${esG?'on':''}">Gastos</button><button type="button" data-t="ing" class="${esG?'':'on'}">Ingresos</button></div>
   <div class="fx-fil"><span class="fx-perw"></span><input class="fx-in fx-bus" type="search" placeholder="Buscar concepto o importe" value="${escH(FX.bq||'')}"></div>
+  ${esG?'<button type="button" class="fx-btn sec fxb-nom">＋ Subir nóminas del gestor (PDF)</button>':''}
   ${L.length?`<div class="fx-res fxb-res2"><div><small>Sin conciliar</small><b class="fxb-fal">${NO.length}</b><span class="fxb-rs">${sum(NO)}</span></div><div><small>Conciliados</small><b class="fxb-in">${SI.length}</b><span class="fxb-rs">${sum(SI)}</span></div></div>`:''}
   <div class="fxb-seg" hidden></div>
   ${!L.length?`<div class="card fx-l">${vacio}</div>`:`${NO.length?`<div class="fx-sub">Sin conciliar · ${NO.length}</div><div class="card fx-l">${NO.map(fila).join('')}</div>`:`<div class="fxb-todo">✓ Todo conciliado en este periodo</div>`}
   ${SI.length?`<div class="fx-sub">Conciliados · ${SI.length}</div><div class="card fx-l">${SI.map(fila).join('')}</div>`:''}`}`;
  {const vt=c.querySelector('.fxb-vertodo');if(vt)vt.onclick=()=>{fxPerPon({t:'todo',d:fxHoy()});fxBanco(c);};}
  c.querySelectorAll('.fxb-tipo button').forEach(b=>b.onclick=()=>{FX.btipo=b.dataset.t;fxBanco(c);});
+ {const nb=c.querySelector('.fxb-nom');if(nb)nb.onclick=()=>fxNominas(()=>fxBanco(c));}
  c.querySelector('.fxb-cta').onchange=e=>{FX.cta=e.target.value;fxBanco(c);};c.querySelector('.fx-perw').replaceWith(fxPeriodo(()=>fxBanco(c)));
  c.querySelector('.fxb-edc').onclick=()=>fxCuentas(()=>fxBanco(c));
  c.querySelector('.fxb-hol').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Trayendo…';const x=await agPost('fac-holded-bancos',{}).catch(()=>({}));b.disabled=false;b.textContent='Traer de Holded';
@@ -19490,6 +19492,23 @@ r=await agPost('fac-banco',Object.assign({cuenta:FX.cta,estado:'',desde,hasta},F
   if(s.seguro)seg.push([id,s]);});
  const sb=c.querySelector('.fxb-seg');if(seg.length>1){sb.hidden=false;sb.innerHTML=`<span><b>${seg.length} movimientos</b> casan seguro con su factura o gasto.</span><button type="button" class="fx-btn">Cuadrarlos todos</button>`;
   sb.querySelector('button').onclick=async e=>{e.currentTarget.disabled=true;let n=0;for(const [id,s] of seg){const r=await agPost('fac-banco-conciliar',{id,tipo:s.tipo,ids:s.ids,comision:s.comision||0,motivo:s.motivo||''}).catch(()=>({}));if(r.ok)n++;}toast(n+' cuadrados',true);recarga();};}}
+// Nóminas: el PDF del gestor con todas → cada una se une a su transferencia del banco como gasto «Nóminas» (con el PDF adjunto)
+function fxNominas(listo){const inp=ce('input');inp.type='file';inp.accept='.pdf,application/pdf';
+ inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;let x;try{x=await fxArchivoB64(f);}catch(e){toast(e.message,false);return;}
+  const mm=hzModal(`<div class="hz-top"><div><small>${escH(f.name)}</small><b>Nóminas</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div><div class="fac-vacio">Leyendo las nóminas…</div>`);
+  mm.querySelector('.hz-card').classList.add('fx-mod');mm.querySelector('.hz-x').onclick=()=>mm.remove();
+  const r=await agPost('fac-nom-leer',{file:x.b64,nombre:x.nombre}).catch(()=>({}));if(!mm.isConnected)return;
+  if(!r.ok){mm.querySelector('.fac-vacio').textContent=r.error||'No se han podido leer';return;}
+  const N=r.nominas,ok=N.filter(n=>n.mov),mes=m=>m?fxMesTxt(m):'';
+  mm.querySelector('.fac-vacio').outerHTML=`<p class="fx-p">${ok.length===N.length?`He encontrado el pago de las ${N.length} nóminas en el banco.`:`De ${N.length} nóminas, encuentro el pago de ${ok.length}. Las demás quedan sin unir: quizá aún no has subido ese extracto o se pagaron por otro importe.`}</p>
+   <div class="card fx-l">${N.map(n=>`<div class="fx-f"><span class="fx-cli"><b>${escH(n.nombre)}</b><small>${escH(mes(n.mes))}${n.mov?` · pagada el ${fxD(n.mov.fecha)}`:''}</small><small>${n.mov?'<em class="fx-est ok">Encontrada en el banco</em>':'<em class="fx-est no">No encuentro el pago</em>'}</small></span><span class="fx-tot">${fxEur(n.liquido)}</span></div>`).join('')}</div>
+   <div class="hz-bts"><button type="button" class="hz-re">Cancelar</button>${ok.length?`<button type="button" class="hz-ok">Conciliar ${ok.length} nómina${ok.length===1?'':'s'}</button>`:''}</div>`;
+  mm.querySelector('.hz-re').onclick=()=>mm.remove();
+  const b=mm.querySelector('.hz-ok');if(b)b.onclick=async()=>{b.disabled=true;b.textContent='Conciliando…';let n=0;
+   for(const x of ok){const g=await agPost('fac-gas-guardar',{actividad:FX.act,proveedor:{nombre:x.nombre},fecha:x.mov.fecha,categoria:'Nóminas',concepto:'Nómina '+mes(x.mes),impuestos:[{tipo:0,base:x.liquido,cuota:0}],irpf_tipo:0,cuenta:x.mov.cuenta,pago:{estado:'pagado',fecha:x.mov.fecha},archivo:r.archivo,quien:miNombreCorto(),forzar:1}).catch(()=>({}));
+    if(!g.ok)continue;const c2=await agPost('fac-banco-conciliar',{id:x.mov.id,tipo:'gasto',ids:[g.id]}).catch(()=>({}));if(c2.ok)n++;}
+   mm.remove();toast(`${n} nómina${n===1?'':'s'} conciliada${n===1?'':'s'}`,n>0);listo&&listo();};};
+ inp.click();}
 async function fxMov(id,listo){const r=await agPost('fac-banco-uno',{id}).catch(()=>({}));if(!r.ok){toast(r.error||'No se ha podido abrir',false);return;}
  const M=r.mov,neg=M.importe<0,cta=(FXG.ctas.find(x=>x.id===M.cuenta)||{}).nombre||'';
  const mm=hzModal(`<div class="hz-top"><div><small>${escH(cta)} · ${fxD(M.fecha)}/${M.fecha.slice(0,4)}</small><b>Movimiento del banco</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>

@@ -131,6 +131,33 @@ Una entrada en "impuestos" por cada tipo de IVA (0 si no lleva IVA o es exenta: 
   throw new Error('No he podido leer la factura' + (ult ? ' (' + String(ult).slice(0, 80) + ')' : ''));
 }
 
+// Nóminas: el PDF del gestor con todas las del mes → una lista (quién, mes, líquido que se le paga)
+async function leerNominas(b64) {
+  const K = process.env.ANTHROPIC_API_KEY; if (!K) throw new Error('Falta la clave de la IA');
+  const pide = `Es un PDF con una o varias nóminas de una empresa española. Saca cada nómina y responde SOLO con este JSON, sin texto alrededor:
+{"nominas":[{"nombre":"nombre y apellidos del trabajador","mes":"AAAA-MM (periodo de la nómina)","liquido":0,"bruto":0}]}
+"liquido" = líquido a percibir (lo que se le transfiere). Importes con punto decimal. Una entrada por nómina, sin repetir.`;
+  let ult;
+  for (const model of ['claude-sonnet-4-5', 'claude-haiku-4-5-20251001']) {
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': K, 'anthropic-version': '2023-06-01', 'Content-Type': 'application/json' }, body: JSON.stringify({ model, max_tokens: 3000, messages: [{ role: 'user', content: [{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b64 } }, { type: 'text', text: pide }] }] }) }).then(x => x.json()).catch(e => ({ error: { message: e.message } }));
+    if (r.error) { ult = r.error.message; continue; }
+    const t = ((r.content || []).find(x => x.type === 'text') || {}).text || '', m = t.match(/\{[\s\S]*\}/);
+    if (!m) { ult = 'No se entiende la respuesta'; continue; }
+    try { const L = (JSON.parse(m[0]).nominas || []).map(x => ({ nombre: txt(x.nombre, 80), mes: /^\d{4}-\d{2}$/.test(x.mes || '') ? x.mes : '', liquido: Math.round((+x.liquido || 0) * 100) / 100, bruto: Math.round((+x.bruto || 0) * 100) / 100 })).filter(x => x.nombre && x.liquido > 0); if (L.length) return L; ult = 'No encuentro nóminas'; } catch (e) { ult = 'No se entiende la respuesta'; }
+  }
+  throw new Error('No he podido leer las nóminas' + (ult ? ' (' + String(ult).slice(0, 80) + ')' : ''));
+}
+// Cada nómina con su transferencia del banco sin conciliar: mismo importe, desde el mes de la nómina hasta unos dos meses y medio después
+async function casarNominas(L) { const D = await db(), usados = new Set();
+  for (const n of L) { n.mov = null; if (!n.mes) continue;
+    const desde = n.mes + '-01', hasta = new Date(Date.parse(desde) + 76 * 864e5).toISOString().slice(0, 10);
+    const R = (await D.query(`select id, cuenta, fecha::text fecha, concepto, importe::float importe from fac_movimientos where estado='pendiente' and importe<0 and abs(abs(importe)-$1)<0.015 and fecha>=$2 and fecha<=$3 order by fecha`, [n.liquido, desde, hasta])).rows.filter(m => !usados.has(m.id));
+    // Si hay varias del mismo importe, la que lleva su nombre en el concepto
+    const pal = normCon(n.nombre).split(' ').filter(w => w.length > 2);
+    const m = R.find(x => pal.some(w => normCon(x.concepto).includes(w))) || R[0];
+    if (m) { usados.add(m.id); n.mov = m; } }
+  return L; }
+
 // ── Banco: movimientos ──
 const normCon = s => String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 async function importar(cuenta, movs) {
@@ -258,4 +285,4 @@ async function buscar(tipo, q, importe) { const D = await db(), t = '%' + String
   return (await D.query(`select id, codigo, fecha::text fecha, (total - case when pagos->>'estado'='parcial' then coalesce((pagos->>'cobrado')::numeric,0) else 0 end)::float total, cliente, pagos->>'estado' estado from fac_facturas where estado='emitida' and tipo<>'rectificativa' and (coalesce(pagos->>'mov','')='' or pagos->>'estado'='parcial') and ($1='%%' or lower(codigo) like $1 or lower(cliente->>'nombre') like $1 or total::text like $1) order by abs(total-$2), fecha desc limit 20`, [t, imp])).rows.map(f => ({ id: f.id, parcial: f.estado === 'parcial', txt: `Factura ${f.codigo} · ${(f.cliente || {}).nombre || ''}${f.estado === 'parcial' ? ' (lo que falta)' : ''}`, fecha: f.fecha, total: f.total })); }
 async function borrarMovs(cuenta, ids) { const D = await db(); for (const id of ids || []) { await desconciliar(id); await D.query(`delete from fac_movimientos where id=$1 and cuenta=$2`, [id, cuenta]); } }
 
-module.exports = { listaProveedores, cambiarProveedor, esperados, noRepite, ivaReg, guardarIvaReg, CATEGORIAS, SIN_DOC, db, cuentas, guardarCuentas, calcGasto, guardarGasto, gastos, gasto, borrarGasto, proveedores, duplicado, subirArchivo, leerFactura, importar, movimientos, resumenBanco, sugerencias, mejores, conciliar, desconciliar, detalleEnlaces, buscar, borrarMovs };
+module.exports = { leerNominas, casarNominas, listaProveedores, cambiarProveedor, esperados, noRepite, ivaReg, guardarIvaReg, CATEGORIAS, SIN_DOC, db, cuentas, guardarCuentas, calcGasto, guardarGasto, gastos, gasto, borrarGasto, proveedores, duplicado, subirArchivo, leerFactura, importar, movimientos, resumenBanco, sugerencias, mejores, conciliar, desconciliar, detalleEnlaces, buscar, borrarMovs };
