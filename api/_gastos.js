@@ -363,7 +363,7 @@ async function sinRetencion() { const D = await db();
   return { proveedores: out, opciones: RET_OPC }; }
 async function ponerRetencion(lista) { const D = await db(); let n = 0;
   for (const x of (Array.isArray(lista) ? lista : []).slice(0, 2000)) { const o = RET_OPC.find(y => y.k === x.k); if (!o || !x.id) continue;
-    const g = (await D.query(`select total::float total, irpf::float irpf from fac_gastos where id=$1`, [String(x.id)])).rows[0]; if (!g || g.irpf > 0 || !(g.total > 0)) continue;
+    const g = (await D.query(`select total::float total, irpf::float irpf, jsonb_array_length(impuestos) n from fac_gastos where id=$1`, [String(x.id)])).rows[0]; if (!g || g.irpf > 0 || !(g.total > 0) || g.n > 1) continue; // con varios tipos de IVA no se toca: se corrige a mano
     const c = cuadra(g.total, o);
     await D.query(`update fac_gastos set impuestos=$2, base=$3, cuota=$4, irpf_tipo=$5, irpf=$6, modificado=now() where id=$1`, [String(x.id), JSON.stringify([{ tipo: o.iva, base: c.base, cuota: c.cuota }]), c.base, c.cuota, o.irpf, c.irpf]); n++; }
   return n; }
