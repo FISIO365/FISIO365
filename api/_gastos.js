@@ -336,4 +336,36 @@ async function repetidos(cuenta, quitar) { const D = await db();
   return fuera.map(r => ({ id: r.id, fecha: r.fecha, importe: r.importe, concepto: r.concepto })); }
 async function borrarMovs(cuenta, ids) { const D = await db(); for (const id of ids || []) { await desconciliar(id); await D.query(`delete from fac_movimientos where id=$1 and cuenta=$2`, [id, cuenta]); } }
 
-module.exports = { notaMov, repetidos, leerNominas, casarNominas, listaProveedores, cambiarProveedor, esperados, noRepite, ivaReg, guardarIvaReg, CATEGORIAS, SIN_DOC, db, cuentas, guardarCuentas, calcGasto, guardarGasto, gastos, gasto, borrarGasto, proveedores, duplicado, subirArchivo, leerFactura, importar, movimientos, resumenBanco, sugerencias, mejores, conciliar, desconciliar, detalleEnlaces, buscar, borrarMovs };
+
+// ── Facturas sin la retención (IRPF) apuntada: se agrupan por proveedor y se propone cómo cuadrarlas ──
+// Profesionales (fisios autónomos, gestor…) y alquileres retienen IRPF; si se subió solo lo pagado, la base y el IRPF salen mal.
+const RET_OPC = [{ k: 'i0r7', iva: 0, irpf: 7 }, { k: 'i0r15', iva: 0, irpf: 15 }, { k: 'i21r15', iva: 21, irpf: 15 }, { k: 'i21r7', iva: 21, irpf: 7 }, { k: 'i21r19', iva: 21, irpf: 19 }];
+const ES_EMPRESA = /\b(s\.?\s?l\.?u?|s\.?\s?a\.?u?|s\.?\s?l\.?l|s\.?c\.?p|s\.?\s?coop|c\.?\s?b|sociedad|ltd|inc|llc|gmbh|limited|b\.?v|asociaci[oó]n|fundaci[oó]n|ajuntament|ayuntamiento|banco|bbva|caixa|santander|sabadell|seguros?|mutua)\b|\.com\b/i;
+const NO_RET = ['Nóminas', 'Seguridad Social', 'Impuestos', 'Comisiones bancarias', 'Software', 'Suministros', 'Seguros'];
+const cuadra = (total, o) => { const base = r2(total / (1 + (o.iva - o.irpf) / 100)), cuota = r2(base * o.iva / 100); return { base, cuota, irpf: r2(base + cuota - total), total }; };
+async function sinRetencion() { const D = await db();
+  const L = (await D.query(`select id, fecha::text fecha, proveedor, numero, categoria, base::float base, cuota::float cuota, irpf_tipo::float irpf_tipo, irpf::float irpf, total::float total, isp from fac_gastos where total > 0 and coalesce(isp,'')='' and (moneda is null or moneda='EUR') order by fecha`)).rows;
+  const G = {}; for (const g of L) { const n = String((g.proveedor || {}).nombre || '').trim(); if (!n) continue; const k = n.toLowerCase().replace(/\s+/g, ' '); (G[k] = G[k] || { nombre: n, nif: (g.proveedor || {}).nif || '', con: [], sin: [] })[g.irpf > 0 ? 'con' : 'sin'].push(g); }
+  const out = [];
+  for (const k in G) { const p = G[k]; if (!p.sin.length) continue;
+    const cats = [...new Set(p.sin.map(g => g.categoria || 'Otros'))]; if (cats.every(c => NO_RET.includes(c))) continue;
+    // Lo que ya lleva otras facturas suyas con retención
+    let sug = '', por = '';
+    if (p.con.length) { const c = p.con[p.con.length - 1], iva = c.base ? Math.round(c.cuota / c.base * 100) : 0, o = RET_OPC.find(x => x.iva === iva && x.irpf === Math.round(c.irpf_tipo)); if (o) { sug = o.k; por = 'otras'; } }
+    else if (!/^(alquiler|colaboradores|asesor[ií]a)$/i.test(cats[0]) && ES_EMPRESA.test(p.nombre + ' ' + p.nif)) continue;
+    else if (!/^[a-z]/i.test(p.nif || 'x') && ES_EMPRESA.test(p.nombre)) continue;
+    // Si con algún tipo todas las bases salen redondas (400, 250…) y sin él no, ese es
+    if (!sug) { const red = b => Math.abs(b / 5 - Math.round(b / 5)) < 0.001, nada = p.sin.filter(g => red(g.total)).length;
+      let mej = null; for (const o of RET_OPC) { const n = p.sin.filter(g => red(cuadra(g.total, o).base)).length; if (n > nada && n === p.sin.length && (!mej || n > mej.n)) mej = { o, n }; }
+      if (mej && p.sin.length >= 2) { sug = mej.o.k; por = 'redondo'; } }
+    out.push({ nombre: p.nombre, nif: p.nif, categoria: cats.join(', '), sug, por, conRet: p.con.length, facturas: p.sin.map(g => ({ id: g.id, fecha: g.fecha, numero: g.numero || '', total: g.total, base: g.base })) }); }
+  out.sort((a, b) => (b.sug ? 1 : 0) - (a.sug ? 1 : 0) || b.facturas.length - a.facturas.length);
+  return { proveedores: out, opciones: RET_OPC }; }
+async function ponerRetencion(lista) { const D = await db(); let n = 0;
+  for (const x of (Array.isArray(lista) ? lista : []).slice(0, 2000)) { const o = RET_OPC.find(y => y.k === x.k); if (!o || !x.id) continue;
+    const g = (await D.query(`select total::float total, irpf::float irpf from fac_gastos where id=$1`, [String(x.id)])).rows[0]; if (!g || g.irpf > 0 || !(g.total > 0)) continue;
+    const c = cuadra(g.total, o);
+    await D.query(`update fac_gastos set impuestos=$2, base=$3, cuota=$4, irpf_tipo=$5, irpf=$6, modificado=now() where id=$1`, [String(x.id), JSON.stringify([{ tipo: o.iva, base: c.base, cuota: c.cuota }]), c.base, c.cuota, o.irpf, c.irpf]); n++; }
+  return n; }
+
+module.exports = { sinRetencion, ponerRetencion, notaMov, repetidos, leerNominas, casarNominas, listaProveedores, cambiarProveedor, esperados, noRepite, ivaReg, guardarIvaReg, CATEGORIAS, SIN_DOC, db, cuentas, guardarCuentas, calcGasto, guardarGasto, gastos, gasto, borrarGasto, proveedores, duplicado, subirArchivo, leerFactura, importar, movimientos, resumenBanco, sugerencias, mejores, conciliar, desconciliar, detalleEnlaces, buscar, borrarMovs };
