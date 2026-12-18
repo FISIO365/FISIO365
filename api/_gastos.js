@@ -52,9 +52,12 @@ function calcGasto(g) {
   if (g.isp === 'ue' || g.isp === 'fuera') { const base = r2((Array.isArray(g.impuestos) ? g.impuestos : []).reduce((t, x) => t + r2(x.base) + r2(x.cuota), 0));
     const irpf_tipo = Math.max(0, Math.min(50, Number(g.irpf_tipo) || 0)), irpf = r2(base * irpf_tipo / 100);
     return { impuestos: base ? [{ tipo: 0, base, cuota: 0 }] : [], base, cuota: 0, irpf_tipo, irpf, total: r2(base - irpf), isp: g.isp, isp_cuota: r2(base * 0.21) }; }
-  const imp = (Array.isArray(g.impuestos) ? g.impuestos : []).map(x => { const base = r2(x.base), tipo = Math.max(0, Math.min(100, Number(x.tipo) || 0)); return { tipo, base, cuota: x.cuota != null && x.cuota !== '' ? r2(x.cuota) : r2(base * tipo / 100) }; }).filter(x => x.base || x.cuota);
+  // Cada línea puede llevar su retención (alquiler con IRPF + suplidos sin él): «irpf» es el % de esa línea
+  const porLinea = (Array.isArray(g.impuestos) ? g.impuestos : []).some(x => x && x.irpf != null && x.irpf !== '');
+  const imp = (Array.isArray(g.impuestos) ? g.impuestos : []).map(x => { const base = r2(x.base), tipo = Math.max(0, Math.min(100, Number(x.tipo) || 0)), o = { tipo, base, cuota: x.cuota != null && x.cuota !== '' ? r2(x.cuota) : r2(base * tipo / 100) }; if (porLinea) o.irpf = Math.max(0, Math.min(50, Number(x.irpf) || 0)); return o; }).filter(x => x.base || x.cuota);
   const base = r2(imp.reduce((t, x) => t + x.base, 0)), cuota = r2(imp.reduce((t, x) => t + x.cuota, 0));
-  const irpf_tipo = Math.max(0, Math.min(50, Number(g.irpf_tipo) || 0)), irpf = g.irpf != null && g.irpf !== '' ? r2(g.irpf) : r2(base * irpf_tipo / 100);
+  let irpf_tipo = Math.max(0, Math.min(50, Number(g.irpf_tipo) || 0)), irpf = g.irpf != null && g.irpf !== '' ? r2(g.irpf) : r2(base * irpf_tipo / 100);
+  if (porLinea) { irpf = r2(imp.reduce((t, x) => t + r2(x.base * x.irpf / 100), 0)); const T = [...new Set(imp.filter(x => x.base).map(x => x.irpf))]; irpf_tipo = T.length ? Math.max(...T) : 0; } // con varios, el principal (el que se propone la próxima vez)
   return { impuestos: imp, base, cuota, irpf_tipo, irpf, total: r2(base + cuota - irpf), isp: '', isp_cuota: 0 };
 }
 const provLimpio = p => { p = p || {}; return { nombre: txt(p.nombre, 160), nif: txt(p.nif, 30).toUpperCase().replace(/[^A-Z0-9]/g, ''), direccion: txt(p.direccion, 300) }; };
