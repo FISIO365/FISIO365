@@ -19670,7 +19670,7 @@ async function fxImportar(listo){const C=FXG.ctas||[];if(!C.length){fxCuentas(()
    <p class="fx-p" style="margin-top:10px">Si alguno ya estaba subido, no se repite.</p>
    <div class="hz-bts"><button type="button" class="hz-re">Cancelar</button><button type="button" class="hz-ok">Subir ${M.length} movimientos</button></div>`);
   // Cuentas personales con gastos de la clínica mezclados: elegir cuáles subir
-  const PARECE=/holded|airtable|anthropic|claude|vercel|tally|finetwork|webempresa|brevo|sendinblue|captions|godaddy|raiola|pixart|octopus|aguas de barcelona|aigues|afi fincas|hidrometering|assoc comerc|informa|dianetic|imprenta|tecnodosis|\bmake\b|canva|fisaude|google \*?ads|complianz|stripe|sumup \*?fisio/i;
+  const PARECE=/holded|airtable|anthropic|claude|vercel|tally|finetwork|webempresa|brevo|sendinblue|captions|godaddy|raiola|pixart|octopus|aguas de barcelona|aigues|afi fincas|hidrometering|assoc comerc|informa|dianetic|imprenta|tecnodosis|\bmake\b|canva|fisaude|google \*?ads|google\*?\s*play|paddle|flag services|malaraza|complianz|stripe|sumup \*?fisio/i;
   let modoQ='todo';const elig=new Set();M.forEach((x,i)=>{if(x.importe<0&&PARECE.test(x.concepto||''))elig.add(i);});
   const okB=mm.querySelector('.hz-ok'),qbox=mm.querySelector('.fxb-qbox'),qbox0=qbox.innerHTML;
   const cuenta=()=>{const n=modoQ==='todo'?M.length:elig.size;okB.textContent=`Subir ${n} movimiento${n===1?'':'s'}`;okB.disabled=!n;};
