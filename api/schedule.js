@@ -2023,15 +2023,14 @@ function pinta(){document.body.classList.remove('fin');var h=cab(),i=PASOS.index
  if(paso==='regalo'){if(S.tipo==null&&D.servicios.length)S.tipo=0;var sv=servicio();h+='<h2>¿Qué le regalas?</h2><p class="sub">Elige el tipo y cuántas sesiones.</p><div class="ch tp">'+D.servicios.map(function(x,k){return '<button type="button" data-k="'+k+'" class="'+(S.tipo===k?'on':'')+'">'+esc(x.nombre)+'</button>';}).join('')+'</div>'
   +(sv?(sv.desc?'<p class="sub" style="margin:12px 0 16px">'+esc(sv.desc)+'</p>':'<div style="height:14px"></div>')+sv.ops.map(function(o,k){return op('data-o="'+k+'"',S.op===k,'<b>'+(o.pack?'Pack '+o.n+' sesiones':ses(o.n))+'</b>'+(o.ah?'<br><span class="ah">Ahorras '+eur(o.ah)+'</span>':'')).replace('</span></button>','</span><span class="pr">'+eur(o.p)+'</span></button>');}).join(''):'')
   +'<button type="button" class="bt" id="sig"'+(opcion()?'':' disabled')+'>Seguir</button>';}
- if(paso==='tarjeta'){var L=S.idioma||'es';if(S.msg!==-1||!S.propio){S.msg=-1;S.propio=MSG[S.oc][L][0];S.msgAuto=true;}
+ if(paso==='tarjeta'){var L=S.idioma||'es';S.msg=-1;S.propio='';
   var DOS=D.ocs.filter(function(o){return o.dos;}),UNA=D.ocs.filter(function(o){return !o.dos;}),cara=function(k,c){return D.post.replace('regalo-pagina','regalo-cara')+'&o='+k+'&l='+L+'&c='+c+(c==='b'?'&p='+encodeURIComponent(S.para||'')+'&d='+encodeURIComponent(S.de||'')+'&n='+((opcion()||{}).n||1)+'&t='+encodeURIComponent((servicio()||{}).nombre||'')+'&m='+encodeURIComponent(S.propio||''):'');};
-  h+='<h2>La tarjeta</h2><p class="sub">Elige el diseño y escribe tu mensaje.</p>'
+  h+='<h2>La tarjeta</h2><p class="sub">Elige el diseño y el idioma.</p>'
   +(DOS.length?'<p class="l" style="margin-top:4px">Tarjetas de Navidad · de dos caras</p><div class="dz dzn">'+DOS.map(function(o){return '<button type="button" data-o="'+o.k+'" class="'+(S.oc===o.k?'on':'')+'"><img src="'+cara(o.k,'f')+'" alt="" loading="lazy"><span>'+esc(o.nom)+'</span></button>';}).join('')+'</div>'
-    +'<div class="dzb" id="dzb"'+(DOS.some(function(o){return o.k===S.oc;})?'':' hidden')+'><img alt=""><p>Es de dos caras. Detrás va así, con sus datos y tu mensaje ya escritos.</p></div><p class="l">Otros diseños</p>':'')
+    +'<div class="dzb" id="dzb"'+(DOS.some(function(o){return o.k===S.oc;})?'':' hidden')+'><img alt=""><p>Es de dos caras. Detrás va así, con sus datos ya escritos.</p></div><p class="l">Otros diseños</p>':'')
   +'<div class="dz">'+UNA.map(function(o){return '<button type="button" data-o="'+o.k+'" class="'+(S.oc===o.k?'on':'')+'"><svg class="mv-'+o.k+'" viewBox="0 0 120 120" aria-hidden="true">'+o.d+'</svg><span>'+esc(o.nom)+'</span></button>';}).join('')+'</div>'
   +'<label class="l">Idioma de la tarjeta</label><div class="ch idi">'+IDI.map(function(x){return '<button type="button" data-l="'+x[1]+'" class="'+(L===x[1]?'on':'')+'">'+x[0]+'</button>';}).join('')+'</div>'
-  +'<label class="l" for="propio">Tu mensaje</label><textarea class="i" id="propio" maxlength="220">'+esc(S.propio||'')+'</textarea>'
-  +'<div class="ideas"><button type="button" id="otra">Otra idea de mensaje</button></div>'
+
   +'<button type="button" class="bt" id="sig">Seguir</button><p class="err" id="er"></p>';}
  if(paso==='datos'){if(!S.entrega)S.entrega='yo';h+='<h2>Tus datos</h2><p class="sub">Te mandamos la tarjeta a tu email.</p>'
   +'<label class="l" for="nom">Tu nombre</label><input class="i" id="nom" autocomplete="name" value="'+esc(S.nombre||'')+'" maxlength="60">'
@@ -2065,18 +2064,15 @@ function ata(){var at=document.getElementById('atr');if(at)at.onclick=function()
  if(paso==='inicio'&&false){}
  if(paso==='regalo'){C.querySelectorAll('.tp button').forEach(function(b){b.onclick=function(){if(S.tipo!==+b.dataset.k)S.op=null;S.tipo=+b.dataset.k;guarda();pinta();};});
   C.querySelectorAll('.op').forEach(function(b){b.onclick=function(){S.op=+b.dataset.o;guarda();pinta();};});sig.onclick=function(){if(opcion())ir('tarjeta');};}
- if(paso==='tarjeta'){var t=document.getElementById('propio'),idx=0;
-  var refill=function(){if(S.msgAuto){S.propio=MSG[S.oc][S.idioma||'es'][idx%4];t.value=S.propio;guarda();}};
-  t.oninput=function(){S.propio=t.value;S.msgAuto=false;guarda();};
+ if(paso==='tarjeta'){var refill=function(){};
   // Tarjetas de dos caras: la de detrás con sus datos, y las de delante en el idioma elegido
   var upB=function(){var bx=document.getElementById('dzb');if(!bx)return;var L2=S.idioma||'es',base=D.post.replace('regalo-pagina','regalo-cara'),dos=D.ocs.some(function(o){return o.dos&&o.k===S.oc;});
    C.querySelectorAll('.dzn button').forEach(function(x){var im=x.querySelector('img');if(im)im.src=base+'&o='+x.dataset.o+'&l='+L2+'&c=f';});
-   bx.hidden=!dos;if(dos)bx.querySelector('img').src=base+'&o='+S.oc+'&l='+L2+'&c=b&p='+encodeURIComponent(S.para||'')+'&d='+encodeURIComponent(S.de||'')+'&n='+((opcion()||{}).n||1)+'&t='+encodeURIComponent((servicio()||{}).nombre||'')+'&m='+encodeURIComponent(t.value||'');};
-  upB();t.addEventListener('change',upB);
-  C.querySelectorAll('.dz button').forEach(function(b){b.onclick=function(){S.oc=b.dataset.o;C.querySelectorAll('.dz button').forEach(function(x){x.classList.toggle('on',x===b);});idx=0;refill();guarda();upB();};});
-  document.getElementById('otra').onclick=function(){idx++;S.msgAuto=true;refill();upB();};
+   bx.hidden=!dos;if(dos)bx.querySelector('img').src=base+'&o='+S.oc+'&l='+L2+'&c=b&p='+encodeURIComponent(S.para||'')+'&d='+encodeURIComponent(S.de||'')+'&n='+((opcion()||{}).n||1)+'&t='+encodeURIComponent((servicio()||{}).nombre||'')+'&m=';};
+  upB();
+  C.querySelectorAll('.dz button').forEach(function(b){b.onclick=function(){S.oc=b.dataset.o;C.querySelectorAll('.dz button').forEach(function(x){x.classList.toggle('on',x===b);});guarda();upB();};});
   C.querySelectorAll('.idi button').forEach(function(b){b.onclick=function(){S.idioma=b.dataset.l;C.querySelectorAll('.idi button').forEach(function(x){x.classList.toggle('on',x===b);});refill();guarda();upB();};});
-  sig.onclick=function(){S.propio=t.value;S.msg=-1;guarda();if(!String(S.propio||'').trim())return er('Escribe tu mensaje');ir('datos');};}
+  sig.onclick=function(){S.propio='';S.msg=-1;guarda();ir('datos');};}
  if(paso==='datos'){var lee=function(){S.nombre=val('nom');S.email=val('em');S.tel=val('tel');if(document.getElementById('ed'))S.emailDestino=val('ed');if(S.fac){S.razon=val('fr');S.nif=val('fn');S.dirf=val('fd');}guarda();};
   C.querySelectorAll('#ent button').forEach(function(b){b.onclick=function(){lee();S.entrega=b.dataset.e;guarda();pinta();};});cal();
   var fck=document.getElementById('fck');fck.onchange=function(){lee();S.fac=fck.checked;guarda();pinta();};
