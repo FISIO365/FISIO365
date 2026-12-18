@@ -95,7 +95,7 @@ async function borrarGasto(id) { const D = await db();
 async function proveedores(actividad, q) { const D = await db(), t = '%' + String(q || '').trim().toLowerCase() + '%';
   return (await D.query(`select distinct on (lower(proveedor->>'nombre')) proveedor, categoria, cuenta, concepto, irpf_tipo::float irpf_tipo, (select coalesce(max((x->>'tipo')::numeric),0) from jsonb_array_elements(impuestos) x)::float iva, actividad, comun, isp, moneda, cada from fac_gastos where (actividad=$1 or comun) and (lower(proveedor->>'nombre') like $2 or lower(coalesce(proveedor->>'nif','')) like $2) order by lower(proveedor->>'nombre'), fecha desc limit 12`, [actividad || 'principal', t])).rows; }
 async function duplicado(o) { const D = await db(); const nif = provLimpio(o.proveedor).nif, num = txt(o.numero, 60); if (!num) return null;
-  return (await D.query(`select id, fecha::text fecha, total::float total from fac_gastos where lower(coalesce(numero,''))=lower($1) and (($2<>'' and proveedor->>'nif'=$2) or lower(proveedor->>'nombre')=lower($3)) and id<>coalesce($4,'') limit 1`, [num, nif, provLimpio(o.proveedor).nombre, o.id || ''])).rows[0] || null; }
+  return (await D.query(`select id, fecha::text fecha, total::float total, actividad, comun from fac_gastos where lower(coalesce(numero,''))=lower($1) and (($2<>'' and proveedor->>'nif'=$2) or lower(proveedor->>'nombre')=lower($3)) and id<>coalesce($4,'') limit 1`, [num, nif, provLimpio(o.proveedor).nombre, o.id || ''])).rows[0] || null; }
 
 // Gastos que se repiten y aún no han llegado: el último de cada proveedor con «se repite» y fecha + periodo ya pasada (con 7 días de margen)
 async function esperados(actividad, hoy) { const D = await db(); hoy = hoy || isoMad();
