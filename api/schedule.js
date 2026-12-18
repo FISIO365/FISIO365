@@ -9026,6 +9026,7 @@ Devuelve solo el texto del mensaje, sin comillas.`;
         if (action === 'fac-holded-auto') { // al abrir Facturación: lo que se haya hecho en Holded en las 2 últimas semanas (solo ventas; no repite)
           const hoyM = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date()), d0 = new Date(hoyM + 'T12:00:00Z'); d0.setUTCDate(d0.getUTCDate() - 14);
           const r = await HI.traer(Hh, d0.toISOString().slice(0, 10), hoyM, {}, false); return res.status(200).json({ ok: true, ...r }); }
+        if (action === 'fac-holded-retenciones') return res.status(200).json({ ok: true, ...(await HI.revisarRetenciones(Hh, !!q.aplicar, q.desde)) });
         if (action === 'fac-holded-archivos') return res.status(200).json({ ok: true, ...(await HI.archivos(Hh, 20)) });
         if (action === 'fac-holded-bancos') return res.status(200).json({ ok: true, cuentas: await HI.bancos(Hh) });
         return res.status(400).json({ ok: false }); }

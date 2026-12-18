@@ -12,8 +12,9 @@ const txt = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
 const fecha = (h, d) => h.fechaMov(d) || '';
 const prefijo = num => (String(num || '').match(/^[A-Za-z]+/) || [''])[0].toUpperCase() || '(sin letra)';
 // Tipo de IVA de una línea: el impuesto puede venir como clave («s_iva_21»), objeto ({ rate: 21 }) o nada
+const ES_RET = /ret|irpf|withhold/i;
 function tipoIva(h, l, d) {
-  for (const t of (Array.isArray(l.taxes) ? l.taxes : l.tax != null ? [l.tax] : [])) {
+  for (const t of (Array.isArray(l.taxes) ? l.taxes : l.tax != null ? [l.tax] : []).filter(t => !(typeof t === 'string' && ES_RET.test(t)) && !(t && typeof t === 'object' && ES_RET.test(String(t.key || t.id || t.name || t.type || ''))) && !(typeof t === 'number' && t < 0))) {
     if (t && typeof t === 'object') { const n = h.aNum(t.rate ?? t.percentage ?? t.percent ?? t.value); if (isFinite(n)) return n; const k = t.key || t.id || t.name; if (k) { const m = String(k).match(/(\d{1,2})(?!.*\d)/); if (m) return +m[1]; } }
     if (typeof t === 'number') return t;
     if (typeof t === 'string') { if (/exent|exempt|_0$/i.test(t)) return 0; const m = t.match(/(\d{1,2})(?!.*\d)/); if (m) return +m[1]; } }
@@ -26,6 +27,11 @@ function lineas(h, d) {
     return { concepto: txt(l.name || l.description || l.desc || 'Sin concepto', 200), uds: h.aNum(l.units ?? l.quantity) || 1, precio: h.aNum(l.price ?? l.unit_price ?? l.subtotal) || 0, dto: h.aNum(l.discount) || 0, iva: t ? { tipo: t } : { tipo: 0, exencion: 'E1' } }; })
     .filter(l => l.concepto && l.uds);
   const tot = h.importeDoc(d); let c = FACX.calcular(L);
+  // Retención (IRPF) de colaboradores, alquiler…: Holded da el total ya con la retención restada.
+  // La base es la de las líneas; lo que falta hasta el total es el IRPF (si es un % razonable)
+  if (L.length && tot > 0 && c.base > 0) { const ret = r2(c.total - tot), pct = ret / c.base * 100;
+    if (ret > 0.05 && pct > 0.5 && pct < 30) { const tipo = [1, 2, 7, 15, 19, 24].reduce((a, b) => Math.abs(b - pct) < Math.abs(a - pct) ? b : a, 15);
+      return Object.assign(c, { irpf_tipo: Math.abs(tipo - pct) < 0.3 ? tipo : r2(pct), irpf: ret, total: tot }); } }
   // Si no cuadra con el total de Holded (redondeos, descuentos globales), una sola línea con el total
   if (!L.length || (tot > 0 && Math.abs(Math.abs(c.total) - tot) > 0.05)) {
     // Una sola línea con el total; si Holded dice que lleva IVA, la base sale del total (sin perder el IVA)
@@ -94,8 +100,8 @@ async function traer(h, desde, hasta, mapa, conCompras) {
     const c = lineas(h, d), f = fecha(h, d), imp = c.impuestos.map(i => ({ tipo: i.tipo || 0, base: i.base, cuota: i.cuota }));
     // Pagada salvo que Holded diga claramente que falta por pagar
     const pend = h.aNum(d.payments_pending ?? d.paymentsPending ?? d.pending ?? (d.payments || {}).pending), id = 'gas' + crypto.randomBytes(8).toString('hex'), st = String(d.status || '').toLowerCase(), pagado = !(pend > 0.004) && !/pend|unpaid|overdue|vencid/.test(st);
-    await D.query(`insert into fac_gastos(id,actividad,comun,fecha,proveedor,numero,categoria,concepto,impuestos,base,cuota,total,pago,nota,por,holded) values($1,'principal',true,$2,$3,$4,'Otros',$5,$6,$7,$8,$9,$10,$11,'Holded (traída)',$12)`,
-      [id, f, { nombre: txt(d.contact_name || (d.contact || {}).name || 'Proveedor', 160), nif: txt(d.contact_code || (d.contact || {}).code, 30).toUpperCase().replace(/[^A-Z0-9]/g, ''), direccion: '' }, txt(d.document_number, 60) || null, txt((c.lineas[0] || {}).concepto, 300) || null, JSON.stringify(imp), c.base, c.cuota, c.total, pagado ? { estado: 'pagado', fecha: f } : { estado: 'pendiente' }, 'Traída de Holded', hid]);
+    await D.query(`insert into fac_gastos(id,actividad,comun,fecha,proveedor,numero,categoria,concepto,impuestos,base,cuota,total,pago,nota,por,holded,irpf_tipo,irpf) values($1,'principal',true,$2,$3,$4,'Otros',$5,$6,$7,$8,$9,$10,$11,'Holded (traída)',$12,$13,$14)`,
+      [id, f, { nombre: txt(d.contact_name || (d.contact || {}).name || 'Proveedor', 160), nif: txt(d.contact_code || (d.contact || {}).code, 30).toUpperCase().replace(/[^A-Z0-9]/g, ''), direccion: '' }, txt(d.document_number, 60) || null, txt((c.lineas[0] || {}).concepto, 300) || null, JSON.stringify(imp), c.base, c.cuota, c.total, pagado ? { estado: 'pagado', fecha: f } : { estado: 'pendiente' }, 'Traída de Holded', hid, c.irpf_tipo || 0, c.irpf || 0]);
     ng++; }
   return { ventas: nv, repetidas: rep, compras: ng };
 }
@@ -115,6 +121,19 @@ async function bancos(h) {
     const movs = mv.map(m => ({ fecha: h.fechaMov(m), concepto: h.textoMov(m), importe: h.importeMov(m), saldo: null })).filter(m => m.fecha && m.importe);
     const r = await GX.importar(cta.id, movs); out.push(Object.assign({ cuenta: cta.nombre }, r)); }
   return out; }
+// Revisar compras ya traídas (antes no se leía la retención: la base quedaba con el total ya retenido).
+// aplicar=false → solo la lista de cambios; aplicar=true → los guarda. Va por tandas (desde = id por el que seguir).
+async function revisarRetenciones(h, aplicar, desde) { const D = await FACX.db(), out = [], t0 = Date.now(); let ult = '', mirados = 0;
+  const G = (await D.query(`select id, holded, fecha::text fecha, proveedor, numero, base::float base, irpf::float irpf, total::float total from fac_gastos where holded is not null and id > $1 order by id limit 80`, [String(desde || '')])).rows;
+  for (const g of G) { if (Date.now() - t0 > 40000) break; ult = g.id; mirados++;
+    let d; try { const r = await h.holdedRaw(`/purchases/${encodeURIComponent(g.holded)}`); d = r.json && (r.json.data || r.json); } catch (e) { continue; }
+    if (!d || !d.id) continue; const c = lineas(h, d); if (!c.irpf) continue;
+    if (Math.abs((g.irpf || 0) - c.irpf) < 0.02 && Math.abs(g.base - c.base) < 0.02) continue;
+    const imp = c.impuestos.map(i => ({ tipo: i.tipo || 0, base: i.base, cuota: i.cuota }));
+    out.push({ id: g.id, fecha: g.fecha, proveedor: (g.proveedor || {}).nombre || '', numero: g.numero || '', antes: { base: g.base, irpf: g.irpf || 0, total: g.total }, ahora: { base: c.base, irpf: c.irpf, irpf_tipo: c.irpf_tipo, total: c.total } });
+    if (aplicar) await D.query(`update fac_gastos set impuestos=$2, base=$3, cuota=$4, irpf_tipo=$5, irpf=$6, total=$7 where id=$1`, [g.id, JSON.stringify(imp), c.base, c.cuota, c.irpf_tipo, c.irpf, c.total]); }
+  return { cambios: out, sigue: mirados && (mirados < G.length || G.length === 80) ? ult : '' }; }
+
 // Los archivos (PDF o foto) de las compras traídas: Holded los guarda como adjuntos de cada compra.
 // Va por tandas (cada llamada hace unas cuantas) y dice cuántas quedan. Si una compra no tiene adjunto, se marca para no volver a mirarla.
 const TIPOS = /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/;
@@ -162,4 +181,4 @@ async function reparte() { const D = await GX.db(), C = await FACX.config(); if 
   for (const f of L) { const a = Math.abs(f.cuota) > 0.004 || /vilfer/i.test(String((f.cliente || {}).nombre || '')) ? 'cerrapoint' : 'principal';
     if (a !== (f.actividad || 'principal')) { await D.query(`update fac_facturas set actividad=$2, serie=coalesce($3, serie) where id=$1`, [f.id, a, serie(a, f.tipo)]); n++; } }
   return n; }
-module.exports = { reparte, previa, traer, clientes, bancos, prefijo, archivos };
+module.exports = { revisarRetenciones, reparte, previa, traer, clientes, bancos, prefijo, archivos };
