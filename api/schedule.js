@@ -1559,6 +1559,15 @@ const VALE_OC = {
       ca: ['Perquè vull que estiguis bé, avui i sempre', 'Un regal per cuidar-te, com tu em cuides', 'Perquè ens quedin molts passejos junts', 'T\'estimo, i també la teva esquena'],
       en: ['Because I want you to feel good, today and always', 'A gift to look after you, the way you look after me', 'So we have many more walks together', 'I love you, and your back too'] } }
 };
+// Tarjetas tipográficas de Navidad (las de imprenta): titular grande, la última línea en color. «osc» = fondo terracota
+const VALE_TIPO = {
+  hohoho: { nom: 'Ho, ho, ho', osc: 0, tit: { es: ['Ho, ho,', 'ho.'], ca: ['Ho, ho,', 'ho.'], en: ['Ho, ho,', 'ho.'] }, tk: { es: 'DE PARTE DE PAPÁ NOEL', ca: 'DE PART DEL PARE NOEL', en: 'FROM SANTA' } },
+  reyes: { nom: 'Oro, incienso y fisio', osc: 1, tit: { es: ['Oro,', 'incienso', 'y fisio.'], ca: ['Or,', 'encens', 'i fisio.'], en: ['Gold,', 'frankincense', 'and physio.'] }, tk: { es: 'DE PARTE DE LOS REYES', ca: 'DE PART DELS REIS', en: 'FROM THE THREE KINGS' } },
+  tio: { nom: '¡Caga, tió!', osc: 0, tit: { es: ['Caga,', 'tió.'], ca: ['Caga,', 'tió.'], en: ['Caga,', 'tió.'] }, tk: { es: 'DE PARTE DEL TIÓ', ca: 'DE PART DEL TIÓ', en: 'FROM THE TIÓ' } },
+  nadal: { nom: 'Feliz Navidad', osc: 1, tit: { es: ['Feliz', 'Navidad.'], ca: ['Bon', 'Nadal.'], en: ['Merry', 'Christmas.'] }, tk: { es: 'TARJETA REGALO', ca: 'TARGETA REGAL', en: 'GIFT CARD' } }
+};
+Object.entries(VALE_TIPO).forEach(([k, v]) => { VALE_OC[k] = { nom: v.nom, acc: '#c2552e', bg: v.osc ? '#c2552e' : '#fbf7f1', ln: '#f1d9cc', tit: v.tit, osc: v.osc, navidad: 1, d: VALE_OC.navidad.d,
+  t: { es: { tk: v.tk.es, hola: VALE_OC.navidad.t.es.hola, og: 'Esta Navidad' }, ca: { tk: v.tk.ca, hola: VALE_OC.navidad.t.ca.hola }, en: { tk: v.tk.en, hola: VALE_OC.navidad.t.en.hola } }, msg: VALE_OC.navidad.msg }; });
 const VALE_OCS = Object.keys(VALE_OC);
 // La ocasión que toca por fecha (Madrid): Navidad 15/11–6/1, San Valentín 25/1–14/2, Padre 1–19/3, Madre 15/4–primer domingo de mayo
 function valeOcHoy(d) {
@@ -1744,7 +1753,7 @@ function ogValeSvg(F) {
   const ilu = (VALE_ILU[oc] || '').replace(/ pathLength="1"/g, '').replace(/class="luz[^"]*"/g, `fill="${K.acc}"`).replace(/class="llama"/g, `fill="${K.acc === '#141414' ? '#fff7ef' : '#c2552e'}"`);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600"><rect width="600" height="600" fill="#efebe5"/><rect x="70" y="70" width="460" height="460" rx="40" fill="${K.bg}"/>`
     + `<rect x="86" y="86" width="428" height="428" rx="28" fill="none" stroke="${W}" stroke-opacity=".25" stroke-width="1.5"/>`
-    + `<g transform="translate(250 104) scale(.8333)" fill="none" stroke="${W}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ilu}</g>`
+    + (OC.tit ? OC.tit[l].map((x, i, A) => ogTexto(O.b, x, A.length > 2 ? 34 : 40, 300, (A.length > 2 ? 140 : 162) + i * (A.length > 2 ? 38 : 44), 0, i === A.length - 1 ? (K.acc === '#141414' ? '#141414' : '#c2552e') : W)).join('') : `<g transform="translate(250 104) scale(.8333)" fill="none" stroke="${W}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ilu}</g>`)
     + ogTexto(O.m, OC.t[l].tk, OC.t[l].tk.length > 16 ? 14 : 16, 300, 252, 4, W)
     + ogTexto(O.b, t3, fit(t3, 38, 14), 300, 314, 0, W)
     + ogTexto(O.b, t1, fit(t1, 50, 11), 300, 384, 0, K.acc === '#141414' ? W : '#c2552e')
@@ -1754,6 +1763,7 @@ function ogValeSvg(F) {
 // La tarjeta (página pública firmada). p=1: versión para imprimir
 // Todas las tarjetas en crema con los colores de la marca; cambia el dibujo (que se dibuja solo y se mueve) y los textos
 const VALE_EST = Object.fromEntries(['clasico', 'navidad', 'madre', 'padre', 'cumple', 'sanvalentin'].map(k => [k, { bg: '#fbf7f1', ink: '#141414', sub: '#6b5d54', acc: '#c2552e', ln: 'rgba(20,20,20,.14)' }]));
+Object.entries(VALE_TIPO).forEach(([k, v]) => { VALE_EST[k] = v.osc ? { bg: '#c2552e', ink: '#fbf7f1', sub: 'rgba(251,247,241,.82)', acc: '#141414', ln: 'rgba(251,247,241,.4)' } : { bg: '#fbf7f1', ink: '#141414', sub: '#6b5d54', acc: '#c2552e', ln: 'rgba(20,20,20,.14)' }; });
 const VALE_COL = Object.fromEntries(Object.keys(VALE_EST).map(k => [k, { c2: '#c2552e', tint: '#fdf1ea', ln: '#f1d9cc' }]));
 const VALE_GR = Object.fromEntries(Object.entries(VALE_EST).map(([k, v]) => [k, [v.bg, v.bg]]));
 // Dibujos grandes de la tarjeta (viewBox 120): se dibujan solos al abrirla y luego se mueven un poco
@@ -1767,7 +1777,7 @@ const VALE_ILU = {
 };
 // ── PDF de la tarjeta regalo (A5, para imprimir o guardar): se dibuja como imagen y se mete en un PDF mínimo ──
 function valePrintSvg(F) {
-  const l = valeLang(F), T = VALE_T[l], oc = valeOc(F), OC = VALE_OC[oc], O = ogTipos(), TC = '#c2552e', INK = '#2b2420', M = '#8a7a70', C = CLI;
+  const l = valeLang(F), T = VALE_T[l], oc = valeOc(F), OC = VALE_OC[oc], O = ogTipos(), C = CLI, OSC = !!OC.osc, TC = OSC ? '#141414' : '#c2552e', INK = OSC ? '#fbf7f1' : '#2b2420', M = OSC ? '#f6dccf' : '#8a7a70', BG = OSC ? '#c2552e' : '#fbf7f1';
   const W = 1480, H = 2100, n = Number(F.SESIONES || 1) || 1, tipo = valeTipo(F.TIPO, l), msg = String(F.MENSAJE || '');
   const anchoTxt = (font, t, size, ls) => font.stringToGlyphs(String(t)).reduce((a, g, i, A) => a + g.advanceWidth * size / font.unitsPerEm + (i < A.length - 1 ? (ls || 0) : 0), 0);
   const fit = (font, t, base, max) => { let sz = base; while (sz > 20 && anchoTxt(font, t, sz) > max) sz -= 2; return sz; };
@@ -1777,16 +1787,16 @@ function valePrintSvg(F) {
   const ilu = (VALE_ILU[oc] || VALE_ILU.clasico).replace(/ pathLength="1"/g, '').replace(/class="luz[^"]*"/g, `fill="${TC}" stroke="none"`).replace(/class="llama"/g, `fill="${TC}" stroke="none"`).replace(/class="cab[^"]*"/g, `fill="#fbf7f1"`).replace(/class="[^"]*"/g, '');
   const para = F.PARA ? String(F.PARA) : '', sesTxt = T.ses(n).replace(/^\d+\s*/, '');
   const ml = msg ? lineas(msg, 38, 1050) : [];
-  let y = 0, out = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="#fbf7f1"/>`
+  let y = 0, out = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${BG}"/>`
     + `<rect x="60" y="60" width="${W - 120}" height="${H - 120}" rx="44" fill="none" stroke="${TC}" stroke-width="3"/><rect x="82" y="82" width="${W - 164}" height="${H - 164}" rx="30" fill="none" stroke="${TC}" stroke-opacity=".35" stroke-width="2"/>`
     + logo + ogTexto(O.m, OC.t[l].tk, 30, W / 2, 316, 9, M)
-    + `<g transform="translate(${W / 2 - 230} 380) scale(3.833)" fill="none" stroke="${TC}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ilu}</g>`;
+    + (OC.tit ? OC.tit[l].map((x, i, A) => { const sz = fit(O.b, x, A.length > 2 ? 136 : 180, 1150); return ogTexto(O.b, x, sz, W / 2, (A.length > 2 ? 500 : 590) + i * (A.length > 2 ? 146 : 190), 0, i === A.length - 1 ? TC : INK); }).join('') : `<g transform="translate(${W / 2 - 230} 380) scale(3.833)" fill="none" stroke="${TC}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ilu}</g>`);
   y = 930;
   if (para) { out += ogTexto(O.m, T.para.toUpperCase(), 30, W / 2, y, 8, M); y += 110; out += ogTexto(O.b, para, fit(O.b, para, 110, 1100), W / 2, y, 0, INK); y += 150; }
   const nB = String(n), wN = anchoTxt(O.b, nB, 190), wS = Math.max(anchoTxt(O.b, sesTxt, 66), anchoTxt(O.m, T.de + ' ' + tipo, 38)), x0 = W / 2 - (wN + 34 + wS) / 2;
   out += ogTexto(O.b, nB, 190, x0 + wN / 2, y + 120, 0, TC) + `<g>${ogTexto(O.b, sesTxt, 66, x0 + wN + 34 + anchoTxt(O.b, sesTxt, 66) / 2, y + 40, 0, INK)}${ogTexto(O.m, T.de + ' ' + tipo, 38, x0 + wN + 34 + anchoTxt(O.m, T.de + ' ' + tipo, 38) / 2, y + 100, 0, M)}</g>`;
   y += 230;
-  ml.forEach(t => { out += ogTexto(O.m, t, 38, W / 2, y, 0, '#4a3e37'); y += 56; });
+  ml.forEach(t => { out += ogTexto(O.m, t, 38, W / 2, y, 0, OSC ? INK : '#4a3e37'); y += 56; });
   if (F.DE) { y += 24; const t = `${T.dep} ${F.DE}`; out += ogTexto(O.m, t, fit(O.m, t, 38, 1100), W / 2, y, 0, M); }
   const yC = 1740;
   out += `<path d="M150 ${yC - 70}H${W - 150}" stroke="${TC}" stroke-opacity=".4" stroke-width="3" stroke-dasharray="14 12"/>`
@@ -1832,10 +1842,10 @@ function paginaVale(F, id, imprimir, comprador) {
   const marca = C.marca === 'FISIO365' || !C.marca ? '<span class="lg">FISIO<i>365</i></span>' : `<span class="lg">${e(C.marca)}</span>`;
   const reservar = huecosSiempre(21, [], cod), pend = F.ESTADO !== 'PAGADO';
   const BT = { es: ['Reservar mi sesión', 'Elige el día y la hora que te vayan bien', 'WhatsApp', 'Descargar PDF'], ca: ['Reservar la meva sessió', 'Tria el dia i l\'hora que et vagin bé', 'WhatsApp', 'Descarregar PDF'], en: ['Book my session', 'Pick the day and time that suit you', 'WhatsApp', 'Download PDF'] }[l];
-  const nieve = oc === 'navidad' && !imprimir ? `<div class="nieve">${Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:-${(i * 1.7) % 9}s;animation-duration:${8 + (i % 5)}s;width:${2 + (i % 3)}px;height:${2 + (i % 3)}px"></i>`).join('')}</div>` : '';
+  const nieve = (oc === 'navidad' || (OC.navidad && !OC.osc)) && !imprimir ? `<div class="nieve">${Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:-${(i * 1.7) % 9}s;animation-duration:${8 + (i % 5)}s;width:${2 + (i % 3)}px;height:${2 + (i % 3)}px"></i>`).join('')}</div>` : '';
   const tarjeta = `<div class="cardw"><div class="card">${nieve}<i class="sh"></i><div class="fr"></div>
 <div class="row">${marca}<small>${OC.t[l].tk}</small></div>
-<svg class="ilu" viewBox="0 0 120 120" aria-hidden="true">${VALE_ILU[oc] || VALE_ILU.clasico}</svg>
+${OC.tit ? `<h2 class="tit">${OC.tit[l].map((x, i, A) => i === A.length - 1 ? `<span>${e(x)}</span>` : e(x)).join('<br>')}</h2>` : `<svg class="ilu" viewBox="0 0 120 120" aria-hidden="true">${VALE_ILU[oc] || VALE_ILU.clasico}</svg>`}
 ${F.PARA ? `<div class="para"><em>${T.para}</em><b>${e(F.PARA)}</b></div>` : ''}
 <div class="num"><b>${n}</b><span><strong>${e(sesTxt)}</strong><small>${e(T.de)} ${e(tipo)}</small></span></div>
 ${msg ? `<p class="msg">${e(msg)}</p>` : ''}
@@ -1857,6 +1867,7 @@ ${F.DE ? `<p class="de"><em>${T.dep}</em> ${e(F.DE)}</p>` : ''}</div>
 .ilu .llama{stroke:none;fill:${K.acc === '#141414' ? '#fff7ef' : '#c2552e'};transform-box:fill-box;transform-origin:50% 100%;opacity:0;animation:aparece .4s 1.9s forwards,llama 1.1s 2.3s ease-in-out infinite}
 .ilu .luz{fill:${K.acc};opacity:0;animation:aparece .3s 2s forwards,luz 2.4s 2.4s ease-in-out infinite}.ilu .l2{animation-delay:2.1s,2.8s}.ilu .l3{animation-delay:2.2s,3.2s}.ilu .l4{animation-delay:2.3s,3.6s}.ilu .l5{animation-delay:2.4s,4s}.ilu .l6{animation-delay:2.5s,4.4s}
 .mv{transform-box:view-box}.lazo{transform-origin:60px 48px;animation:lazo 3s 2.2s ease-in-out infinite}.ilu .cab{stroke:#c2552e;fill:#fbf7f1;stroke-width:2.2;stroke-dasharray:none;stroke-dashoffset:0;opacity:0;transform-box:fill-box;transform-origin:center;animation:brota .55s cubic-bezier(.3,1.6,.5,1) forwards}.ilu .c1{animation-delay:1.42s}.ilu .c2{animation-delay:1.54s}.ilu .c3{animation-delay:1.66s}.ilu .c4{animation-delay:1.78s}.ilu .c5{animation-delay:1.90s}.ilu .c6{animation-delay:2.02s}.ilu .c7{animation-delay:2.14s}.ilu .c8{animation-delay:2.26s}.ilu .c9{animation-delay:2.38s}@keyframes brota{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}.latido{transform-origin:60px 64px;animation:latido 1.6s 2.2s ease-in-out infinite}
+.tit{position:relative;font-size:48px;font-weight:700;line-height:1.02;letter-spacing:-.035em;margin:30px 0 26px;color:${K.ink};animation:sube .8s .3s cubic-bezier(.2,.8,.2,1) both}.tit span{color:${K.acc === '#141414' ? '#141414' : '#c2552e'}}@media(max-width:360px){.tit{font-size:40px}}
 .para{position:relative;text-align:center}.para em,.stub em{display:block;font-style:normal;font-size:10px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:${K.sub}}.para b{display:block;font-size:34px;font-weight:700;line-height:1.1;margin-top:2px;letter-spacing:-.02em;word-break:break-word}
 .num{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px}.num>b{font-size:76px;font-weight:800;line-height:.85;letter-spacing:-.05em;color:${K.acc === '#141414' ? K.ink : '#c2552e'}}.num span{display:flex;flex-direction:column;text-align:left}.num strong{font-size:21px;font-weight:600;line-height:1.1}.num small{font-size:13px;color:${K.sub};margin-top:3px;line-height:1.3;max-width:170px}
 .msg{position:relative;font-size:15px;font-style:italic;line-height:1.5;margin:18px auto 0;text-align:center;max-width:300px}
@@ -1881,6 +1892,11 @@ ${imprimir ? '' : `<a class="go np" href="${e(reservar)}"><b>${BT[0]}</b><small>
 <p class="res">${e(T.res(tel)).replace(/(\d) (?=\d)/g, '$1&nbsp;')}<br>${e(C.dirCorta || C.direccion || '')}</p>
 </div>${imprimir ? '<script>window.onload=function(){setTimeout(function(){window.print();},500);};<\/script>' : ''}</body></html>`;
 }
+// Miniatura de una tarjeta tipográfica para elegirla al comprar (viewBox 120)
+function valeMini(k) { const OC = VALE_OC[k], L = OC.tit.es, osc = OC.osc, fz = L.length > 2 ? 15 : 19;
+  return `<rect x="16" y="6" width="88" height="108" rx="9" style="fill:${osc ? '#c2552e' : '#fbf7f1'};stroke:${osc ? '#c2552e' : '#e6d9cf'};stroke-width:1.2"/>`
+    + L.map((x, i) => `<text x="25" y="${(L.length > 2 ? 50 : 58) + i * (fz + 2)}" style="font:700 ${fz}px Poppins,sans-serif;letter-spacing:-.5px;fill:${i === L.length - 1 ? (osc ? '#141414' : '#c2552e') : (osc ? '#fbf7f1' : '#141414')};stroke:none">${escHtml(x)}</text>`).join('')
+    + `<text x="25" y="102" style="font:700 7px Poppins,sans-serif;fill:${osc ? '#fbf7f1' : '#141414'};stroke:none">FISIO<tspan style="fill:${osc ? '#141414' : '#c2552e'}">365</tspan></text>`; }
 // La página para comprar el vale (paso a paso, en el estilo de la app)
 function ogRegaloSvg(oc) {
   oc = VALE_OC[oc] ? oc : 'clasico'; const OC = VALE_OC[oc], T = OC.acc, K = '#2b2420', M = '#8a7d74', O = ogTipos();
@@ -4627,14 +4643,14 @@ module.exports = async function handler(req, res) {
         CADUCA: cad.toISOString().slice(0, 10), CREADO: new Date().toISOString(), REGISTRO: `${pagoAhora()} · Comprado en la web (${q.pago}) · acepta la política de privacidad (IP ${ip || '—'})` };
       // Si vuelve de un pago con tarjeta que no terminó y elige otra forma, se reutiliza el mismo vale
       let id = '', F = f;
-      if (q.previo && sigOk(q.previo.id, q.previo.s)) { const p0 = await at(`${VALES}/${q.previo.id}`); if (!p0.error && (p0.fields || {}).ESTADO !== 'PAGADO') { delete f['CÓDIGO']; f.REGISTRO = (String((p0.fields || {}).REGISTRO || '') + '\n' + f.REGISTRO).trim(); const u = await at(`${VALES}/${p0.id}`, { method: 'PATCH', body: JSON.stringify({ fields: f }) }); if (!u.error) { id = u.id; F = u.fields; } } }
-      if (!id) { const c = await at(VALES, { method: 'POST', body: JSON.stringify({ fields: f }) }); if (c.error || !c.id) return res.status(200).json({ ok: false, error: 'No se ha podido guardar. Inténtalo de nuevo.' }); id = c.id; F = c.fields || f; }
+      if (q.previo && sigOk(q.previo.id, q.previo.s)) { const p0 = await at(`${VALES}/${q.previo.id}`); if (!p0.error && (p0.fields || {}).ESTADO !== 'PAGADO') { delete f['CÓDIGO']; f.REGISTRO = (String((p0.fields || {}).REGISTRO || '') + '\n' + f.REGISTRO).trim(); const u = await at(`${VALES}/${p0.id}`, { method: 'PATCH', body: JSON.stringify({ fields: f, typecast: true }) }); if (!u.error) { id = u.id; F = u.fields; } } }
+      if (!id) { const c = await at(VALES, { method: 'POST', body: JSON.stringify({ fields: f, typecast: true }) }); if (c.error || !c.id) return res.status(200).json({ ok: false, error: 'No se ha podido guardar. Inténtalo de nuevo.' }); id = c.id; F = c.fields || f; }
       if (q.pago === 'tarjeta') { try { return res.status(200).json({ ok: true, id, s: firmaVale(id), codigo: F['CÓDIGO'], url: await stripeVale(id, F) }); } catch (e) { return res.status(200).json({ ok: false, error: 'No se ha podido abrir el pago con tarjeta. Prueba con transferencia o en el centro.' }); } }
       await pagoAvisar('', `🎁 Nuevo vale regalo · ${valeEur(o.p)}`, `Para ${f.PARA}, de ${f.COMPRADOR} · ${q.pago === 'transferencia' ? 'hará una transferencia' : 'pagará en el centro'}. Cuando esté pagado, márcalo en Mensajes › Regalos.`, 'vale-' + id);
       if (q.pago === 'transferencia') await valeMail(f.EMAIL, 'Tu tarjeta regalo: datos para la transferencia', `Hola ${escHtml(f.COMPRADOR.split(/\s+/)[0])},`, `¡Gracias por tu regalo para <b>${escHtml(f.PARA)}</b>! En cuanto nos llegue la transferencia te enviamos la tarjeta (menos de 24 h).<br><br>Titular: <b>${escHtml(CLI.razon || '')}</b><br>IBAN: <b>${escHtml(CLI.iban || '')}</b><br>Importe: <b>${valeEur(o.p)}</b><br>Concepto: <b>Vale regalo - ${escHtml(f.COMPRADOR)}</b>`, '', '');
       return res.status(200).json({ ok: true, id, s: firmaVale(id), codigo: F['CÓDIGO'] });
     }
-    const D = { marca: CLI.marca, servicios: OPS, tarjeta: !!process.env.STRIPE_SECRET_KEY, razon: CLI.razon, iban: CLI.iban, tel: CLI.tel, dir: CLI.dirCorta || CLI.direccion || '', privacidad: `${APPU()}/privacidad`, post: '/api/schedule?action=regalo-pagina', oc: VALE_OC[String(req.query.o || '')] ? String(req.query.o) : valeOcHoy(), fijo: !!VALE_OC[String(req.query.o || '')], embed: req.query.embed === '1' ? 1 : 0, ocs: VALE_OCS.map(k => ({ k, es: VALE_EST[k], nom: VALE_OC[k].nom, acc: VALE_OC[k].acc, bg: VALE_OC[k].bg, d: (VALE_ILU[k] || '').replace(/ pathLength="1"/g, '').replace(/class="(luz|llama)[^"]*"/g, 'style="fill:#c2552e;stroke:none"').replace(/class="cab[^"]*"/g, 'style="fill:#fff"').replace(/class="[^"]*"/g, ''), tk: VALE_OC[k].t.es.tk })) };
+    const D = { marca: CLI.marca, servicios: OPS, tarjeta: !!process.env.STRIPE_SECRET_KEY, razon: CLI.razon, iban: CLI.iban, tel: CLI.tel, dir: CLI.dirCorta || CLI.direccion || '', privacidad: `${APPU()}/privacidad`, post: '/api/schedule?action=regalo-pagina', oc: VALE_OC[String(req.query.o || '')] ? String(req.query.o) : valeOcHoy(), fijo: !!VALE_OC[String(req.query.o || '')], embed: req.query.embed === '1' ? 1 : 0, ocs: VALE_OCS.filter(k => !VALE_OC[k].tit || valeOcHoy() === 'navidad' || String(req.query.o || '') === k).map(k => ({ k, es: VALE_EST[k], nom: VALE_OC[k].nom, acc: VALE_OC[k].acc, bg: VALE_OC[k].bg, d: VALE_OC[k].tit ? valeMini(k) : (VALE_ILU[k] || '').replace(/ pathLength="1"/g, '').replace(/class="(luz|llama)[^"]*"/g, 'style="fill:#c2552e;stroke:none"').replace(/class="cab[^"]*"/g, 'style="fill:#fff"').replace(/class="[^"]*"/g, ''), tk: VALE_OC[k].t.es.tk })) };
     const m = String(req.query.v || '').match(/^(rec[A-Za-z0-9]{14})-([a-f0-9]{10})$/);
     if (m && sigOk(m[1], m[2])) { // vuelta de Stripe (pagado o cancelado)
       const r = await at(`${VALES}/${m[1]}`); let F = r.fields || {};
