@@ -8144,7 +8144,10 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
         if (pac.error) return res.status(404).json({ ok: false, error: 'No encontrado' });
         const prev = String((pac.fields || {})['HISTORIAL CLÍNICO'] || '').replace(/\s+$/, '');
         const [y, m, dd] = (/^\d{4}-\d{2}-\d{2}$/.test(q.fecha || '') ? q.fecha : hoyF).split('-');
-        const cab = `**Sesión ${+dd}/${+m}/${y}${q.fisio ? ' · ' + String(q.fisio).slice(0, 40) : ''}**`;
+        // tipo «nota»: lo que ha dicho el paciente fuera de sesión (por llamada, WhatsApp…), para tenerlo en cuenta en la próxima
+        const via = String(q.via || '').replace(/[*\n]/g, '').trim().slice(0, 30);
+        const cab = q.tipo === 'nota' ? `**Comentario del paciente ${+dd}/${+m}/${y}${via ? ' · ' + via : ''}${q.fisio ? ' · apuntado por ' + String(q.fisio).slice(0, 40) : ''}**`
+          : `**Sesión ${+dd}/${+m}/${y}${q.fisio ? ' · ' + String(q.fisio).slice(0, 40) : ''}**`;
         const bloque = cab + '\n' + String(q.texto).trim();
         // «Guardar y seguir»: la segunda vez sustituye el trozo que se guardó antes (si sigue siendo lo último), en vez de repetirlo
         const ant = String(q.reemplaza || '').trim(), base = ant && prev.endsWith(ant) ? prev.slice(0, prev.length - ant.length).replace(/\s+$/, '') : prev;
