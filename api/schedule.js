@@ -1940,13 +1940,12 @@ function valeNavSvg(F, cara, l) {
     o += logo(924, 1336, 32, FG, AC);
   } else {
     const n = Number(F.SESIONES || 1) || 1, tipo = valeTipo(F.TIPO, l), cad = (() => { const d = new Date(String(F.CADUCA || '').slice(0, 10) + 'T12:00:00Z'); return isNaN(d) ? '' : d.toISOString().slice(0, 10).split('-').reverse().join('/'); })();
-    o += sello(148, 166, 272, TC, CR);
     o += der(O.m, ({ es: 'TARJETA REGALO', ca: 'TARGETA REGAL', en: 'GIFT CARD' })[l], 22, 924, 540, 6, TC);
     const t1 = ({ es: 'Para ti,', ca: 'Per a tu,', en: 'For you,' })[l], t2 = ({ es: 'con cariño.', ca: 'amb estima.', en: 'with love.' })[l];
     o += der(O.b, t1, 98, 928, 658, -3, INK) + der(O.b, t2, 98, 928, 756, -3, TC);
     o += der(O.m, `${VALE_T[l].ses(n)} ${VALE_T[l].de} ${tipo}`, 27, 924, 816, 0, TC);
     const msg = String(F.MENSAJE || '').trim(); if (msg) lineas(O.m, msg, 25, 720).slice(0, 2).forEach((x, i) => { o += der(O.m, x, 25, 924, 856 + i * 34, 0, G); });
-    const yM = 0, campo = (lab, val, x1, x2, yl, szv) => { let t = izq(O.m, lab, 19, x1, yl - 52, 4, TC) + `<path d="M${x1} ${yl}H${x2}" stroke="#d8cdc3" stroke-width="2"/>`;
+    const yM = 0, campo = (lab, val, x1, x2, yl, szv) => { let t = izq(O.m, lab, 19, x1, yl - 68, 4, TC) + `<path d="M${x1} ${yl}H${x2}" stroke="#d8cdc3" stroke-width="2"/>`;
       if (val) { let z = szv || 40; while (z > 20 && ancho(O.b, val, z) > x2 - x1 - 6) z -= 2; t += izq(O.b, val, z, x1, yl - 12, 0, INK); } return t; };
     o += campo(({ es: 'PARA', ca: 'PER A', en: 'FOR' })[l], F.PARA || '', 122, 924, 990 + yM, 46);
     o += campo(({ es: 'DE', ca: 'DE', en: 'FROM' })[l], F.DE || '', 122, 924, 1100 + yM, 40);
