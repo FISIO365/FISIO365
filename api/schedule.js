@@ -9214,7 +9214,8 @@ ${fuera ? `<p style="font-size:13px;color:#9a3d1d">${fuera} facturas de gastos n
           try { datos = await GX.leerFactura(q.file, q.tipo, (await FACX.config()).emisor); } catch (e) { error = e.message; }
           const dup = datos ? await GX.duplicado(datos).catch(() => null) : null;
           return res.status(200).json({ ok: true, archivo, datos, error, duplicado: dup }); }
-        if (action === 'fac-gas-guardar') { const dup = q.forzar ? null : await GX.duplicado(q).catch(() => null); if (dup) return res.status(200).json({ ok: false, duplicado: dup, error: 'Ya hay un gasto con ese número de factura de este proveedor' });
+        if (action === 'fac-gas-guardar') { const dup = await GX.duplicado(q).catch(() => null); if (dup && dup.exacto) return res.status(200).json({ ok: false, duplicado: dup, bloqueado: true, error: 'Esta factura ya está subida' });
+          if (dup && !q.forzar) return res.status(200).json({ ok: false, duplicado: dup, error: 'Ya hay un gasto con ese número de factura de este proveedor' });
           const r = await GX.guardarGasto(Object.assign({}, q, { por: q.quien })); return res.status(200).json({ ok: true, ...r }); }
         if (action === 'fac-gas-provcambia') return res.status(200).json({ ok: true, n: await GX.cambiarProveedor(q.de, q.a) });
         if (action === 'fac-gas-norepite') { await GX.noRepite(String(q.id || '')); return res.status(200).json({ ok: true }); }

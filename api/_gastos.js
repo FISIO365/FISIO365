@@ -94,8 +94,19 @@ async function borrarGasto(id) { const D = await db();
 // Proveedores ya usados (para autocompletar): el último gasto de cada uno manda (categoría, cuenta, IVA)
 async function proveedores(actividad, q) { const D = await db(), t = '%' + String(q || '').trim().toLowerCase() + '%';
   return (await D.query(`select distinct on (lower(proveedor->>'nombre')) proveedor, categoria, cuenta, concepto, irpf_tipo::float irpf_tipo, (select coalesce(max((x->>'tipo')::numeric),0) from jsonb_array_elements(impuestos) x)::float iva, actividad, comun, isp, moneda, cada from fac_gastos where (actividad=$1 or comun) and (lower(proveedor->>'nombre') like $2 or lower(coalesce(proveedor->>'nif','')) like $2) order by lower(proveedor->>'nombre'), fecha desc limit 12`, [actividad || 'principal', t])).rows; }
-async function duplicado(o) { const D = await db(); const nif = provLimpio(o.proveedor).nif, num = txt(o.numero, 60); if (!num) return null;
-  return (await D.query(`select id, fecha::text fecha, total::float total, actividad, comun from fac_gastos where lower(coalesce(numero,''))=lower($1) and (($2<>'' and proveedor->>'nif'=$2) or lower(proveedor->>'nombre')=lower($3)) and id<>coalesce($4,'') limit 1`, [num, nif, provLimpio(o.proveedor).nombre, o.id || ''])).rows[0] || null; }
+// Repetidos: con nº de factura, mismo proveedor + mismo nº. Sin nº (tickets), mismo proveedor + mismo total + misma fecha.
+// «exacto» = mismo proveedor, nº (o sin nº), total y fecha: es la misma factura → no se deja guardar
+async function duplicado(o) { const D = await db(); const P = provLimpio(o.proveedor), num = txt(o.numero, 60);
+  if (!P.nif && !P.nombre) return null;
+  let tot = Number(o.total); if (!(tot > 0)) { try { tot = calcGasto(o).total; } catch (e) { tot = 0; } }
+  const fecha = esFecha(o.fecha) ? o.fecha : null;
+  const prov = `(($1<>'' and proveedor->>'nif'=$1) or lower(proveedor->>'nombre')=lower($2))`;
+  let r;
+  if (num) r = (await D.query(`select id, fecha::text fecha, total::float total, actividad, comun from fac_gastos where lower(coalesce(numero,''))=lower($3) and ${prov} and id<>coalesce($4,'') order by (abs(total-$5::numeric)<0.011) desc limit 1`, [P.nif, P.nombre, num, o.id || '', tot || 0])).rows[0];
+  else if (tot > 0 && fecha) r = (await D.query(`select id, fecha::text fecha, total::float total, actividad, comun from fac_gastos where coalesce(numero,'')='' and ${prov} and abs(total-$3::numeric)<0.011 and fecha=$4::date and id<>coalesce($5,'') limit 1`, [P.nif, P.nombre, tot, fecha, o.id || ''])).rows[0];
+  if (!r) return null;
+  r.exacto = tot > 0 && Math.abs(r.total - tot) < 0.011 && (!fecha || r.fecha === fecha);
+  return r; }
 
 // Gastos que se repiten y aún no han llegado: el último de cada proveedor con «se repite» y fecha + periodo ya pasada (con 7 días de margen)
 async function esperados(actividad, hoy) { const D = await db(); hoy = hoy || isoMad();
