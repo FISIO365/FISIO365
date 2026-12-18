@@ -1561,12 +1561,16 @@ const VALE_OC = {
 };
 // Tarjetas tipográficas de Navidad (las de imprenta): titular grande, la última línea en color. «osc» = fondo terracota
 const VALE_TIPO = {
-  hohoho: { nom: 'Ho, ho, ho', osc: 0, tit: { es: ['Ho, ho,', 'ho.'], ca: ['Ho, ho,', 'ho.'], en: ['Ho, ho,', 'ho.'] }, tk: { es: 'DE PARTE DE PAPÁ NOEL', ca: 'DE PART DEL PARE NOEL', en: 'FROM SANTA' } },
-  reyes: { nom: 'Oro, incienso y fisio', osc: 1, tit: { es: ['Oro,', 'incienso', 'y fisio.'], ca: ['Or,', 'encens', 'i fisio.'], en: ['Gold,', 'frankincense', 'and physio.'] }, tk: { es: 'DE PARTE DE LOS REYES', ca: 'DE PART DELS REIS', en: 'FROM THE THREE KINGS' } },
-  tio: { nom: '¡Caga, tió!', osc: 0, tit: { es: ['Caga,', 'tió.'], ca: ['Caga,', 'tió.'], en: ['Caga,', 'tió.'] }, tk: { es: 'DE PARTE DEL TIÓ', ca: 'DE PART DEL TIÓ', en: 'FROM THE TIÓ' } },
-  nadal: { nom: 'Feliz Navidad', osc: 1, tit: { es: ['Feliz', 'Navidad.'], ca: ['Bon', 'Nadal.'], en: ['Merry', 'Christmas.'] }, tk: { es: 'TARJETA REGALO', ca: 'TARGETA REGAL', en: 'GIFT CARD' } }
+  hohoho: { nom: 'Ho, ho, ho', osc: 0, tit: { es: ['Ho, ho,', 'ho.'], ca: ['Ho, ho,', 'ho.'], en: ['Ho, ho,', 'ho.'] }, tk: { es: 'DE PARTE DE PAPÁ NOEL', ca: 'DE PART DEL PARE NOEL', en: 'FROM SANTA' },
+    txt: { es: 'Papá Noel ha hecho parada en Sant Andreu. Y te ha dejado algo que no cabe en un calcetín: tiempo para ti.', ca: 'El Pare Noel ha fet parada a Sant Andreu. I t’ha deixat una cosa que no cap en un mitjó: temps per a tu.', en: 'Santa stopped by Sant Andreu and left you something that won’t fit in a stocking: time for you.' } },
+  reyes: { nom: 'Oro, incienso y fisio', osc: 1, tit: { es: ['Oro,', 'incienso', 'y fisio.'], ca: ['Or,', 'encens', 'i fisio.'], en: ['Gold,', 'frankincense', 'and physio.'] }, tk: { es: 'DE PARTE DE LOS REYES', ca: 'DE PART DELS REIS', en: 'FROM THE THREE KINGS' },
+    txt: { es: 'Este año Sus Majestades lo han tenido claro: menos calcetines y más cuidarte.', ca: 'Aquest any Ses Majestats ho han tingut clar: menys mitjons i més cuidar-te.', en: 'This year Their Majesties were clear: fewer socks, more looking after yourself.' } },
+  tio: { nom: '¡Caga, tió!', osc: 0, tit: { es: ['Caga,', 'tió.'], ca: ['Caga,', 'tió.'], en: ['Caga,', 'tió.'] }, tk: { es: 'DE PARTE DEL TIÓ', ca: 'DE PART DEL TIÓ', en: 'FROM THE TIÓ' },
+    txt: { es: 'Este año el tió viene cargado: nada de turrones, algo que te sentará mucho mejor.', ca: 'Aquest any el tió ve carregat: res de torrons, una cosa que et farà molt més bé.', en: 'This year the tió came loaded: no nougat, something that will do you much more good.' } },
+  nadal: { nom: 'Feliz Navidad', osc: 1, tit: { es: ['Feliz', 'Navidad.'], ca: ['Bon', 'Nadal.'], en: ['Merry', 'Christmas.'] }, tk: { es: 'TARJETA REGALO', ca: 'TARGETA REGAL', en: 'GIFT CARD' },
+    txt: { es: 'El mejor regalo no se envuelve: se siente. Que el año nuevo empiece sin dolor.', ca: 'El millor regal no s’embolica: se sent. Que l’any nou comenci sense dolor.', en: 'The best gift can’t be wrapped: it’s felt. May the new year start pain-free.' } }
 };
-Object.entries(VALE_TIPO).forEach(([k, v]) => { VALE_OC[k] = { nom: v.nom, acc: '#c2552e', bg: v.osc ? '#c2552e' : '#fbf7f1', ln: '#f1d9cc', tit: v.tit, osc: v.osc, navidad: 1, d: VALE_OC.navidad.d,
+Object.entries(VALE_TIPO).forEach(([k, v]) => { VALE_OC[k] = { nom: v.nom, acc: '#c2552e', bg: v.osc ? '#c2552e' : '#fbf7f1', ln: '#f1d9cc', tit: v.tit, txt: v.txt, osc: v.osc, dos: 1, navidad: 1, d: VALE_OC.navidad.d,
   t: { es: { tk: v.tk.es, hola: VALE_OC.navidad.t.es.hola, og: 'Esta Navidad' }, ca: { tk: v.tk.ca, hola: VALE_OC.navidad.t.ca.hola }, en: { tk: v.tk.en, hola: VALE_OC.navidad.t.en.hola } }, msg: VALE_OC.navidad.msg }; });
 const VALE_OCS = Object.keys(VALE_OC);
 // La ocasión que toca por fecha (Madrid): Navidad 15/11–6/1, San Valentín 25/1–14/2, Padre 1–19/3, Madre 15/4–primer domingo de mayo
@@ -1747,6 +1751,7 @@ async function valesDelDia() {
 }
 // Vista previa cuadrada (WhatsApp): regalo, sesiones y para quién, lejos de los bordes
 function ogValeSvg(F) {
+  if (VALE_OC[valeOc(F)].dos) return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600"><rect width="600" height="600" fill="#efebe5"/><svg x="${300 - 177}" y="50" width="355" height="500" viewBox="0 0 1050 1480">${valeNavSvg(F, 'f').replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</svg></svg>`;
   const l = valeLang(F), T = VALE_T[l], oc = valeOc(F), OC = VALE_OC[oc], K = VALE_EST[oc] || VALE_EST.clasico, W = K.ink, O = ogTipos();
   const t1 = T.ses(F.SESIONES || 1), t2 = valeTipo(F.TIPO, l), t3 = F.PARA ? `${T.para} ${F.PARA}` : OC.t[l].tk;
   const fit = (t, base, max) => Math.max(18, Math.min(base, Math.round(base * max / Math.max(max, String(t).length))));
@@ -1819,6 +1824,20 @@ function pngARgb(buf) {
     prev = row; }
   return { w, h, rgb: out };
 }
+// Varias imágenes, una por página (las tarjetas de dos caras: delante y detrás)
+function pdfPaginas(imgs, ancho, alto) {
+  const n = imgs.length, ob = [], partes = [Buffer.from('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n', 'binary')], off = []; let pos = partes[0].length;
+  const add = b => { partes.push(b); pos += b.length; };
+  const obj = (t, bin) => { off.push(pos); add(Buffer.from(`${off.length} 0 obj\n${t}`, 'binary')); if (bin) { add(bin); add(Buffer.from('\nendstream', 'binary')); } add(Buffer.from('\nendobj\n', 'binary')); };
+  obj('<< /Type /Catalog /Pages 2 0 R >>');
+  obj(`<< /Type /Pages /Kids [${imgs.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] /Count ${n} >>`);
+  imgs.forEach((img, i) => { const b = 3 + i * 3, data = require('zlib').deflateSync(img.rgb), cont = `q ${ancho} 0 0 ${alto} 0 0 cm /Im0 Do Q`;
+    obj(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ancho} ${alto}] /Resources << /XObject << /Im0 ${b + 1} 0 R >> >> /Contents ${b + 2} 0 R >>`);
+    obj(`<< /Type /XObject /Subtype /Image /Width ${img.w} /Height ${img.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${data.length} >>\nstream\n`, data);
+    obj(`<< /Length ${cont.length} >>\nstream\n${cont}\nendstream`); });
+  const xref = pos; add(Buffer.from(`xref\n0 ${off.length + 1}\n0000000000 65535 f \n${off.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${off.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`, 'binary'));
+  return Buffer.concat(partes);
+}
 function pdfImagen(img, ancho, alto, caja) { // una página (puntos) con la imagen a página completa, o en «caja» [x,y,w,h] con marcas de corte
   const data = require('zlib').deflateSync(img.rgb), ob = [], obj = t => { ob.push(t); return ob.length; };
   obj('<< /Type /Catalog /Pages 2 0 R >>'); obj('<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
@@ -1843,7 +1862,7 @@ function paginaVale(F, id, imprimir, comprador) {
   const reservar = huecosSiempre(21, [], cod), pend = F.ESTADO !== 'PAGADO';
   const BT = { es: ['Reservar mi sesión', 'Elige el día y la hora que te vayan bien', 'WhatsApp', 'Descargar PDF'], ca: ['Reservar la meva sessió', 'Tria el dia i l\'hora que et vagin bé', 'WhatsApp', 'Descarregar PDF'], en: ['Book my session', 'Pick the day and time that suit you', 'WhatsApp', 'Download PDF'] }[l];
   const nieve = (oc === 'navidad' || (OC.navidad && !OC.osc)) && !imprimir ? `<div class="nieve">${Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:-${(i * 1.7) % 9}s;animation-duration:${8 + (i % 5)}s;width:${2 + (i % 3)}px;height:${2 + (i % 3)}px"></i>`).join('')}</div>` : '';
-  const tarjeta = `<div class="cardw"><div class="card">${nieve}<i class="sh"></i><div class="fr"></div>
+  const tarjeta = OC.dos ? `<div class="dos"><div class="cara">${valeNavSvg(F, 'f', l)}</div><div class="cara">${valeNavSvg(F, 'b', l)}</div></div>` : `<div class="cardw"><div class="card">${nieve}<i class="sh"></i><div class="fr"></div>
 <div class="row">${marca}<small>${OC.t[l].tk}</small></div>
 ${OC.tit ? `<h2 class="tit">${OC.tit[l].map((x, i, A) => i === A.length - 1 ? `<span>${e(x)}</span>` : e(x)).join('<br>')}</h2>` : `<svg class="ilu" viewBox="0 0 120 120" aria-hidden="true">${VALE_ILU[oc] || VALE_ILU.clasico}</svg>`}
 ${F.PARA ? `<div class="para"><em>${T.para}</em><b>${e(F.PARA)}</b></div>` : ''}
@@ -1868,6 +1887,7 @@ ${F.DE ? `<p class="de"><em>${T.dep}</em> ${e(F.DE)}</p>` : ''}</div>
 .ilu .luz{fill:${K.acc};opacity:0;animation:aparece .3s 2s forwards,luz 2.4s 2.4s ease-in-out infinite}.ilu .l2{animation-delay:2.1s,2.8s}.ilu .l3{animation-delay:2.2s,3.2s}.ilu .l4{animation-delay:2.3s,3.6s}.ilu .l5{animation-delay:2.4s,4s}.ilu .l6{animation-delay:2.5s,4.4s}
 .mv{transform-box:view-box}.lazo{transform-origin:60px 48px;animation:lazo 3s 2.2s ease-in-out infinite}.ilu .cab{stroke:#c2552e;fill:#fbf7f1;stroke-width:2.2;stroke-dasharray:none;stroke-dashoffset:0;opacity:0;transform-box:fill-box;transform-origin:center;animation:brota .55s cubic-bezier(.3,1.6,.5,1) forwards}.ilu .c1{animation-delay:1.42s}.ilu .c2{animation-delay:1.54s}.ilu .c3{animation-delay:1.66s}.ilu .c4{animation-delay:1.78s}.ilu .c5{animation-delay:1.90s}.ilu .c6{animation-delay:2.02s}.ilu .c7{animation-delay:2.14s}.ilu .c8{animation-delay:2.26s}.ilu .c9{animation-delay:2.38s}@keyframes brota{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}.latido{transform-origin:60px 64px;animation:latido 1.6s 2.2s ease-in-out infinite}
 .tit{position:relative;font-size:48px;font-weight:700;line-height:1.02;letter-spacing:-.035em;margin:30px 0 26px;color:${K.ink};animation:sube .8s .3s cubic-bezier(.2,.8,.2,1) both}.tit span{color:${K.acc === '#141414' ? '#141414' : '#c2552e'}}@media(max-width:360px){.tit{font-size:40px}}
+.dos{display:flex;flex-direction:column;gap:16px}.cara{border-radius:14px;overflow:hidden;box-shadow:0 18px 30px rgba(20,20,20,.14);animation:sube .9s cubic-bezier(.2,.8,.2,1) both}.cara+.cara{animation-delay:.25s}.cara svg{display:block;width:100%;height:auto}
 .para{position:relative;text-align:center}.para em,.stub em{display:block;font-style:normal;font-size:10px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:${K.sub}}.para b{display:block;font-size:34px;font-weight:700;line-height:1.1;margin-top:2px;letter-spacing:-.02em;word-break:break-word}
 .num{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px}.num>b{font-size:76px;font-weight:800;line-height:.85;letter-spacing:-.05em;color:${K.acc === '#141414' ? K.ink : '#c2552e'}}.num span{display:flex;flex-direction:column;text-align:left}.num strong{font-size:21px;font-weight:600;line-height:1.1}.num small{font-size:13px;color:${K.sub};margin-top:3px;line-height:1.3;max-width:170px}
 .msg{position:relative;font-size:15px;font-style:italic;line-height:1.5;margin:18px auto 0;text-align:center;max-width:300px}
@@ -1892,11 +1912,56 @@ ${imprimir ? '' : `<a class="go np" href="${e(reservar)}"><b>${BT[0]}</b><small>
 <p class="res">${e(T.res(tel)).replace(/(\d) (?=\d)/g, '$1&nbsp;')}<br>${e(C.dirCorta || C.direccion || '')}</p>
 </div>${imprimir ? '<script>window.onload=function(){setTimeout(function(){window.print();},500);};<\/script>' : ''}</body></html>`;
 }
-// Miniatura de una tarjeta tipográfica para elegirla al comprar (viewBox 120)
-function valeMini(k) { const OC = VALE_OC[k], L = OC.tit.es, osc = OC.osc, fz = L.length > 2 ? 15 : 19;
-  return `<rect x="16" y="6" width="88" height="108" rx="9" style="fill:${osc ? '#c2552e' : '#fbf7f1'};stroke:${osc ? '#c2552e' : '#e6d9cf'};stroke-width:1.2"/>`
-    + L.map((x, i) => `<text x="25" y="${(L.length > 2 ? 50 : 58) + i * (fz + 2)}" style="font:700 ${fz}px Poppins,sans-serif;letter-spacing:-.5px;fill:${i === L.length - 1 ? (osc ? '#141414' : '#c2552e') : (osc ? '#fbf7f1' : '#141414')};stroke:none">${escHtml(x)}</text>`).join('')
-    + `<text x="25" y="102" style="font:700 7px Poppins,sans-serif;fill:${osc ? '#fbf7f1' : '#141414'};stroke:none">FISIO<tspan style="fill:${osc ? '#141414' : '#c2552e'}">365</tspan></text>`; }
+// Tarjetas de Navidad de dos caras (como las de imprenta, A6 1050×1480): delante el titular, detrás «Para ti, con cariño» con los datos
+function valeNavSvg(F, cara, l) {
+  const oc = valeOc(F), OC = VALE_OC[oc], O = ogTipos(), W = 1050, H = 1480; l = l || valeLang(F);
+  const CR = '#f4efe9', TC = '#c2552e', INK = '#1c1917', G = '#8a7d73', osc = cara === 'f' && OC.osc;
+  const BG = osc ? TC : CR, FG = osc ? '#fbf7f1' : INK, LN = osc ? 'rgba(251,247,241,.45)' : '#e2d8cf', AC = osc ? INK : TC;
+  const ancho = (f, t, sz, ls) => f.stringToGlyphs(MARCA.marcar(String(t), CLI)).reduce((a, g, i, A) => a + g.advanceWidth * sz / f.unitsPerEm + (i < A.length - 1 ? (ls || 0) : 0), 0);
+  const izq = (f, t, sz, x, y, ls, c) => ogTexto(f, t, sz, x + ancho(f, t, sz, ls) / 2, y, ls || 0, c);
+  const der = (f, t, sz, x, y, ls, c) => ogTexto(f, t, sz, x - ancho(f, t, sz, ls) / 2, y, ls || 0, c);
+  const lineas = (f, t, sz, max) => { const w = String(t).split(/\s+/), L = []; let cur = ''; w.forEach(x => { const c = cur ? cur + ' ' + x : x; if (ancho(f, c, sz) > max && cur) { L.push(cur); cur = x; } else cur = c; }); if (cur) L.push(cur); return L; };
+  const logo = (x, y, sz, cF, c3) => { const a = ancho(O.b, 'FISIO', sz), b = ancho(O.b, '365', sz); return ogTexto(O.b, 'FISIO', sz, x - b - a / 2, y, 0, cF) + ogTexto(O.b, '365', sz, x - b / 2, y, 0, c3); };
+  // Sello redondo: «TARJETA REGALO · 2026 · SANT ANDREU · BARCELONA ·» alrededor y FISIO 365 en el centro
+  const sello = (cx, cy, r, col, fondo) => { const anio = new Date().getFullYear(), txt = `${({ es: 'TARJETA REGALO', ca: 'TARGETA REGAL', en: 'GIFT CARD' })[l]} · ${anio} · SANT ANDREU · BARCELONA · `, sz = r * .118, rt = r * .80;
+    const tot = ancho(O.m, txt, sz, sz * .32), circ = 2 * Math.PI * rt, esc = Math.min(1, circ / tot); let ang = -205, out = '';
+    for (const ch of txt) { const w = (ancho(O.m, ch, sz) + sz * .32) * esc, da = w / circ * 360; const a = ang + da / 2, rad = a * Math.PI / 180, x = cx + rt * Math.cos(rad), y = cy + rt * Math.sin(rad);
+      if (ch.trim()) out += `<g transform="rotate(${(a + 90).toFixed(2)} ${x.toFixed(1)} ${y.toFixed(1)})">${ogTexto(O.m, ch, sz, x, y + sz * .35, 0, col)}</g>`; ang += da; }
+    return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fondo}" stroke="${col}" stroke-width="2.4"/><circle cx="${cx}" cy="${cy}" r="${r * .66}" fill="none" stroke="${col}" stroke-width="2.4"/>${out}`
+      + ogTexto(O.m, 'FISIO', r * .12, cx, cy - r * .16, r * .045, col) + ogTexto(O.b, '365', r * .26, cx, cy + r * .16, 0, col); };
+  let o = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${BG}"/><rect x="70" y="70" width="${W - 140}" height="${H - 140}" rx="26" fill="none" stroke="${LN}" stroke-width="2.4"/>`;
+  if (cara === 'f') {
+    o += sello(828, 233, 307, osc ? '#fbf7f1' : TC, BG);
+    o += izq(O.m, OC.t[l].tk, 24, 122, 660, 6, osc ? '#fbf7f1' : TC);
+    const T = OC.tit[l], base = T.length > 2 ? 200 : 236, sz = Math.min(base, ...T.map(x => Math.floor(base * 860 / Math.max(860, ancho(O.b, x, base))))), lh = sz * .86;
+    const y0 = T.length > 2 ? 830 : 900;
+    T.forEach((x, i) => { o += izq(O.b, x, sz, 116, y0 + i * lh, -sz * .035, i === T.length - 1 ? AC : FG); });
+    lineas(O.m, OC.txt[l], 29, 560).slice(0, 3).forEach((x, i) => { o += izq(O.m, x, 29, 122, 1262 + i * 44, 0, FG); });
+    o += logo(924, 1336, 32, FG, AC);
+  } else {
+    const n = Number(F.SESIONES || 1) || 1, tipo = valeTipo(F.TIPO, l), cad = (() => { const d = new Date(String(F.CADUCA || '').slice(0, 10) + 'T12:00:00Z'); return isNaN(d) ? '' : d.toISOString().slice(0, 10).split('-').reverse().join('/'); })();
+    o += sello(148, 166, 272, TC, CR);
+    o += der(O.m, ({ es: 'TARJETA REGALO', ca: 'TARGETA REGAL', en: 'GIFT CARD' })[l], 22, 924, 540, 6, TC);
+    const t1 = ({ es: 'Para ti,', ca: 'Per a tu,', en: 'For you,' })[l], t2 = ({ es: 'con cariño.', ca: 'amb estima.', en: 'with love.' })[l];
+    o += der(O.b, t1, 98, 928, 658, -3, INK) + der(O.b, t2, 98, 928, 756, -3, TC);
+    o += der(O.m, `${VALE_T[l].ses(n)} ${VALE_T[l].de} ${tipo}`, 27, 924, 816, 0, TC);
+    const msg = String(F.MENSAJE || '').trim(); if (msg) lineas(O.m, msg, 25, 720).slice(0, 2).forEach((x, i) => { o += der(O.m, x, 25, 924, 856 + i * 34, 0, G); });
+    const yM = 0, campo = (lab, val, x1, x2, yl, szv) => { let t = izq(O.m, lab, 19, x1, yl - 52, 4, TC) + `<path d="M${x1} ${yl}H${x2}" stroke="#d8cdc3" stroke-width="2"/>`;
+      if (val) { let z = szv || 40; while (z > 20 && ancho(O.b, val, z) > x2 - x1 - 6) z -= 2; t += izq(O.b, val, z, x1, yl - 12, 0, INK); } return t; };
+    o += campo(({ es: 'PARA', ca: 'PER A', en: 'FOR' })[l], F.PARA || '', 122, 924, 990 + yM, 46);
+    o += campo(({ es: 'DE', ca: 'DE', en: 'FROM' })[l], F.DE || '', 122, 924, 1100 + yM, 40);
+    o += campo(({ es: 'SESIONES', ca: 'SESSIONS', en: 'SESSIONS' })[l], String(n), 122, 308, 1214 + yM, 40);
+    o += campo(({ es: 'CÓDIGO', ca: 'CODI', en: 'CODE' })[l], String(F['CÓDIGO'] || ''), 354, 619, 1214 + yM, 34);
+    o += campo(({ es: 'VÁLIDA HASTA EL', ca: 'VÀLIDA FINS AL', en: 'VALID UNTIL' })[l], cad, 662, 924, 1214 + yM, 32);
+    const tel = CLI.tel || '672 89 39 49', dir = String(CLI.dirCorta || CLI.direccion || 'Gran de Sant Andreu 163').split('·')[0].trim();
+    o += izq(O.m, ({ es: `Reserva por WhatsApp o llamando al ${tel} ·`, ca: `Reserva per WhatsApp o trucant al ${tel} ·`, en: `Book on WhatsApp or call ${tel} ·` })[l], 21, 122, 1304 + yM / 2, 0, G) + izq(O.m, dir, 21, 122, 1336 + yM / 2, 0, G);
+    o += logo(924, 1336, 32, INK, TC);
+  }
+  return o + '</svg>';
+}
+// Miniatura de una tarjeta de Navidad para elegirla al comprar (viewBox 120): su cara delantera
+function valeMini(k) { const sv = valeNavSvg({ 'OCASIÓN': k, IDIOMA: 'Castellano' }, 'f', 'es').replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+  return `<svg x="18" y="6" width="84" height="108" viewBox="0 0 1050 1480">${sv}</svg>`; }
 // La página para comprar el vale (paso a paso, en el estilo de la app)
 function ogRegaloSvg(oc) {
   oc = VALE_OC[oc] ? oc : 'clasico'; const OC = VALE_OC[oc], T = OC.acc, K = '#2b2420', M = '#8a7d74', O = ogTipos();
@@ -4665,6 +4730,10 @@ module.exports = async function handler(req, res) {
     const r = await at(`${VALES}/${id}`); const F = r.fields || {};
     if (r.error || !F['CÓDIGO']) { res.setHeader('Content-Type', 'text/html; charset=utf-8'); return res.status(404).send(paginaEncuesta({ error: 'No encontramos esta tarjeta regalo. Escríbenos y te ayudamos.' })); }
     if (action === 'vale-pdf') {
+      if (VALE_OC[valeOc(F)].dos) try { const { Resvg } = require('@resvg/resvg-js'), A6 = [297.64, 419.53], nom = `tarjeta-regalo-${String(F['CÓDIGO'] || 'fisio').replace(/[^\w-]/g, '')}.pdf`;
+        const pg = ['f', 'b'].map(c => pngARgb(new Resvg(MARCA.marcar(valeNavSvg(F, c), CLI), { font: { loadSystemFonts: false } }).render().asPng()));
+        res.setHeader('Content-Type', 'application/pdf'); res.setHeader('Content-Disposition', `inline; filename="${nom}"`); res.setHeader('Cache-Control', 'private, max-age=300'); return res.status(200).send(pdfPaginas(pg, A6[0], A6[1])); }
+      catch (e) { console.log('vale-pdf', e.message); res.setHeader('Content-Type', 'text/html; charset=utf-8'); return res.status(500).send(paginaEncuesta({ error: 'No se ha podido preparar el PDF. Inténtalo de nuevo.' })); }
       try { const { Resvg } = require('@resvg/resvg-js'); const png = new Resvg(MARCA.marcar(valePrintSvg(F), CLI), { font: { loadSystemFonts: false } }).render().asPng();
         const A6 = [297.64, 419.53], pdf = req.query.imp === '1' ? pdfImagen(pngARgb(png), 595.28, 841.89, [(595.28 - A6[0]) / 2, (841.89 - A6[1]) / 2, A6[0], A6[1]]) : pdfImagen(pngARgb(png), 419.53, 595.28), nom = `tarjeta-regalo-${String(F['CÓDIGO'] || 'fisio').replace(/[^\w-]/g, '')}.pdf`;
         res.setHeader('Content-Type', 'application/pdf'); res.setHeader('Content-Disposition', `inline; filename="${nom}"`); res.setHeader('Cache-Control', 'private, max-age=300'); return res.status(200).send(pdf); }
