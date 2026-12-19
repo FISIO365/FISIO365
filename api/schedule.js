@@ -181,7 +181,7 @@ async function vendidoPorFisio(desde, hasta) {
     const t = soloDigitos(f['WHATSAPP'] || f['TELF']); if (t.length === 9) tel[t] = p.id; const n = nrm(f['FULL NAME']); if (n) (nom[n] = nom[n] || []).push(p.id); });
   const porNom = n => { const l = nom[nrm(n)]; return l && l.length === 1 ? l[0] : ''; };
   const contPac = {}; cont.forEach(c => { const id = dni[normDni(c.code || c.vatnumber || c.tax_id || c.nif)] || mail[String(c.email || '').trim().toLowerCase()] || tel[soloDigitos(c.mobile)] || tel[soloDigitos(c.phone)] || porNom(c.name); if (id) contPac[c.id] = id; });
-  const R = {}; const suma = (kk, v, como) => { kk = kk || 'sin'; const x = R[kk] = R[kk] || { k: kk, v: 0, n: 0, fact: 0, cita: 0, pack: 0 }; x.v = Math.round((x.v + v) * 100) / 100; x.n++; if (como) x[como]++; };
+  const R = {}; const SIN = []; const suma = (kk, v, como, info) => { kk = kk || 'sin'; const x = R[kk] = R[kk] || { k: kk, v: 0, n: 0, fact: 0, cita: 0, pack: 0 }; x.v = Math.round((x.v + v) * 100) / 100; x.n++; if (como) x[como]++; if (kk === 'sin' && info) SIN.push({ ...info, v: Math.round(v * 100) / 100 }); };
   const vistos = new Set(PS.tickets);
   const doc = (d, sg) => { if (!d || !d.id || vistos.has(String(d.id))) return; vistos.add(String(d.id));
     const f = String(d.date || '').slice(0, 10); if (f < desde || f > hasta || /\btest\b|prueba/i.test(d.contact_name || '')) return;
@@ -189,15 +189,15 @@ async function vendidoPorFisio(desde, hasta) {
     const cid = d.contact_id || (d.contact && typeof d.contact === 'object' ? d.contact.id : d.contact), pid = contPac[cid] || porNom(d.contact_name || d.contactName);
     if (pid && (docIni[String(d.id)] || esPack(d.lines || d.products || d.items))) { const kp = porPack(pid, docIni[String(d.id)] || f); if (kp) return suma(kp, v, 'pack'); }
     const kf = deFact(d.notes || d.desc || ''); if (kf) return suma(kf, v, 'fact');
-    const kc = pid ? porCita(pid, f) : ''; suma(kc, v, kc ? 'cita' : ''); };
+    const kc = pid ? porCita(pid, f) : ''; suma(kc, v, kc ? 'cita' : '', { f, cliente: d.contact_name || d.contactName || '', num: d.docNumber || '', concepto: String(((d.products || d.items || d.lines || [])[0] || {}).name || d.desc || '').slice(0, 80), por: pid ? 'sincitas' : 'nopac' }); };
   tk.forEach(d => doc(d, 1)); rn.forEach(d => doc(d, -1));
   const facDeCobro = {}; fx.forEach(x => { if (x.cobro) facDeCobro[x.cobro] = x.fisio; });
-  PS.cobros.forEach(c => { const kp = porPack(c.pac, cobIni[c.id] || c.f); if (kp) return suma(kp, c.v, 'pack'); const kf = deFact(facDeCobro[c.id]); suma(kf, c.v, kf ? 'fact' : ''); }); // siempre son packs
+  PS.cobros.forEach(c => { const kp = porPack(c.pac, cobIni[c.id] || c.f); if (kp) return suma(kp, c.v, 'pack'); const kf = deFact(facDeCobro[c.id]); suma(kf, c.v, kf ? 'fact' : '', { f: c.f, cliente: (pacT.find(p => p.id === c.pac) || { fields: {} }).fields['FULL NAME'] || '', concepto: 'Pack', por: 'sincitas' }); }); // siempre son packs
   fx.forEach(x => { if (x.cobro && PS.filas.has(x.cobro)) return; if (/\btest\b|prueba/i.test((x.cliente || {}).nombre || '')) return;
     if (x.paciente && (cobIni[x.cobro] || esPack(x.lineas))) { const kp = porPack(x.paciente, cobIni[x.cobro] || x.f); if (kp) return suma(kp, x.v, 'pack'); }
-    const kf = deFact(x.fisio); if (kf) return suma(kf, x.v, 'fact'); const kc = x.paciente ? porCita(x.paciente, x.f) : ''; suma(kc, x.v, kc ? 'cita' : ''); });
+    const kf = deFact(x.fisio); if (kf) return suma(kf, x.v, 'fact'); const kc = x.paciente ? porCita(x.paciente, x.f) : ''; suma(kc, x.v, kc ? 'cita' : '', { f: x.f, cliente: (x.cliente || {}).nombre || '', concepto: String(((x.lineas || [])[0] || {}).concepto || ((x.lineas || [])[0] || {}).desc || '').slice(0, 80), por: x.paciente ? 'sincitas' : 'nopac' }); });
   const v = { fisios: Object.values(R).map(x => ({ ...x, fisio: x.k === 'sin' ? 'Sin asignar' : (nombre[x.k] || x.k).charAt(0).toUpperCase() + (nombre[x.k] || x.k).slice(1).toLowerCase() })).sort((a, b) => b.v - a.v),
-    total: Math.round(Object.values(R).reduce((t, x) => t + x.v, 0) * 100) / 100 };
+    total: Math.round(Object.values(R).reduce((t, x) => t + x.v, 0) * 100) / 100, sinLista: SIN.sort((a, b) => b.v - a.v) };
   _vend = { t: Date.now(), k, v }; return v;
 }
 // Packs «con factura por sesión»: ids de Holded de los tickets de cada sesión y los cobros del pack (día y total)
