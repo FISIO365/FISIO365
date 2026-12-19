@@ -7578,14 +7578,6 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           // Extraordinarios marcados (para la vista «Sin extraordinarios»); un ingreso del banco que ya no cuenta no se resta
           try { const noCuenta = new Set(Object.values(X.listaX || {}).flat().filter(x => x.banco && !x.cuenta).map(x => 'm:' + x.id));
             out.extraord = (await require('./_ingresos_extra').extraords()).filter(e => !(e.tipo === 'in' && noCuenta.has(e.clave))); } catch (e) { out.extraord = []; }
-          try { // TEMPORAL: resumen 2026 (ene-nov) sin extraordinarios para el análisis anual
-            const XS = new Set((out.extraord || []).map(e => e.clave)), G = {}, M = {};
-            Object.entries(lista).filter(([k]) => k >= '2026-01' && k <= '2026-11').forEach(([k, L]) => L.forEach(x => { const c = (x.man ? 'g:' : 'm:') + x.id; if (XS.has(c)) return;
-              M[k] = Math.round(((M[k] || 0) + x.v) * 100) / 100; const t = String(x.t || '').toUpperCase().replace(/[0-9]+/g, '#').replace(/\s+/g, ' ').trim().slice(0, 60); const o = G[t] = G[t] || { v: 0, n: 0 }; o.v = Math.round((o.v + x.v) * 100) / 100; o.n++; }));
-            const arr = Object.entries(G).sort((a, b) => b[1].v - a[1].v).map(([t, o]) => [t, o.v, o.n]);
-            console.log('RESUMEN26 meses', JSON.stringify(M)); console.log('RESUMEN26 extra', JSON.stringify({ extra: X.extra, xo: (out.extraord || []).map(e => [e.tipo, e.f, e.v, String(e.t).slice(0, 40)]) }));
-            for (let i = 0; i < arr.length; i += 40) console.log('RESUMEN26 g' + i, JSON.stringify(arr.slice(i, i + 40)));
-          } catch (e) {}
           return res.status(200).json(out); }
         catch (e) { _gasH = { t: 0, v: null }; return res.status(200).json({ ok: false, error: /40[13]/.test(e.message) ? 'la clave de Holded todavía no tiene permiso para leer las cuentas bancarias' : e.message }); }
       }
@@ -7691,7 +7683,6 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           Object.entries(dias).forEach(([f, v]) => { g[f.slice(0, 7)] = (g[f.slice(0, 7)] || 0) + v - (oh[f] || 0); });
           holdedMeses = Object.entries(g).map(([m, v]) => ({ m, v: Math.round(v * 100) / 100 })); } catch (e) {}
         ms = ms.filter(x => x.m < HOLDED_DESDE.slice(0, 7)).concat(holdedMeses).sort((a, b) => a.m.localeCompare(b.m));
-        try { console.log('RESUMEN26 ingresos', JSON.stringify(ms)); } catch (e) {}
         return res.status(200).json({ ok: true, fuente, meses: ms, semanas: rs.map(r => ({ s: String(r.fields['SEMANA'] || '').slice(0, 10), v: Number(r.fields['INGRESOS'] || 0) })).filter(x => x.s) });
       }
       // Cómo nos han conocido: respuestas del formulario de primera visita (CONSENTIMIENTOS) en el periodo
