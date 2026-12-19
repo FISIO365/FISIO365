@@ -14257,7 +14257,9 @@ async function renderControl(wrap){
    try{v=await fetch(`/api/schedule?action=vendido-fisios&${A}`).then(x=>x.json());}catch(e){}
    const key=n=>String(n||'').trim().split(/\s+/)[0].toLowerCase(),pila=n=>{const x=String(n||'').trim().split(/\s+/)[0];return x.charAt(0).toUpperCase()+x.slice(1).toLowerCase();},M={};
    const eq=k=>M[k]=M[k]||{k,dado:null,est:false,vend:0};
-   ((r&&r.ok&&r.fisios)||[]).forEach(f=>{const dn=f.dinero;if(!dn)return;const m=eq(key(f.fisio));m.dado=(m.dado||0)+(dn.total||0);if(dn.sesEst)m.est=true;});
+   // Quien es de administración (no fisio) no da servicio: si hay citas a su nombre, no se le cuentan
+   const esAdm=k=>(fisios||[]).some(x=>x.role==='admin'&&key(x.nombre)===k);
+   ((r&&r.ok&&r.fisios)||[]).forEach(f=>{const dn=f.dinero;if(!dn||esAdm(key(f.fisio)))return;const m=eq(key(f.fisio));m.dado=(m.dado||0)+(dn.total||0);if(dn.sesEst)m.est=true;});
    const sin=((v&&v.ok&&v.fisios)||[]).find(x=>x.k==='sin');((v&&v.ok&&v.fisios)||[]).forEach(x=>{if(x.k==='sin')return;eq(x.k).vend+=x.v;});
    const F=Object.values(M).filter(m=>m.dado||m.vend).sort((a,b)=>(b.dado||0)+b.vend-(a.dado||0)-a.vend);
    const tD=F.reduce((t,m)=>t+(m.dado||0),0),tV=v&&v.ok?v.total:F.reduce((t,m)=>t+m.vend,0),aE=F.some(m=>m.est);
