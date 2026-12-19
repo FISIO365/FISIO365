@@ -8,7 +8,8 @@ const FACX = require('./_facturacion');
 
 const SQL = `
 create table if not exists est_ingresos (id text primary key, fecha date not null, concepto text not null, importe numeric(12,2) not null, modo text not null default 'Otro', nota text not null default '', por text not null default '', creado timestamptz not null default now());
-create table if not exists est_ingresos_mov (mid text primary key, cuenta boolean not null, por text not null default '', cambiado timestamptz not null default now())
+create table if not exists est_ingresos_mov (mid text primary key, cuenta boolean not null, por text not null default '', cambiado timestamptz not null default now());
+create table if not exists est_extraord (clave text primary key, tipo text not null, fecha date not null, importe numeric(12,2) not null, concepto text not null default '', por text not null default '', creado timestamptz not null default now())
 `;
 const ini = { p: null };
 async function db() { const D = await FACX.db(); if (!ini.p) ini.p = (async () => { for (const s of SQL.split(/;\s*\n/).map(x => x.trim()).filter(Boolean)) await D.query(s); })().catch(e => { ini.p = null; throw e; }); await ini.p; return D; }
@@ -48,4 +49,13 @@ async function juntar(listaE) { const M = await marcas().catch(() => ({})), man 
   man.forEach(x => { const k = x.f.slice(0, 7); (listaX[k] = listaX[k] || []).push(Object.assign({ mano: 1, cuenta: true }, x)); suma(k, x.v); });
   return { extra, listaX }; }
 
-module.exports = { db, cuentaSola, marcar, guardar, borrar, juntar };
+// Extraordinarios: ingresos o gastos que se marcan para poder ver la gráfica sin ellos (p. ej. una fianza o un pago puntual)
+// clave: m:<movimiento del banco> · g:<gasto a mano> · i:<ingreso a mano> · t:<ticket de Holded> · p:<pack cobrado>
+async function extraords() { const D = await db(); return (await D.query(`select clave, tipo, fecha::text f, importe::float v, concepto t from est_extraord order by fecha`)).rows; }
+async function marcarExtra(o) { const clave = txt(o.clave, 120); if (!/^[mgitp]:.+/.test(clave)) throw new Error('Falta qué marcar'); const D = await db();
+  if (!(o.on === true || o.on === 'true' || o.on === 1)) { await D.query(`delete from est_extraord where clave=$1`, [clave]); return { ok: true }; }
+  const v = Math.round(Number(o.importe) * 100) / 100; if (!/^\d{4}-\d{2}-\d{2}$/.test(o.fecha || '') || !isFinite(v) || !v) throw new Error('Faltan datos');
+  await D.query(`insert into est_extraord(clave,tipo,fecha,importe,concepto,por) values($1,$2,$3,$4,$5,$6) on conflict (clave) do update set tipo=excluded.tipo, fecha=excluded.fecha, importe=excluded.importe, concepto=excluded.concepto`, [clave, o.tipo === 'in' ? 'in' : 'ga', o.fecha, v, txt(o.concepto), txt(o.por, 60)]);
+  return { ok: true }; }
+
+module.exports = { extraords, marcarExtra, db, cuentaSola, marcar, guardar, borrar, juntar };
