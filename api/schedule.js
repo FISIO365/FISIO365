@@ -7578,6 +7578,11 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           // Extraordinarios marcados (para la vista «Sin extraordinarios»); un ingreso del banco que ya no cuenta no se resta
           try { const noCuenta = new Set(Object.values(X.listaX || {}).flat().filter(x => x.banco && !x.cuenta).map(x => 'm:' + x.id));
             out.extraord = (await require('./_ingresos_extra').extraords()).filter(e => !(e.tipo === 'in' && noCuenta.has(e.clave))); } catch (e) { out.extraord = []; }
+          try { // TEMPORAL: gastos ago-nov 2026 uno a uno (sin extraordinarios) para el análisis de gastos fijos
+            const XS = new Set((out.extraord || []).map(e => e.clave)), L = [];
+            Object.entries(lista).filter(([k]) => k >= '2026-08' && k <= '2026-11').forEach(([k, A]) => A.forEach(x => { if (!XS.has((x.man ? 'g:' : 'm:') + x.id)) L.push([x.f.slice(5), x.v, String(x.t || '').replace(/TRANSFERENCIAS|FOURTH DYNAMIC S\.?L\.?/gi, '').replace(/\s+/g, ' ').trim().slice(0, 48)]); }));
+            L.sort((a, b) => a[0].localeCompare(b[0])); for (let i = 0; i < L.length; i += 15) console.log('GFIJOS ' + i, JSON.stringify(L.slice(i, i + 15)));
+          } catch (e) {}
           return res.status(200).json(out); }
         catch (e) { _gasH = { t: 0, v: null }; return res.status(200).json({ ok: false, error: /40[13]/.test(e.message) ? 'la clave de Holded todavía no tiene permiso para leer las cuentas bancarias' : e.message }); }
       }
