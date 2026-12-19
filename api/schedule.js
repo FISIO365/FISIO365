@@ -81,7 +81,7 @@ async function gastosBancoMeses() {
     const vistos = new Set(); let rep = 0, ent = 0, sal = 0, ini = '', fin = '', gm = {};
     mv.forEach(m => { const mid = m && (m.id || m._id); if (mid && vistos.has(mid)) { rep++; return; } if (mid) vistos.add(mid);
       const n = importeMov(m), f = fechaMov(m); if (!f) return; if (!ini || f < ini) ini = f; if (f > fin) fin = f;
-      if (n > 0) { ent += n; e[f.slice(0, 7)] = Math.round(((e[f.slice(0, 7)] || 0) + n) * 100) / 100; (listaE[f.slice(0, 7)] = listaE[f.slice(0, 7)] || []).push({ f, v: Math.round(n * 100) / 100, t: textoMov(m) }); } if (!(n < 0)) return; sal -= n; (lista[f.slice(0, 7)] = lista[f.slice(0, 7)] || []).push({ f, v: Math.round(-n * 100) / 100, t: textoMov(m) }); gm[f.slice(0, 7)] = (gm[f.slice(0, 7)] || 0) - n; g[f.slice(0, 7)] = Math.round(((g[f.slice(0, 7)] || 0) - n) * 100) / 100; });
+      if (n > 0) { ent += n; e[f.slice(0, 7)] = Math.round(((e[f.slice(0, 7)] || 0) + n) * 100) / 100; (listaE[f.slice(0, 7)] = listaE[f.slice(0, 7)] || []).push({ id: String(mid || [f, n, textoMov(m)].join('|')).slice(0, 80), f, v: Math.round(n * 100) / 100, t: textoMov(m) }); } if (!(n < 0)) return; sal -= n; (lista[f.slice(0, 7)] = lista[f.slice(0, 7)] || []).push({ f, v: Math.round(-n * 100) / 100, t: textoMov(m) }); gm[f.slice(0, 7)] = (gm[f.slice(0, 7)] || 0) - n; g[f.slice(0, 7)] = Math.round(((g[f.slice(0, 7)] || 0) - n) * 100) / 100; });
     det.push({ nombre: nom, sync: c.synced_at || '', iban: String(c.iban || '').slice(-4), tipo: c.type || c.kind || '', saldo: aNum(c.balance ?? c.current_balance ?? c.amount), n: mv.length, repetidos: rep, entradas: Math.round(ent), salidas: Math.round(sal), desde: ini, hasta: fin,
       octubre: Math.round(gm['2026-10'] || 0) }); }
   const v = { fuente: 'banco', meses: Object.entries(g).map(([m, x]) => ({ m, v: x })).sort((a, b) => a.m.localeCompare(b.m)), entradas: Object.entries(e).map(([m, x]) => ({ m, v: x })).sort((a, b) => a.m.localeCompare(b.m)), lista, listaE, cuentas: nombres, det, error: !nombres.length ? 'No se encuentra la cuenta de FOURTH DYNAMIC S.L. en Holded' : (fallos.length === nombres.length ? fallos[0] : null) };
@@ -7548,6 +7548,11 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
         const d = /^rec[A-Za-z0-9]{14}$/.test(q.id || '') ? await at(`${OTROS_G}/${q.id}`, { method: 'PATCH', body: JSON.stringify({ fields: f, typecast: true }) }) : await at(OTROS_G, { method: 'POST', body: JSON.stringify({ records: [{ fields: f }], typecast: true }) });
         return res.status(200).json({ ok: !d.error, error: d.error && d.error.message });
       }
+      if (action === 'seg-ingreso-guardar' || action === 'seg-ingreso-borrar' || action === 'seg-ingreso-mov') { // Estadísticas › otros ingresos
+        const IX = require('./_ingresos_extra');
+        try { const r = action === 'seg-ingreso-guardar' ? await IX.guardar(q) : action === 'seg-ingreso-borrar' ? await IX.borrar(q.id) : await IX.marcar(q.mid, q.cuenta === true || q.cuenta === 'true' || q.cuenta === 1, q.por);
+          return res.status(200).json(r); } catch (e) { return res.status(200).json({ ok: false, error: e.message }); }
+      }
       if (action === 'seg-gasto-borrar') {
         if (!/^rec[A-Za-z0-9]{14}$/.test(q.id || '')) return res.status(400).json({ ok: false });
         const d = await at(`${OTROS_G}/${q.id}`, { method: 'DELETE' }); return res.status(200).json({ ok: !d.error });
@@ -7560,7 +7565,10 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           const otros = await todosT(OTROS_G, 'sort[0][field]=FECHA&sort[0][direction]=desc').catch(() => []);
           otros.forEach(r => { const F = r.fields, f = String(F['FECHA'] || '').slice(0, 10), v = Number(F['IMPORTE'] || 0); if (!f || !v) return; const k = f.slice(0, 7);
             g[k] = Math.round(((g[k] || 0) + v) * 100) / 100; (lista[k] = lista[k] || []).push({ id: r.id, f, v, t: F['CONCEPTO'] || '', man: (F['PAGADO CON'] && F['PAGADO CON'].name) || F['PAGADO CON'] || 'Otro', nota: F['NOTA'] || '', por: F['REGISTRADO POR'] || '' }); });
-          return res.status(200).json(Object.assign({ ok: true }, b, { meses: Object.entries(g).map(([m, x]) => ({ m, v: x })).sort((a, c) => a.m.localeCompare(c.m)), lista })); }
+          // Otros ingresos: entradas del banco que no son cobros a pacientes y lo apuntado a mano (se suman a lo facturado)
+          let X = { extra: {}, listaX: {} }; try { X = await require('./_ingresos_extra').juntar(b.listaE); } catch (e) { console.error('otros ingresos', e.message); }
+          const out = Object.assign({ ok: true }, b, { meses: Object.entries(g).map(([m, x]) => ({ m, v: x })).sort((a, c) => a.m.localeCompare(c.m)), lista, extra: X.extra, listaX: X.listaX }); delete out.listaE;
+          return res.status(200).json(out); }
         catch (e) { _gasH = { t: 0, v: null }; return res.status(200).json({ ok: false, error: /40[13]/.test(e.message) ? 'la clave de Holded todavía no tiene permiso para leer las cuentas bancarias' : e.message }); }
       }
       if (action === 'seg-ctrl-admin') { // Panel de control › ¿Está todo al día?: lo administrativo (cobros, banco, gastos, VeriFactu, impuestos)
