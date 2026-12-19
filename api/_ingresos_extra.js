@@ -44,7 +44,9 @@ async function borrar(id) { if (!/^ing[0-9a-f]{16}$/.test(id || '')) throw new E
 // → extra: total por mes de lo que cuenta · listaX: mes → movimientos (banco que cuenta y no cuenta, y a mano)
 async function juntar(listaE) { const M = await marcas().catch(() => ({})), man = await manuales().catch(() => []);
   const extra = {}, listaX = {}, suma = (k, v) => { extra[k] = Math.round(((extra[k] || 0) + v) * 100) / 100; };
-  Object.entries(listaE || {}).forEach(([k, L]) => (L || []).forEach(x => { const auto = cuentaSola(x.t, x.v), c = x.id && x.id in M ? M[x.id] : auto;
+  // Si ya se apuntó a mano (mismo importe, ±7 días), la entrada del banco no se suma otra vez
+  const yaMano = x => man.some(y => Math.abs(y.v - x.v) < 0.01 && Math.abs(new Date(y.f) - new Date(x.f)) <= 7 * 864e5);
+  Object.entries(listaE || {}).forEach(([k, L]) => (L || []).forEach(x => { const auto = cuentaSola(x.t, x.v) && !yaMano(x), c = x.id && x.id in M ? M[x.id] : auto;
     (listaX[k] = listaX[k] || []).push({ id: x.id || '', f: x.f, v: x.v, t: x.t, banco: 1, cuenta: c, auto }); if (c) suma(k, x.v); }));
   man.forEach(x => { const k = x.f.slice(0, 7); (listaX[k] = listaX[k] || []).push(Object.assign({ mano: 1, cuenta: true }, x)); suma(k, x.v); });
   return { extra, listaX }; }
