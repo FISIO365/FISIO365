@@ -40,8 +40,14 @@ const holdedTodos = async (path, max = 20) => {
   let out = [], cursor = null;
   for (let i = 0; i < max; i++) {
     const d = await holded(cursor ? path + (path.includes('?') ? '&' : '?') + 'cursor=' + encodeURIComponent(cursor) : path);
-    out = out.concat(Array.isArray(d) ? d : (d.items || d.data || []));
-    if (Array.isArray(d)) break;
+    const L = Array.isArray(d) ? d : (d.items || d.data || []); out = out.concat(L);
+    if (Array.isArray(d)) { // listado sin cursor: se piden más páginas mientras vengan llenas y nuevas
+      const lim = Number((path.match(/[?&]limit=(\d+)/) || [])[1]) || 0; let ult = L;
+      for (let pg = 2; lim && ult.length >= lim && pg <= max; pg++) {
+        const sig = await holded(path + (path.includes('?') ? '&' : '?') + 'page=' + pg).catch(() => []), S = Array.isArray(sig) ? sig : (sig.items || sig.data || []);
+        const a0 = ult[0] && (ult[0].id || ult[0]._id), s0 = S[0] && (S[0].id || S[0]._id);
+        if (!S.length || (s0 && s0 === a0)) break; out = out.concat(S); ult = S; }
+      break; }
     if (!d.has_more || !d.cursor) break; cursor = d.cursor;
   }
   return out;
@@ -77,7 +83,7 @@ async function gastosBancoMeses() {
   const e = {}, g = {}, nombres = [], fallos = [], det = [], lista = {}, listaE = {};
   for (const c of cuentas) { const id = c && (c.id || c._id); if (!id) continue; const nom = c.name || c.alias || c.bank_name || c.iban || 'Cuenta'; nombres.push(nom);
     let mv = [];
-    try { mv = await holdedTodos(`/treasury/accounts/${id}/bank-movements?limit=200`, 40); } catch (e) { fallos.push(e.message); det.push({ nombre: nom, error: e.message.slice(0, 160) }); continue; }
+    try { mv = await holdedTodos(`/treasury/accounts/${id}/bank-movements?limit=200`, 300); } catch (e) { fallos.push(e.message); det.push({ nombre: nom, error: e.message.slice(0, 160) }); continue; }
     const vistos = new Set(); let rep = 0, ent = 0, sal = 0, ini = '', fin = '', gm = {};
     mv.forEach(m => { const mid = m && (m.id || m._id); if (mid && vistos.has(mid)) { rep++; return; } if (mid) vistos.add(mid);
       const n = importeMov(m), f = fechaMov(m); if (!f) return; if (!ini || f < ini) ini = f; if (f > fin) fin = f;
@@ -85,6 +91,7 @@ async function gastosBancoMeses() {
     det.push({ nombre: nom, sync: c.synced_at || '', iban: String(c.iban || '').slice(-4), tipo: c.type || c.kind || '', saldo: aNum(c.balance ?? c.current_balance ?? c.amount), n: mv.length, repetidos: rep, entradas: Math.round(ent), salidas: Math.round(sal), desde: ini, hasta: fin,
       octubre: Math.round(gm['2026-10'] || 0) }); }
   const v = { fuente: 'banco', meses: Object.entries(g).map(([m, x]) => ({ m, v: x })).sort((a, b) => a.m.localeCompare(b.m)), entradas: Object.entries(e).map(([m, x]) => ({ m, v: x })).sort((a, b) => a.m.localeCompare(b.m)), lista, listaE, cuentas: nombres, det, error: !nombres.length ? 'No se encuentra la cuenta de FOURTH DYNAMIC S.L. en Holded' : (fallos.length === nombres.length ? fallos[0] : null) };
+  console.log('banco SL', JSON.stringify(det.map(d => ({ n: d.n, desde: d.desde, hasta: d.hasta, rep: d.repetidos }))));
   _gasH = { t: Date.now(), v }; return v;
 }
 // Si la clave no puede leer el banco: gastos = compras y gastos registrados en Holded (menos sus rectificativas)
