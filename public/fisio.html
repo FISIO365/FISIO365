@@ -1993,7 +1993,7 @@ button.fp-chip{border:none;font-family:var(--font);cursor:pointer}
 .ag-ic{display:flex;gap:4px;flex-wrap:wrap}.ag-ic i{font-style:normal;font-size:10.5px;font-weight:700;border-radius:99px;padding:1px 6px;background:#fff}.ag-ok{color:#16803c}.ag-app{color:#c2552e}.ag-not{color:#7d6a60}.ag-est{color:#5f554e}
 .ag-x{font-family:var(--font);font-size:11px;color:#a39890;text-decoration:line-through;background:none;border:none;text-align:left;padding:0 4px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ag-vac{font-family:var(--font);border:1.5px dashed #e4ddd6;background:none;border-radius:10px;color:#c9bcb2;font-size:16px;padding:6px;cursor:pointer}
-.ag-vac:hover{border-color:#c2552e;color:#c2552e}.ag-vac.ag-mk{background:#fbe9e1;border-color:#c2552e;border-style:solid;color:#c2552e}body.ag-arr{user-select:none;cursor:crosshair}
+.ag-vac:hover{border-color:#c2552e;color:#c2552e}.ag-vac{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.ag-vac.ag-mk{background:#fbe9e1;border-color:#c2552e;border-style:solid;color:#c2552e}body.ag-arr{user-select:none;cursor:crosshair}
 .ag-pac{font:inherit;background:none;border:none;padding:0;color:inherit;cursor:pointer;text-align:left}
 .ag-in{width:100%;box-sizing:border-box;font-family:var(--font);font-size:15px;padding:10px 12px;border:1.5px solid var(--border);border-radius:12px;background:#fff}
 .ag-lib[hidden]{display:none!important}.ag-lib{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:6px 0 4px}.ag-lib input{width:18px;height:18px;accent-color:#c2552e}
@@ -8520,6 +8520,24 @@ function agArrastre(grid,onDone){
  grid.addEventListener('pointerdown',e=>{const b=e.target.closest('.ag-vac');if(!b||e.button!==0||e.pointerType==='touch'||document.querySelector('.ag-arrm'))return;
   const cs=celdas();cols=[...new Set(cs.map(col))];horas=[...new Set(cs.map(x=>x.dataset.h))].sort();ini=b;sel=[b];grid.__arr=false;document.addEventListener('pointerup',fin,{once:true});});
  grid.addEventListener('pointermove',e=>{if(!ini)return;const b=document.elementFromPoint(e.clientX,e.clientY);const v=b&&b.closest&&b.closest('.ag-vac');if(!v||!grid.contains(v))return;if(v!==ini||sel.length>1){grid.__arr=true;document.body.classList.add('ag-arr');marca(v);e.preventDefault();}});
+ // Móvil: mantén pulsado un «+» vacío medio segundo (vibra) y, sin soltar, arrastra. Si mueves el dedo antes, la agenda se desplaza como siempre
+ let tT=null,t0=null,tOn=false,raf=0,ty=0,tx=0;
+ const scP=el=>{for(let n=el.parentElement;n&&n!==document.body;n=n.parentElement){const c=getComputedStyle(n);if(/(auto|scroll)/.test(c.overflowY+c.overflowX)&&(n.scrollHeight>n.clientHeight||n.scrollWidth>n.clientWidth))return n;}return document.scrollingElement;};
+ const tMarca=()=>{const b=document.elementFromPoint(tx,ty),v=b&&b.closest&&b.closest('.ag-vac');if(v&&grid.contains(v)){if(v!==ini||sel.length>1)grid.__arr=true;marca(v);}};
+ const auto=()=>{if(!tOn)return;const P=scP(grid),R=P===document.scrollingElement?{top:0,bottom:innerHeight-90,left:0,right:innerWidth}:P.getBoundingClientRect(),z=56;
+  let dy=ty<R.top+z?-(R.top+z-ty)/4:ty>R.bottom-z?(ty-(R.bottom-z))/4:0,dx=tx<R.left+z?-(R.left+z-tx)/4:tx>R.right-z?(tx-(R.right-z))/4:0;
+  if(dy||dx){P.scrollBy(Math.round(dx),Math.round(dy));tMarca();}raf=requestAnimationFrame(auto);};
+ const tFin=()=>{clearTimeout(tT);tT=null;t0=null;cancelAnimationFrame(raf);};
+ grid.addEventListener('touchstart',e=>{const b=e.target.closest('.ag-vac');if(!b||e.touches.length>1||document.querySelector('.ag-arrm'))return;const t=e.touches[0];t0={x:t.clientX,y:t.clientY};tx=t.clientX;ty=t.clientY;
+  tT=setTimeout(()=>{tT=null;const cs=celdas();cols=[...new Set(cs.map(col))];horas=[...new Set(cs.map(x=>x.dataset.h))].sort();ini=b;sel=[b];grid.__arr=false;tOn=true;
+   document.body.classList.add('ag-arr');marca(b);try{navigator.vibrate&&navigator.vibrate(15);}catch(_){}raf=requestAnimationFrame(auto);},380);},{passive:true});
+ grid.addEventListener('touchmove',e=>{const t=e.touches[0];if(tT&&t0&&Math.hypot(t.clientX-t0.x,t.clientY-t0.y)>8){tFin();return;}
+  if(!tOn)return;e.preventDefault();tx=t.clientX;ty=t.clientY;tMarca();},{passive:false});
+ const tSuelta=e=>{const era=tOn;tFin();if(!era)return;tOn=false;if(e.cancelable)e.preventDefault();grid.__arr=true;
+  if(sel.length<2){const b=ini;ini=null;document.body.classList.remove('ag-arr');celdas().forEach(x=>x.classList.remove('ag-mk'));setTimeout(()=>{grid.__arr=false;},350);if(b)b.click&&setTimeout(()=>{agVacio({fecha:b.dataset.d,hora:b.dataset.h,fisio:b.dataset.f},grid.__arrDone);},0);return;}
+  fin();};
+ grid.addEventListener('touchend',tSuelta);grid.addEventListener('touchcancel',e=>{if(tOn){tOn=false;tFin();ini=null;document.body.classList.remove('ag-arr');celdas().forEach(x=>x.classList.remove('ag-mk'));grid.__arr=false;}else tFin();});
+ grid.addEventListener('contextmenu',e=>{if(e.target.closest('.ag-vac'))e.preventDefault();});
  const fin=async()=>{if(!ini)return;const L=sel.slice();ini=null;document.body.classList.remove('ag-arr');const onDone=grid.__arrDone;
   if(!grid.__arr||L.length<2){celdas().forEach(b=>b.classList.remove('ag-mk'));setTimeout(()=>{grid.__arr=false;},0);return;}
   setTimeout(()=>{grid.__arr=false;},0);
@@ -15691,6 +15709,7 @@ const NOVEDADES=[
  {f:'2026-12-18',t:'Vales regalo: al comprar ya no se escribe mensaje; solo se elige el diseño y el idioma de la tarjeta.'},
  {f:'2026-12-18',t:'Vales regalo: en Navidad, quien compra puede elegir también las 4 tarjetas nuevas (Ho, ho, ho · Oro, incienso y fisio · ¡Caga, tió! · Feliz Navidad), en castellano, catalán o inglés. Son de dos caras, como las de imprenta: delante el dibujo y detrás «Para ti, con cariño» ya rellenada con para quién, de quién, sesiones, código y fecha. Salen así en la tarjeta digital y en el PDF (2 páginas).'},
  {f:'2026-12-18',t:'Regalos: cada vale dice ya en qué idioma es y cómo le llega (impresa en el centro, digital a su email o se la da quien la compra). En «Detalles» está todo lo que eligió: diseño, mensaje, de parte de quién, factura…'},
+ {f:'2026-12-19',t:'Agenda en el móvil: para abrir varios huecos de golpe, mantén pulsado un «+» vacío hasta que vibre y arrastra sin soltar.'},
  {f:'2026-12-18',dir:1,t:'Gastos: cada línea del importe lleva ahora su IVA y su IRPF. Para una factura que mezcla cosas con y sin retención, usa «＋ Otra línea».'},
  {f:'2026-12-18',dir:1,t:'Gastos: debajo de los totales, «Revisarlas» te enseña los proveedores con facturas sin el IRPF. Eliges qué llevaba cada uno y se recalculan la base y el IRPF (lo pagado no cambia).'},
  {f:'2026-12-18',dir:1,t:'Facturación: las compras de Holded con retención (colaboradores, alquiler…) ahora se traen con su base y su IRPF. En Ajustes › «Revisar retenciones (IRPF)» puedes corregir las que ya estaban traídas, viendo antes los cambios. En Gastos sale también el IRPF retenido.'},
@@ -18103,7 +18122,7 @@ function renderFormacion(wrap, ruta){
 
  {t:'Huecos libres y lista de espera',sub:'Hay huecos sin llenar: cómo llenarlos',
  cards:[
- {ti:'Abrir varios huecos de golpe',body:`En la <b>Agenda</b> (día, o semana de un fisio), pulsa en un <b>+</b> vacío y, sin soltar, <b>arrastra hacia abajo</b> (y hacia los lados para más fisios o días), como en Excel. Al soltar, elige <b>Libres</b>, <b>Libres sin bomba</b> o <b>Bloquear</b>. Los días de vacaciones se saltan solos.`,ver:{sec:'agenda'}},
+ {ti:'Abrir varios huecos de golpe',body:<br><br>En el <b>móvil</b>: mantén pulsado un <b>+</b> vacío hasta que vibre (medio segundo) y, sin levantar el dedo, arrastra. Si llegas al borde de la pantalla, la agenda se mueve sola.`En la <b>Agenda</b> (día, o semana de un fisio), pulsa en un <b>+</b> vacío y, sin soltar, <b>arrastra hacia abajo</b> (y hacia los lados para más fisios o días), como en Excel. Al soltar, elige <b>Libres</b>, <b>Libres sin bomba</b> o <b>Bloquear</b>. Los días de vacaciones se saltan solos.`,ver:{sec:'agenda'}},
  {ti:'Te quedan huecos libres',shot:'/img/school/panel-a-06-huecos.jpg',body:`<b>Cuándo:</b> ves huecos sin llenar en los próximos días.<br><br><b>Qué haces:</b> <b>Enviar huecos</b>. Elige los días, el fisio y si <b>paga al reservar</b>. <b>Mandar por WhatsApp</b>: tú eliges a quién.<br><br><b>Para qué:</b> el paciente toca la hora que le va bien y queda reservada sola.`,ver:{sec:'agenda',pasos:[{el:'.ag-pdfb',txt:'Toca Enviar huecos…'},{el:'.hz-modal .hl-dias',txt:'…elige los días…',click:['.ag-pdfb']},{el:'.hz-modal .hl-pago',txt:'…si paga al reservar…',click:['.ag-pdfb']},{el:'.hz-modal .hl-link',txt:'…y mándalo.',click:['.ag-pdfb']}]}},
  {ti:'Cuando reserva por el enlace',body:`Pone su nombre, teléfono y motivo y <b>queda en la agenda</b>. Os llega un aviso.<br><br>Si es nuevo, se le crea la ficha. Y pasa lo mismo que si le das cita tú: sale de Por llamar y de la lista de espera.`},
  {ti:'Quiere hora y no hay',shot:'/img/school/panel-a-07-espera.jpg',body:`<b>Cuándo:</b> alguien quiere venir en unos días u horas concretos y está todo lleno.<br><br><b>Qué haces:</b> <b>Captación › En espera › + Añadir</b>, con <b>desde cuándo le interesa</b> (cuanto antes, solo esta semana, solo la que viene, a partir de la que viene, dentro de 2 semanas o fechas a mano), sus <b>franjas</b> (días, mañanas, tardes…) y fisio si tiene preferencia.<br><br><b>Para qué:</b> cuando se libera un hueco que le encaja, el panel te lo dice.`,ver:{sec:'cap',pasos:[{el:'.cap-tabs',txt:'En espera, No citados y Negocios.'},{el:'.cap-add',txt:'Aquí le añades.'}]}},
