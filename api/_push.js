@@ -263,7 +263,7 @@ async function rendimiento(desde, hasta, _fresco, opts) {
   const rango = `AND(IS_AFTER({FECHA},DATEADD('${desde}',-1,'days')),IS_BEFORE({FECHA},DATEADD('${hasta}',1,'days')))`;
   const [citas, fisiosT, ausT] = await Promise.all([
     todosAT(CITAS, `filterByFormula=${encodeURIComponent(rango)}&fields[]=ESTADO&fields[]=PREF.&fields[]=RELACIÓN - CITA&fields[]=FECHA&fields[]=HORA${opts && opts.dinero ? '&fields[]=IMPORTE SESIÓN&fields[]=IMPORTE VERIFICADO' : ''}`),
-    todosAT('tbl2mLUrnaKCFTs6g', 'fields[]=Name&fields[]=HORAS SEMANA&fields[]=HORAS POR DÍA&fields[]=CONTROL HORAS&fields[]=BANCO HORAS').catch(() => []),
+    todosAT('tbl2mLUrnaKCFTs6g', 'fields[]=Name&fields[]=Role&fields[]=HORAS SEMANA&fields[]=HORAS POR DÍA&fields[]=CONTROL HORAS&fields[]=BANCO HORAS').catch(() => []),
     // Cambios puntuales de horario (Administración › Vacaciones y horarios)
     todosAT('tblkezm4bTQ4jJf1X', `filterByFormula=${encodeURIComponent(`AND(NOT(IS_BEFORE({HASTA},'${desde}')),NOT(IS_AFTER({DESDE},'${hasta}')))`)}`).catch(() => [])
   ]);
@@ -327,7 +327,9 @@ async function rendimiento(desde, hasta, _fresco, opts) {
     return out;
   };
   const R = {};
-  const cuenta = n => true;
+  // Quien es de administración (Puesto «Administración») no es fisio: no sale en el rendimiento aunque tenga citas a su nombre
+  const ADM = new Set(fisiosT.filter(f => String(f.fields.Role || '').toLowerCase() === 'admin').map(f => String(f.fields.Name || '').trim().split(/\s+/)[0].toLowerCase()));
+  const cuenta = n => !ADM.has(String(n || '').trim().split(/\s+/)[0].toLowerCase());
   const de = n => (R[n] = R[n] || { fisio: n, realizadas: 0, callin: 0, videos: 0, huecos: 0, perdidas: 0, noAsistio: 0, canceladas: 0, atendidos: 0, reagendan: 0, lista: [] });
   const realizadas = citas.filter(c => est(c) === 'REALIZADA' && pid(c));
   citas.forEach(c => {
@@ -338,7 +340,7 @@ async function rendimiento(desde, hasta, _fresco, opts) {
   // Reagendan: de los pacientes que ha atendido en el periodo, cuántos tienen otra cita después
   // de su última sesión con él en el periodo (pendiente, realizada, perdida o no asistió).
   const ultima = {}; // fisio|paciente -> última fecha atendida en el periodo
-  realizadas.forEach(c => { const n = nomFisio(c.fields['PREF.']); if (NO_FISIO.test(n)) return; const k = n + '|' + pid(c), f = String(c.fields['FECHA']).slice(0, 10); if (!ultima[k] || f > ultima[k]) ultima[k] = f; });
+  realizadas.forEach(c => { const n = nomFisio(c.fields['PREF.']); if (NO_FISIO.test(n) || !cuenta(n)) return; const k = n + '|' + pid(c), f = String(c.fields['FECHA']).slice(0, 10); if (!ultima[k] || f > ultima[k]) ultima[k] = f; });
   const pacs = [...new Set(realizadas.map(c => pid(c)))];
   const futuras = {}; // paciente -> fecha más lejana con cita
   const cancelo = {}; // paciente -> citas que reservó y luego canceló (fecha de la cita cancelada más lejana)
