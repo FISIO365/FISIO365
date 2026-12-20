@@ -7578,6 +7578,12 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           // Extraordinarios marcados (para la vista «Sin extraordinarios»); un ingreso del banco que ya no cuenta no se resta
           try { const noCuenta = new Set(Object.values(X.listaX || {}).flat().filter(x => x.banco && !x.cuenta).map(x => 'm:' + x.id));
             out.extraord = (await require('./_ingresos_extra').extraords()).filter(e => !(e.tipo === 'in' && noCuenta.has(e.clave))); } catch (e) { out.extraord = []; }
+          try { // TEMPORAL: rentabilidad por fisio (ago-nov 2026)
+            const [V, R] = await Promise.all([vendidoPorFisio('2026-08-01', '2026-11-30').catch(e => ({ err: e.message })), rendimiento('2026-08-01', '2026-11-30').catch(e => ({ err: e.message }))]);
+            const lim = o => JSON.stringify(o, (k, v) => (k === 'dias' || k === 'detalle' || k === 'lista' && Array.isArray(v) && v.length > 30) ? undefined : v);
+            const sv = lim(V); for (let i = 0; i < sv.length; i += 1500) console.log('RENTAF V' + i, sv.slice(i, i + 1500));
+            const sr = lim(Array.isArray(R) ? R : R); for (let i = 0; i < sr.length; i += 1500) console.log('RENTAF R' + i, sr.slice(i, i + 1500));
+          } catch (e) { console.log('RENTAF err', e.message); }
           return res.status(200).json(out); }
         catch (e) { _gasH = { t: 0, v: null }; return res.status(200).json({ ok: false, error: /40[13]/.test(e.message) ? 'la clave de Holded todavía no tiene permiso para leer las cuentas bancarias' : e.message }); }
       }
