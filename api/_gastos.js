@@ -392,10 +392,14 @@ async function movsParaGasto(gid, q) { const D = await db();
 const _cambio = {};
 async function cambio(mo, fecha) { mo = String(mo || '').toUpperCase(); const hoy = new Date().toISOString().slice(0, 10), f = esFecha(fecha) && fecha <= hoy ? fecha : 'latest';
   if (!/^[A-Z]{3}$/.test(mo) || mo === 'EUR') return null; const k = mo + f; if (_cambio[k]) return _cambio[k];
-  for (const u of [`https://api.frankfurter.dev/v1/${f}?base=${mo}&symbols=EUR`, `https://api.frankfurter.app/${f}?from=${mo}&to=EUR`]) {
-    try { const d = await (await fetch(u, { signal: AbortSignal.timeout(5000), headers: { 'User-Agent': 'FISIO365', Accept: 'application/json' } })).json(); const t = d && d.rates && +d.rates.EUR; if (t > 0) return (_cambio[k] = { tasa: t, dia: d.date || f }); } catch (e) {} }
-  try { const x = await (await fetch('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml', { signal: AbortSignal.timeout(5000) })).text(); const m = x.match(new RegExp(`currency=['"]${mo}['"]\\s+rate=['"]([\\d.]+)`)), dd = (x.match(/time=['"](\d{4}-\d{2}-\d{2})/) || [])[1];
-    if (m && +m[1] > 0) return (_cambio[k] = { tasa: 1 / +m[1], dia: dd || f }); } catch (e) {}
+  const pide = async u => { const r = await fetch(u, { signal: AbortSignal.timeout(6000), headers: { 'User-Agent': 'Mozilla/5.0 (FISIO365)', Accept: 'application/json,text/xml,*/*' } }); const t = await r.text(); if (!r.ok) throw new Error(r.status + ' ' + t.slice(0, 80)); return t; };
+  const fuentes = [
+    async () => { const d = JSON.parse(await pide(`https://api.frankfurter.dev/v1/${f}?base=${mo}&symbols=EUR`)); return d.rates && +d.rates.EUR > 0 ? { tasa: +d.rates.EUR, dia: d.date || f } : null; },
+    async () => { const d = JSON.parse(await pide(`https://api.frankfurter.app/${f}?from=${mo}&to=EUR`)); return d.rates && +d.rates.EUR > 0 ? { tasa: +d.rates.EUR, dia: d.date || f } : null; },
+    // Copia diaria en un CDN (jsDelivr): por fecha, y si ese día no está, la última
+    async () => { const m = mo.toLowerCase(); for (const v of (f === 'latest' ? ['latest'] : [f, 'latest'])) { try { const d = JSON.parse(await pide(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${v}/v1/currencies/${m}.json`)); const t = d[m] && +d[m].eur; if (t > 0) return { tasa: t, dia: d.date || f }; } catch (e) { if (v === 'latest') throw e; } } return null; },
+    async () => { const x = await pide('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml'); const m = x.match(new RegExp(`currency=['"]${mo}['"]\\s+rate=['"]([\\d.]+)`)), dd = (x.match(/time=['"](\d{4}-\d{2}-\d{2})/) || [])[1]; return m && +m[1] > 0 ? { tasa: 1 / +m[1], dia: dd || f } : null; }];
+  for (const fu of fuentes) { try { const c = await fu(); if (c) return (_cambio[k] = c); } catch (e) { console.log('[cambio]', mo, f, String(e.message || e).slice(0, 120)); } }
   return null; }
 // Gastos que pueden estar en dólares (u otra moneda) aunque se guardaron en euros: los de proveedores de fuera
 // y los de proveedores que otras veces han facturado en otra moneda. Los que ya se dijo que van en euros no salen.
