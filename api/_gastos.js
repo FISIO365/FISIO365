@@ -401,17 +401,20 @@ async function cambio(mo, fecha) { mo = String(mo || '').toUpperCase(); const ho
 // y los de proveedores que otras veces han facturado en otra moneda. Los que ya se dijo que van en euros no salen.
 async function monedaDudosa() { const D = await db();
   const otras = (await D.query(`select lower(proveedor->>'nombre') n, max(moneda) moneda from fac_gastos where moneda<>'EUR' group by 1`)).rows, M = new Map(otras.map(x => [x.n, x.moneda]));
-  const L = (await D.query(`select id, fecha::text fecha, proveedor, numero, concepto, categoria, total::float total, isp, archivo from fac_gastos where moneda='EUR' and not moneda_ok and total > 0 and (coalesce(isp,'') in ('ue','fuera') or lower(proveedor->>'nombre') = any($1)) order by fecha desc limit 300`, [[...M.keys()]])).rows;
-  return L.map(g => ({ ...g, sugerida: M.get(String(g.proveedor.nombre || '').toLowerCase()) || (g.isp === 'fuera' ? 'USD' : 'EUR') })); }
+  const L = (await D.query(`select id, fecha::text fecha, proveedor, numero, concepto, categoria, total::float total, isp, archivo, moneda, importe_moneda::float importe_moneda from fac_gastos where not moneda_ok and total > 0 and ((moneda='EUR' and (coalesce(isp,'') in ('ue','fuera') or lower(proveedor->>'nombre') = any($1))) or (moneda<>'EUR' and (importe_moneda is null or abs(total-importe_moneda) < 0.01))) order by fecha desc limit 300`, [[...M.keys()]])).rows;
+  return L.map(g => ({ ...g, total: g.moneda !== 'EUR' && g.importe_moneda ? g.importe_moneda : g.total, sugerida: g.moneda !== 'EUR' ? g.moneda : M.get(String(g.proveedor.nombre || '').toLowerCase()) || (g.isp === 'fuera' ? 'USD' : 'EUR') })); }
 // Pasa un gasto guardado en euros a su moneda de verdad: lo que estaba apuntado es el importe en esa moneda,
 // y todo (bases, IVA, retención, total) se recalcula en euros con el cambio de la fecha de la factura
 async function pasarMoneda(id, mo) { mo = String(mo || '').toUpperCase(); const D = await db();
   if (mo === 'EUR') { await D.query(`update fac_gastos set moneda_ok=true where id=$1`, [id]); return { ok: true }; }
-  const g = await gasto(id); if (!g) throw new Error('No encontrado'); if (g.moneda && g.moneda !== 'EUR') throw new Error('Ya está en ' + g.moneda);
+  const g = await gasto(id); if (!g) throw new Error('No encontrado'); // Si ya pone otra moneda pero el total en euros nunca se pasó (es el mismo número), se toma ese importe
+  const imp0 = g.moneda && g.moneda !== 'EUR' ? (Number(g.importe_moneda) || g.total) : g.total;
   const c = await cambio(mo, g.fecha); if (!c) throw new Error('No he podido sacar el cambio del ' + mo);
-  const k = c.tasa, imp = (g.impuestos || []).map(x => ({ ...x, base: r2(x.base * k), cuota: r2(x.cuota * k) }));
-  await guardarGasto({ ...g, impuestos: imp, irpf: g.irpf ? r2(g.irpf * k) : '', moneda: mo, importe_moneda: g.total });
-  return { ok: true, tasa: k, dia: c.dia, total: r2(g.total * k) }; }
+  const k = g.total ? imp0 * c.tasa / g.total : 0; if (!k) throw new Error('Sin importe');
+  const imp = (g.impuestos || []).map(x => ({ ...x, base: r2(x.base * k), cuota: r2(x.cuota * k) }));
+  await guardarGasto({ ...g, impuestos: imp, irpf: g.irpf ? r2(g.irpf * k) : '', moneda: mo, importe_moneda: imp0 });
+  await D.query(`update fac_gastos set moneda_ok=true where id=$1`, [id]);
+  return { ok: true, tasa: c.tasa, dia: c.dia, total: r2(imp0 * c.tasa) }; }
 
 // ── Repasar con la IA: vuelve a leer la factura guardada de cada gasto y lo compara con lo apuntado ──
 // (importe, moneda, fecha y número). No cambia nada: devuelve las diferencias para que se elija.
