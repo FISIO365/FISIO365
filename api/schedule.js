@@ -7581,7 +7581,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           try { // TEMPORAL: comparación fisios sep-nov 2026
             const D = '2026-09-01', H = '2026-11-30', precios = Object.fromEntries(((await conf().catch(() => CONF_DEF)).listas.conceptos || []).map(c => [c.n, c.p]));
             const [V, R] = await Promise.all([vendidoPorFisio(D, H).catch(e => ({ err: e.message })), rendimiento(D, H, true, { dinero: true, desdeCobros: HOLDED_DESDE, cobros: HOLDED_KEY ? (pacT, ya) => cobrosHolded(pacT, ya, HOLDED_DESDE, H) : null, precios }).catch(e => ({ err: e.message }))]);
-            const lim = o => JSON.stringify(o, (k, v) => (k === 'dias' || k === 'detalle' || k === 'sinLista' || k === 'lista') ? undefined : v);
+            const lim = o => { const sc = x => Object.fromEntries(Object.entries(x || {}).filter(([k, v]) => v == null || typeof v !== 'object')); const L = Array.isArray(o) ? o : (o.fisios || []); return JSON.stringify({ L: L.map(sc), total: o.total }); };
             const sv = lim(V); for (let i = 0; i < sv.length; i += 1500) console.log('COMPF V' + i, sv.slice(i, i + 1500));
             const sr = lim(R); for (let i = 0; i < sr.length; i += 1500) console.log('COMPF R' + i, sr.slice(i, i + 1500));
           } catch (e) { console.log('COMPF err', e.message); }
