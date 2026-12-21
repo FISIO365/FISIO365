@@ -1756,6 +1756,10 @@
 "Escriu-li una nota",
 "Write them a note"
 ],
+"editado": [
+"editat",
+"edited"
+],
 "Escríbenos cuando quieras": [
 "Escriu-nos quan vulguis",
 "Message us whenever you like"

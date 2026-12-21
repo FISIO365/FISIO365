@@ -34,7 +34,7 @@ function aBurbujas(records) {
     const f = r.fields, t = r.createdTime;
     const base = { id: r.id, fisioId: f.FisioId || '', fisioNombre: f.FisioNombre || '' };
     if (f.Tipo === 'chat') {
-      out.push({ ...base, de: f.De === 'fisio' ? 'fisio' : 'paciente', texto: f.Texto || '', adjuntos: adjuntos(f), fecha: t,
+      out.push({ ...base, de: f.De === 'fisio' ? 'fisio' : 'paciente', texto: f.Texto || '', adjuntos: adjuntos(f), fecha: t, editado: /editado/i.test(f.Fecha || ''),
         leido: f.De === 'fisio' ? !!f.RespuestaLeida : !!f.Visto });
       continue;
     }
@@ -222,6 +222,24 @@ export default async function handler(req) {
     } catch (e) { return json({ ok: false, error: e.message }, 500); }
   }
 
+
+  // ── Editar un mensaje ya enviado (solo el fisio, sus propios mensajes del chat). Queda marcado como «editado» ──
+  if (action === 'editar' && req.method === 'POST') {
+    if (!esFisio) return json({ ok: false, error: 'No autorizado' }, 401);
+    const { pacienteId, mensajeId } = body, txt = String(body.texto || '').slice(0, 4000).trim();
+    if (!idValido(pacienteId) || !idValido(mensajeId)) return json({ ok: false, error: 'Mensaje no válido' }, 400);
+    try {
+      const r = await (await fetch(`https://api.airtable.com/v0/${BASE_ID}/${MENSAJES}/${mensajeId}`, { headers: AT })).json();
+      const f = (r && r.fields) || {};
+      if (r.error || f.PacienteId !== pacienteId || f.Tipo !== 'chat' || f.De !== 'fisio') return json({ ok: false, error: 'Ese mensaje no se puede editar' }, 400);
+      if (!txt && !(f.Adjuntos || []).length) return json({ ok: false, error: 'El mensaje no puede quedar vacío' }, 400);
+      const fecha = String(f.Fecha || '').replace(/\s*·\s*editado.*$/i, '') + ' · editado ' + fechaES();
+      const u = await (await fetch(`https://api.airtable.com/v0/${BASE_ID}/${MENSAJES}/${mensajeId}`, { method: 'PATCH', headers: AT, body: JSON.stringify({ fields: { Texto: txt, Fecha: fecha } }) })).json();
+      if (!u.id) return json({ ok: false, error: (u.error && u.error.message) || 'No se ha podido guardar' }, 500);
+      const [m] = aBurbujas([{ id: u.id, createdTime: u.createdTime, fields: u.fields }]);
+      return json({ ok: true, mensaje: m });
+    } catch (e) { return json({ ok: false, error: e.message }, 500); }
+  }
 
   // ── Guardar un archivo del chat en la ficha del paciente (solo fisio) ──
   if (action === 'guardar-archivo' && req.method === 'POST') {

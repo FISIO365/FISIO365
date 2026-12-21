@@ -58,6 +58,8 @@
   .fc-enviando{opacity:.55}
   .fc-guardar{display:flex;align-items:center;gap:6px;margin:2px 0 8px;border:none;border-radius:99px;background:#fbeee7;color:#c2552e;font-family:inherit;font-size:12px;font-weight:700;padding:6px 11px;cursor:pointer}
   .fc-guardar svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .fc-ed{border:0;background:none;color:inherit;opacity:.8;cursor:pointer;padding:0 2px;display:inline-flex;align-items:center;font:inherit}.fc-ed svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .fc-edt{font-style:italic}
   .fc-guardar.ok{background:#eaf5ea;color:#2e6b34;cursor:default}
   .fc-guardar[disabled]{opacity:.7}
   `;
@@ -114,6 +116,18 @@
     const hilo = $('.fc-hilo'), ta = $('textarea'), env = $('.fc-env'), inp = $('input[type=file]'), prev = $('.fc-prev'), elegir = $('.fc-elegir');
 
     const guardados = new Set();
+    // Editar un mensaje propio ya enviado (solo el fisio)
+    hilo.addEventListener('click', async ev => {
+      const e = ev.target.closest('.fc-ed[data-m]'); if (!e || !o.editarTexto) return;
+      const m = mensajes.find(x => x.id === e.dataset.m); if (!m) return;
+      const nuevo = await o.editarTexto(m.texto || ''); if (nuevo == null || nuevo.trim() === (m.texto || '').trim()) return;
+      const antes = m.texto; m.texto = nuevo.trim(); m.editado = true; pintar();
+      try {
+        const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-fisio-pwd': o.pwd || '' }, body: JSON.stringify({ action: 'editar', pwd: o.pwd || '', pacienteId: o.pacienteId, mensajeId: m.id, texto: m.texto }) });
+        const d = await r.json(); if (!d.ok) throw new Error(d.error || 'Error');
+        firma = '';
+      } catch (er) { m.texto = antes; pintar(); if (o.aviso) o.aviso('No se ha podido editar: ' + er.message); }
+    });
     hilo.addEventListener('click', async ev => {
       const b = ev.target.closest('.fc-guardar[data-m]'); if (!b) return;
       const txt = b.innerHTML; let carpeta = '';
@@ -147,7 +161,8 @@
           ? `<button type="button" class="fc-guardar ok" disabled><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Guardado en su ficha</button>`
           : `<button type="button" class="fc-guardar" data-m="${esc(m.id)}" data-i="${i}"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>Guardar en su ficha</button>`) : '')).join('');
       const d = new Date(m.fecha);
-      return `<div class="fc-b ${mio ? 'yo' : 'ellos'}${m._enviando ? ' fc-enviando' : ''}">${autor}${m.etiqueta ? `<span class="fc-tag">${esc(m.etiqueta)}</span><br>` : ''}${adj}${m.texto ? enlaces(m.texto) : ''}<small class="fc-t">${m._enviando ? (m._prog != null && m._prog < 100 ? 'Subiendo vídeo · ' + m._prog + ' %' : 'Enviando…') : d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}${mio && !m._enviando ? tic(m.leido) : ''}</small></div>`;
+      const puedeEditar = mio && yo === 'fisio' && !!o.editarTexto && !m._enviando && !m.antiguo && /^rec[A-Za-z0-9]{14}$/.test(m.id);
+      return `<div class="fc-b ${mio ? 'yo' : 'ellos'}${m._enviando ? ' fc-enviando' : ''}">${autor}${m.etiqueta ? `<span class="fc-tag">${esc(m.etiqueta)}</span><br>` : ''}${adj}${m.texto ? enlaces(m.texto) : ''}<small class="fc-t">${puedeEditar ? `<button type="button" class="fc-ed" data-m="${esc(m.id)}" aria-label="Editar mensaje" title="Editar"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>` : ''}${m.editado && !m._enviando ? '<span class="fc-edt">editado</span>&nbsp;· ' : ''}${m._enviando ? (m._prog != null && m._prog < 100 ? 'Subiendo vídeo · ' + m._prog + ' %' : 'Enviando…') : d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}${mio && !m._enviando ? tic(m.leido) : ''}</small></div>`;
     }
     function pintar(forzarAbajo) {
       const abajo = forzarAbajo || hilo.scrollHeight - hilo.scrollTop - hilo.clientHeight < 80;
@@ -187,7 +202,7 @@
         const filtro = fisio ? `&fisioId=${encodeURIComponent(fisio.id)}${o.sinFisio !== false ? '&sinFisio=1' : ''}` : '';
         const d = await (await fetch(`/api/chat?action=hilo&pacienteId=${encodeURIComponent(o.pacienteId)}${filtro}`, yo === 'fisio' && o.pwd ? { headers: { 'x-fisio-pwd': o.pwd } } : {})).json();
         if (!d.ok) throw new Error(d.error);
-        const nueva = d.mensajes.map(m => m.id + (m.adjuntos || []).length + (m.de === yo && m.leido ? 'v' : '')).join('|'); // al verlo la otra persona se repinta con el tic verde
+        const nueva = d.mensajes.map(m => m.id + (m.adjuntos || []).length + (m.de === yo && m.leido ? 'v' : '') + (m.editado ? 'e' + m.texto.length + m.texto.slice(-8) : '')).join('|'); // al verlo la otra persona se repinta con el tic verde
         const pendientes = mensajes.filter(m => m._enviando);
         if (nueva !== firma || primera) { firma = nueva; mensajes = d.mensajes.concat(pendientes); pintar(primera); }
         if (yo === 'paciente' && !fisio && d.fisio) { fisio = d.fisio; if (o.onFisio) o.onFisio(fisio); }
