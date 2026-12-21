@@ -15,6 +15,7 @@ alter table fac_gastos add column if not exists isp text not null default '';
 alter table fac_gastos add column if not exists isp_cuota numeric(12,2) not null default 0;
 alter table fac_gastos add column if not exists moneda text not null default 'EUR';
 alter table fac_gastos add column if not exists importe_moneda numeric(12,2);
+alter table fac_gastos add column if not exists moneda_ok boolean not null default false;
 alter table fac_gastos add column if not exists cada int not null default 0;
 create table if not exists fac_movimientos (id text primary key, cuenta text not null, fecha date not null, fvalor date, concepto text not null default '', importe numeric(12,2) not null, saldo numeric(12,2), huella text not null unique, estado text not null default 'pendiente', enlaces jsonb not null default '[]'::jsonb, nota text, importado timestamptz not null default now(), conciliado timestamptz);
 create index if not exists fac_movimientos_cuenta on fac_movimientos (cuenta, fecha)
@@ -136,6 +137,7 @@ async function leerFactura(b64, tipo, emisor) {
   const doc = tipo === 'application/pdf' ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b64 } } : { type: 'image', source: { type: 'base64', media_type: /png|webp/.test(tipo) ? tipo : 'image/jpeg', data: b64 } };
   const pide = `Es una factura (o ticket) que ha recibido una empresa española${emisor && emisor.razon ? ` («${emisor.razon}», NIF ${emisor.nif})` : ''}. Saca los datos y responde SOLO con este JSON, sin texto alrededor:
 {"proveedor":{"nombre":"quien emite la factura","nif":"","direccion":""},"a_nombre":{"nombre":"a quién va la factura","nif":""},"numero":"nº de factura","fecha":"AAAA-MM-DD","concepto":"qué es, en pocas palabras y en castellano","categoria":"una de: ${CATEGORIAS.join(', ')}","impuestos":[{"tipo":21,"base":0,"cuota":0}],"irpf_tipo":0,"irpf":0,"total":0,"moneda":"EUR","pais":"código ISO de 2 letras del país del proveedor (ES, IE, US…)","vence":"AAAA-MM-DD o vacío"}
+"moneda" es la moneda en que están los importes de la factura: si llevan $ o pone USD es "USD", con £ "GBP", con CHF "CHF"; "EUR" solo si están en euros (que el proveedor sea de fuera no cambia la moneda: mira el símbolo de los importes). Los importes, tal cual salen en la factura, en su moneda.
 Una entrada en "impuestos" por cada tipo de IVA (0 si no lleva IVA o es exenta: tipo 0, base = importe). Importes con punto decimal. Si algo no aparece, déjalo vacío o 0.`;
   let ult;
   for (const model of ['claude-sonnet-4-5', 'claude-haiku-4-5-20251001']) {
@@ -386,4 +388,29 @@ async function movsParaGasto(gid, q) { const D = await db();
   const ctas = Object.fromEntries((await cuentas()).map(c => [c.id, c.nombre || c.alias || c.iban || '']));
   return { gasto: { id: g.id, fecha: g.fecha, total: g.total, proveedor: (g.proveedor || {}).nombre || '', mov: (g.pago || {}).mov || null }, movimientos: L.slice(0, 30).map(m => ({ ...m, cuentaNombre: ctas[m.cuenta] || '' })) }; }
 
-module.exports = { movsParaGasto, sinRetencion, ponerRetencion, notaMov, repetidos, leerNominas, casarNominas, listaProveedores, cambiarProveedor, esperados, noRepite, ivaReg, guardarIvaReg, CATEGORIAS, SIN_DOC, db, cuentas, guardarCuentas, calcGasto, guardarGasto, gastos, gasto, borrarGasto, proveedores, duplicado, subirArchivo, leerFactura, importar, movimientos, resumenBanco, sugerencias, mejores, conciliar, desconciliar, detalleEnlaces, buscar, borrarMovs };
+// ── Otra moneda: el cambio oficial del BCE de ese día (o el último anterior) ──
+const _cambio = {};
+async function cambio(mo, fecha) { mo = String(mo || '').toUpperCase(); const hoy = new Date().toISOString().slice(0, 10), f = esFecha(fecha) && fecha <= hoy ? fecha : 'latest';
+  if (!/^[A-Z]{3}$/.test(mo) || mo === 'EUR') return null; const k = mo + f; if (_cambio[k]) return _cambio[k];
+  for (const u of [`https://api.frankfurter.dev/v1/${f}?base=${mo}&symbols=EUR`, `https://api.frankfurter.app/${f}?from=${mo}&to=EUR`]) {
+    try { const d = await (await fetch(u, { signal: AbortSignal.timeout(5000), headers: { 'User-Agent': 'FISIO365', Accept: 'application/json' } })).json(); const t = d && d.rates && +d.rates.EUR; if (t > 0) return (_cambio[k] = { tasa: t, dia: d.date || f }); } catch (e) {} }
+  try { const x = await (await fetch('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml', { signal: AbortSignal.timeout(5000) })).text(); const m = x.match(new RegExp(`currency=['"]${mo}['"]\\s+rate=['"]([\\d.]+)`)), dd = (x.match(/time=['"](\d{4}-\d{2}-\d{2})/) || [])[1];
+    if (m && +m[1] > 0) return (_cambio[k] = { tasa: 1 / +m[1], dia: dd || f }); } catch (e) {}
+  return null; }
+// Gastos que pueden estar en dólares (u otra moneda) aunque se guardaron en euros: los de proveedores de fuera
+// y los de proveedores que otras veces han facturado en otra moneda. Los que ya se dijo que van en euros no salen.
+async function monedaDudosa() { const D = await db();
+  const otras = (await D.query(`select lower(proveedor->>'nombre') n, max(moneda) moneda from fac_gastos where moneda<>'EUR' group by 1`)).rows, M = new Map(otras.map(x => [x.n, x.moneda]));
+  const L = (await D.query(`select id, fecha::text fecha, proveedor, numero, concepto, categoria, total::float total, isp, archivo from fac_gastos where moneda='EUR' and not moneda_ok and total > 0 and (coalesce(isp,'') in ('ue','fuera') or lower(proveedor->>'nombre') = any($1)) order by fecha desc limit 300`, [[...M.keys()]])).rows;
+  return L.map(g => ({ ...g, sugerida: M.get(String(g.proveedor.nombre || '').toLowerCase()) || (g.isp === 'fuera' ? 'USD' : 'EUR') })); }
+// Pasa un gasto guardado en euros a su moneda de verdad: lo que estaba apuntado es el importe en esa moneda,
+// y todo (bases, IVA, retención, total) se recalcula en euros con el cambio de la fecha de la factura
+async function pasarMoneda(id, mo) { mo = String(mo || '').toUpperCase(); const D = await db();
+  if (mo === 'EUR') { await D.query(`update fac_gastos set moneda_ok=true where id=$1`, [id]); return { ok: true }; }
+  const g = await gasto(id); if (!g) throw new Error('No encontrado'); if (g.moneda && g.moneda !== 'EUR') throw new Error('Ya está en ' + g.moneda);
+  const c = await cambio(mo, g.fecha); if (!c) throw new Error('No he podido sacar el cambio del ' + mo);
+  const k = c.tasa, imp = (g.impuestos || []).map(x => ({ ...x, base: r2(x.base * k), cuota: r2(x.cuota * k) }));
+  await guardarGasto({ ...g, impuestos: imp, irpf: g.irpf ? r2(g.irpf * k) : '', moneda: mo, importe_moneda: g.total });
+  return { ok: true, tasa: k, dia: c.dia, total: r2(g.total * k) }; }
+
+module.exports = { cambio, monedaDudosa, pasarMoneda, movsParaGasto, sinRetencion, ponerRetencion, notaMov, repetidos, leerNominas, casarNominas, listaProveedores, cambiarProveedor, esperados, noRepite, ivaReg, guardarIvaReg, CATEGORIAS, SIN_DOC, db, cuentas, guardarCuentas, calcGasto, guardarGasto, gastos, gasto, borrarGasto, proveedores, duplicado, subirArchivo, leerFactura, importar, movimientos, resumenBanco, sugerencias, mejores, conciliar, desconciliar, detalleEnlaces, buscar, borrarMovs };

@@ -9310,18 +9310,9 @@ ${fuera ? `<p style="font-size:13px;color:#9a3d1d">${fuera} facturas de gastos n
         if (action === 'fac-gas-lista') return res.status(200).json({ ok: true, gastos: await GX.gastos({ actividad: q.actividad, desde: q.desde, hasta: q.hasta, categoria: q.categoria, q: q.q, filtro: q.filtro, prov: q.prov }), categorias: GX.CATEGORIAS, cuentas: await GX.cuentas(), esperados: await GX.esperados(String(q.actividad || 'principal')).catch(() => []) });
         if (action === 'fac-gas-uno') { const g = await GX.gasto(String(q.id || '')); if (!g) return res.status(404).json({ ok: false, error: 'No encontrado' }); return res.status(200).json({ ok: true, gasto: g }); }
         if (action === 'fac-gas-provs') return res.status(200).json({ ok: true, proveedores: await GX.listaProveedores(String(q.actividad || 'principal'), q.desde, q.hasta) });
-        if (action === 'fac-cambio') { // cambio oficial del BCE de ese día (o el último anterior) para pasar a euros un gasto en otra moneda
-          const mo = String(q.moneda || '').toUpperCase(), f = /^\d{4}-\d{2}-\d{2}$/.test(q.fecha || '') && q.fecha <= new Date().toISOString().slice(0, 10) ? q.fecha : 'latest';
-          if (!/^[A-Z]{3}$/.test(mo) || mo === 'EUR') return res.status(400).json({ ok: false });
-          global._cambio = global._cambio || {}; const k = mo + f; if (global._cambio[k]) return res.status(200).json(global._cambio[k]);
-          for (const u of [`https://api.frankfurter.dev/v1/${f}?base=${mo}&symbols=EUR`, `https://api.frankfurter.app/${f}?from=${mo}&to=EUR`]) {
-            try { const rr = await fetch(u, { signal: AbortSignal.timeout(5000), headers: { 'User-Agent': 'FISIO365', Accept: 'application/json' } }); const tx = await rr.text(); let d = {}; try { d = JSON.parse(tx); } catch (e) {} const t = d && d.rates && +d.rates.EUR; if (t > 0) { const out = { ok: true, tasa: t, dia: d.date || f }; global._cambio[k] = out; return res.status(200).json(out); } console.log('[cambio]', u, rr.status, tx.slice(0, 200)); } catch (e) { console.log('[cambio]', u, e.message); }
-          }
-          // Último recurso: la tabla del día del propio BCE (euros por unidad de moneda: se invierte)
-          try { const x = await (await fetch('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml', { signal: AbortSignal.timeout(5000) })).text(); const m = x.match(new RegExp(`currency=['"]${mo}['"]\\s+rate=['"]([\\d.]+)`)), dd = (x.match(/time=['"](\d{4}-\d{2}-\d{2})/) || [])[1];
-            if (m && +m[1] > 0) { const out = { ok: true, tasa: 1 / +m[1], dia: dd || f }; global._cambio[k] = out; return res.status(200).json(out); } console.log('[cambio] bce sin', mo); } catch (e) { console.log('[cambio] bce', e.message); }
-          return res.status(200).json({ ok: false });
-        }
+        if (action === 'fac-cambio') { const c = await GX.cambio(q.moneda, q.fecha); return res.status(200).json(c ? { ok: true, ...c } : { ok: false }); } // cambio oficial del BCE de ese día
+        if (action === 'fac-gas-moneda') return res.status(200).json({ ok: true, gastos: await GX.monedaDudosa() });
+        if (action === 'fac-gas-pasar-moneda') return res.status(200).json(await GX.pasarMoneda(String(q.id || ''), q.moneda));
         if (action === 'fac-gas-prov') return res.status(200).json({ ok: true, proveedores: await GX.proveedores(String(q.actividad || 'principal'), q.q) });
         if (!post) return res.status(405).json({ ok: false });
         if (action === 'fac-gas-nominas') { // PDF del gestor con todas las nóminas → cada una con su pago del banco
