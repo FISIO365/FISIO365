@@ -8305,8 +8305,13 @@ async function agRecordatorios(onDone,modoIni,encFIni){
 function cargarJsPDF(){return new Promise((ok,ko)=>{if(window.jspdf&&window.jspdf.jsPDF)return ok(window.jspdf.jsPDF);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>window.jspdf&&window.jspdf.jsPDF?ok(window.jspdf.jsPDF):ko(new Error('No se ha podido cargar el PDF'));s.onerror=()=>ko(new Error('No se ha podido cargar el PDF. Revisa la conexión.'));document.head.appendChild(s);});}
 function agPdfHuecos(){
  const eq=agEquipo();let dias=7,sel=new Set(),pago=0;
+ // Periodo: próximos N días, lo que queda de este mes o el mes que viene entero
+ const MSN=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],hoy0=agHoyIso(),[yy,mm]=hoy0.split('-').map(Number);
+ const finMes=(y,m)=>`${y}-${String(m).padStart(2,'0')}-${String(new Date(Date.UTC(y,m,0)).getUTCDate()).padStart(2,'0')}`,sigY=mm===12?yy+1:yy,sigM=mm===12?1:mm+1;
+ const PER={7:null,14:null,mes:[hoy0,finMes(yy,mm)],sig:[`${sigY}-${String(sigM).padStart(2,'0')}-01`,finMes(sigY,sigM)]};
+ const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
  const m=hzModal(`<div class="hz-top"><div><small>Agenda</small><b>Enviar huecos libres</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
-  <div class="hz-lab">¿Qué días?</div><div class="sev-ch c3 hl-dias">${[[3,'3 días'],[7,'7 días'],[14,'14 días']].map(([n,t])=>`<button type="button" data-n="${n}" class="${n===7?'on':''}">Próx. ${t}</button>`).join('')}</div>
+  <div class="hz-lab">¿Qué días?</div><div class="sev-ch c2 hl-dias">${[[7,'Próx. 7 días'],[14,'Próx. 14 días'],['mes','Resto de '+MSN[mm-1]],['sig',cap(MSN[sigM-1])+' entero']].map(([n,t])=>`<button type="button" data-n="${n}" class="${n===7?'on':''}">${t}</button>`).join('')}</div>
   <div class="hz-lab">¿De qué fisio?</div><div class="seg-rap hl-fis"><button type="button" data-f="" class="on">Todos</button>${eq.map(f=>`<button type="button" data-f="${escH(f)}">${escH(agNom(f))}</button>`).join('')}</div>
   <div class="hz-lab">¿Que pague al reservar?</div><div class="sev-ch c3 hl-pago">${[[0,'No'],[65,'Sí · 65 €'],[75,'Sí · 75 €']].map(([v,t])=>`<button type="button" data-v="${v}" class="${v===0?'on':''}">${t}</button>`).join('')}</div>
   <div class="hl-res fp-mu"></div>
@@ -8314,7 +8319,8 @@ function agPdfHuecos(){
 `);
  m.querySelector('.hz-x').onclick=()=>m.remove();
  const res=m.querySelector('.hl-res');let huecos=null,tk=0;
- const rango=()=>{const h=agHoyIso();return [h,agMover(h,dias-1)];};
+ const rango=()=>{if(PER[dias])return PER[dias];const h=agHoyIso();return [h,agMover(h,dias-1)];};
+ const cuando=()=>dias==='sig'?`en ${MSN[sigM-1]}`:dias==='mes'?`lo que queda de ${MSN[mm-1]}`:'estos días';
  async function contar(){const t=++tk;huecos=null;res.textContent='Buscando huecos…';const [d1,d2]=rango();
   try{const d=await (await fetch(`/api/schedule?action=seg-agenda-dia&pwd=${encodeURIComponent(apiPwd)}&desde=${d1}&hasta=${d2}`)).json();if(t!==tk)return;if(!d.ok)throw 0;
    const ahora=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()),hoy=agHoyIso();
@@ -8324,9 +8330,9 @@ function agPdfHuecos(){
  function pinta(){if(!huecos)return;const n=elegidos().length;res.innerHTML=n?`<b>${n}</b> hueco${n===1?'':'s'} libre${n===1?'':'s'}`:'No hay huecos libres con estos filtros';m.querySelectorAll('.hl-dl,.hl-wa,.hl-link').forEach(b=>b.disabled=!n);}
  m.querySelector('.hl-link').onclick=async e=>{const b=e.currentTarget;b.disabled=true;const [d1,d2]=rango();
   try{const r=await (await fetch(`/api/schedule?action=seg-agenda-huecos-enlace&pwd=${encodeURIComponent(apiPwd)}&desde=${d1}&hasta=${d2}&fisios=${encodeURIComponent([...sel].join(','))}&pago=${pago}`)).json();if(!r.ok)throw new Error(r.error||'No se ha podido crear el enlace');
-   abrirWA('',plantilla('huecos',pago?`Te paso los huecos libres que tenemos estos días en *FISIO365*. Toca la hora que te vaya bien: al reservarla, la sesión se paga por adelantado (${pago} €, con tarjeta o transferencia) y queda guardada para ti:\n${r.url}`:`Te paso los huecos libres que tenemos estos días en *FISIO365*. Toca la hora que te vaya bien y queda reservada:\n${r.url}`,{enlace:r.url,importe:pago||''}));}catch(er){toast(er.message,false);}b.disabled=false;};
+   abrirWA('',plantilla('huecos',pago?`Te paso los huecos libres que tenemos ${cuando()} en *FISIO365*. Toca la hora que te vaya bien: al reservarla, la sesión se paga por adelantado (${pago} €, con tarjeta o transferencia) y queda guardada para ti:\n${r.url}`:`Te paso los huecos libres que tenemos ${cuando()} en *FISIO365*. Toca la hora que te vaya bien y queda reservada:\n${r.url}`,{enlace:r.url,importe:pago||''}));}catch(er){toast(er.message,false);}b.disabled=false;};
  m.querySelectorAll('.hl-pago button').forEach(b=>b.onclick=()=>{pago=+b.dataset.v;m.querySelectorAll('.hl-pago button').forEach(x=>x.classList.toggle('on',x===b));});
- m.querySelectorAll('.hl-dias button').forEach(b=>b.onclick=()=>{dias=+b.dataset.n;m.querySelectorAll('.hl-dias button').forEach(x=>x.classList.toggle('on',x===b));contar();});
+ m.querySelectorAll('.hl-dias button').forEach(b=>b.onclick=()=>{dias=/^\d+$/.test(b.dataset.n)?+b.dataset.n:b.dataset.n;m.querySelectorAll('.hl-dias button').forEach(x=>x.classList.toggle('on',x===b));contar();});
  const fb=m.querySelectorAll('.hl-fis button');fb.forEach(b=>b.onclick=()=>{const f=b.dataset.f;if(!f)sel.clear();else sel.has(f)?sel.delete(f):sel.add(f);fb.forEach(x=>x.classList.toggle('on',x.dataset.f?sel.has(x.dataset.f):!sel.size));pinta();});
  async function hacer(){const J=await cargarJsPDF(),L=elegidos(),[d1,d2]=rango();
   const doc=new J({unit:'mm',format:'a4'}),W=210,X=18,T=[194,85,46],G=[125,106,96],N=[20,20,20];
@@ -15767,6 +15773,7 @@ const NOVEDADES=[
  {f:'2026-12-18',t:'Vales regalo: al comprar ya no se escribe mensaje; solo se elige el diseño y el idioma de la tarjeta.'},
  {f:'2026-12-18',t:'Vales regalo: en Navidad, quien compra puede elegir también las 4 tarjetas nuevas (Ho, ho, ho · Oro, incienso y fisio · ¡Caga, tió! · Feliz Navidad), en castellano, catalán o inglés. Son de dos caras, como las de imprenta: delante el dibujo y detrás «Para ti, con cariño» ya rellenada con para quién, de quién, sesiones, código y fecha. Salen así en la tarjeta digital y en el PDF (2 páginas).'},
  {f:'2026-12-18',t:'Regalos: cada vale dice ya en qué idioma es y cómo le llega (impresa en el centro, digital a su email o se la da quien la compra). En «Detalles» está todo lo que eligió: diseño, mensaje, de parte de quién, factura…'},
+ {f:'2026-12-21',t:'Agenda › Enviar huecos: además de los próximos 7 o 14 días, puedes mandar lo que queda de mes o el mes que viene entero.'},
  {f:'2026-12-19',dir:1,t:'Panel de control › Equipo › Dinero por fisio: pulsa «Sin asignar» para ver qué cobros no se han podido unir a ningún fisio y por qué.'},
  {f:'2026-12-19',t:'Agenda en el móvil: para abrir varios huecos de golpe, mantén pulsado un «+» vacío hasta que vibre y arrastra sin soltar.'},
  {f:'2026-12-18',dir:1,t:'Gastos: cada línea del importe lleva ahora su IVA y su IRPF. Para una factura que mezcla cosas con y sin retención, usa «＋ Otra línea».'},
