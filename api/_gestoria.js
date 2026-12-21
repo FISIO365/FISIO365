@@ -102,4 +102,44 @@ async function anual(o) { const rango = typeof o === 'object' && o && esFecha(o.
   const R = {}; X.gastos.filter(g => g.irpf).forEach(g => { const k = (g.categoria === 'Alquiler' ? '180' : '190') + (g.proveedor.nif || g.proveedor.nombre); const x = R[k] = R[k] || { modelo: g.categoria === 'Alquiler' ? '180' : '190', nif: g.proveedor.nif, nombre: g.proveedor.nombre, base: 0, irpf: 0 }; x.base = r2(x.base + g.base); x.irpf = r2(x.irpf + g.irpf); });
   return { anio, desde, hasta, actividades: acts, meses: M, m347, retenciones: Object.values(R), resumen: X.resumen, iva: X.iva, avisos: X.avisos };
 }
-module.exports = { datos, pdf, anual };
+
+// ── Informe de facturación (para un banco, un alquiler, un aval): lo facturado mes a mes en un periodo, en PDF ──
+// Solo ingresos (base sin IVA de las facturas y tickets emitidos), sin gastos: es lo que piden para ver la actividad
+async function informeFacturacion(o) { const desde = o.desde, hasta = o.hasta; if (!esFecha(desde) || !esFecha(hasta)) throw new Error('Elige el periodo');
+  const A = await anual({ desde, hasta }), C = await FACX.config();
+  const meses = A.meses.map(m => ({ mes: m.mes, v: r2(Object.values(m.ingresos).reduce((t, x) => t + x, 0)) }));
+  const total = r2(meses.reduce((t, m) => t + m.v, 0)), conDatos = meses.filter(m => m.v > 0), media = conDatos.length ? r2(total / conDatos.length) : 0;
+  const doc = await PDFDocument.create(); doc.registerFontkit(fontkit);
+  const B = fuentes(), fR = await doc.embedFont(B.reg, { subset: true }), fM = await doc.embedFont(B.med, { subset: true }), fB = await doc.embedFont(B.bold, { subset: true });
+  const W = 595.28, H = 841.89, M = 50, AC = hex(o.color), NEG = rgb(0.1, 0.1, 0.1), GR = rgb(0.48, 0.43, 0.4), LN = rgb(0.9, 0.87, 0.84), CR = rgb(0.98, 0.965, 0.95);
+  const pg = doc.addPage([W, H]); let y = H - M;
+  const txt = (t, x, f, s, c, al) => { t = String(t); const tw = f.widthOfTextAtSize(t, s); pg.drawText(t, { x: al === 'r' ? x - tw : al === 'c' ? x - tw / 2 : x, y, size: s, font: f, color: c || NEG }); };
+  const E = C.emisor || {}, MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  txt(E.razon || '', M, fB, 11); txt(o.marca || '', W - M, fM, 11, AC, 'r'); y -= 14;
+  txt(`NIF ${E.nif || ''}${E.direccion ? ' · ' + [E.direccion, E.cp, E.ciudad].filter(Boolean).join(', ') : ''}`, M, fR, 8.5, GR); y -= 12;
+  pg.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.8, color: NEG }); y -= 40;
+  txt('Informe de facturación', M, fM, 22); y -= 20;
+  txt(`Del ${fFmt(desde)} al ${fFmt(hasta)}`, M, fR, 10.5, GR); y -= 34;
+  // Tarjetas
+  const cw = (W - 2 * M - 20) / 3;
+  [['FACTURADO EN EL PERIODO', eur(total)], ['MEDIA MENSUAL', eur(media)], ['MESES CON ACTIVIDAD', String(conDatos.length)]].forEach(([a, b], i) => { const x = M + i * (cw + 10);
+    pg.drawRectangle({ x, y: y - 58, width: cw, height: 62, color: i === 0 ? CR : rgb(1, 1, 1), borderColor: LN, borderWidth: 0.8 });
+    pg.drawText(a, { x: x + 12, y: y - 14, size: 6.8, font: fB, color: GR }); pg.drawText(b, { x: x + 12, y: y - 40, size: 16, font: fM, color: i === 0 ? AC : NEG }); });
+  y -= 92;
+  // Gráfico de barras
+  const gh = 120, gw = W - 2 * M, mx = Math.max(1, ...meses.map(m => m.v)), bw = gw / Math.max(meses.length, 1);
+  pg.drawLine({ start: { x: M, y: y - gh }, end: { x: W - M, y: y - gh }, thickness: 0.6, color: LN });
+  meses.forEach((m, i) => { const h = m.v / mx * (gh - 14), x = M + i * bw + bw * 0.22, w = bw * 0.56;
+    if (h > 0) pg.drawRectangle({ x, y: y - gh, width: w, height: h, color: AC });
+    const ms = MES[+m.mes.slice(5, 7) - 1].slice(0, 3); const tw = fR.widthOfTextAtSize(ms, 7.5); pg.drawText(ms, { x: x + w / 2 - tw / 2, y: y - gh - 12, size: 7.5, font: fR, color: GR }); });
+  y -= gh + 40;
+  // Tabla
+  txt('Mes a mes', M, fM, 12); y -= 18;
+  pg.drawRectangle({ x: M - 4, y: y - 5, width: gw + 8, height: 17, color: CR }); txt('MES', M, fB, 7.5, GR); txt('FACTURADO (SIN IVA)', W - M, fB, 7.5, GR, 'r'); y -= 18;
+  meses.forEach(m => { txt(`${MES[+m.mes.slice(5, 7) - 1]} ${m.mes.slice(0, 4)}`, M, fR, 10); txt(eur(m.v), W - M, fR, 10, NEG, 'r'); y -= 5; pg.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.4, color: LN }); y -= 13; });
+  y -= 2; txt('Total', M, fB, 10.5); txt(eur(total), W - M, fB, 10.5, NEG, 'r'); y -= 30;
+  const nota = `Importes sin IVA de las facturas y tickets emitidos por ${E.razon || 'la empresa'} en el periodo, según sus registros de facturación. Informe generado el ${fFmt(FACX.isoMad ? FACX.isoMad() : new Date().toISOString())}.`;
+  const pal = nota.split(' '); let l = ''; pal.forEach(w => { if (fR.widthOfTextAtSize(l + ' ' + w, 8.5) > gw) { txt(l.trim(), M, fR, 8.5, GR); y -= 12; l = ''; } l += ' ' + w; }); if (l.trim()) txt(l.trim(), M, fR, 8.5, GR);
+  return Buffer.from(await doc.save()); }
+
+module.exports = { datos, pdf, anual, informeFacturacion };

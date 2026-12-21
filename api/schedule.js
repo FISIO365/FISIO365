@@ -9284,6 +9284,7 @@ ${fuera ? `<p style="font-size:13px;color:#9a3d1d">${fuera} facturas de gastos n
               catch (e) { out.gesErr = e.message; await (await FACX.db()).query(`delete from fac_config where k=$1`, ['hecho:gestoria:' + an + '-' + tq]); } } } } catch (e) { out.gesErr = e.message; }
         return res.status(200).json({ ok: true, ...out }); }
       // ── Para la gestoría: resumen del trimestre (IVA, retenciones y libros) en datos o en PDF ──
+      if (action === 'fac-informe-pdf') { return enviaPdf(await require('./_gestoria').informeFacturacion({ desde: q.desde, hasta: q.hasta, color: '#c2552e', marca: CLI.marca }), `Informe_facturacion_${String(q.desde || '').slice(0, 4)}`); }
       if (action === 'fac-anual') return res.status(200).json({ ok: true, ...(await require('./_gestoria').anual(q.desde && q.hasta ? { desde: q.desde, hasta: q.hasta } : (q.anio || FACX.isoMad().slice(0, 4)))) });
       if (action === 'fac-resumen-pdf') { // resumen de las facturas elegidas, para reclamar el pago
         const ids = (Array.isArray(q.ids) ? q.ids : String(q.ids || '').split(',')).map(String).filter(x => /^fac[0-9a-f]{16}$/.test(x)).slice(0, 300);
