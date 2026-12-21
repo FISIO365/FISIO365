@@ -413,4 +413,38 @@ async function pasarMoneda(id, mo) { mo = String(mo || '').toUpperCase(); const 
   await guardarGasto({ ...g, impuestos: imp, irpf: g.irpf ? r2(g.irpf * k) : '', moneda: mo, importe_moneda: g.total });
   return { ok: true, tasa: k, dia: c.dia, total: r2(g.total * k) }; }
 
-module.exports = { cambio, monedaDudosa, pasarMoneda, movsParaGasto, sinRetencion, ponerRetencion, notaMov, repetidos, leerNominas, casarNominas, listaProveedores, cambiarProveedor, esperados, noRepite, ivaReg, guardarIvaReg, CATEGORIAS, SIN_DOC, db, cuentas, guardarCuentas, calcGasto, guardarGasto, gastos, gasto, borrarGasto, proveedores, duplicado, subirArchivo, leerFactura, importar, movimientos, resumenBanco, sugerencias, mejores, conciliar, desconciliar, detalleEnlaces, buscar, borrarMovs };
+// ── Repasar con la IA: vuelve a leer la factura guardada de cada gasto y lo compara con lo apuntado ──
+// (importe, moneda, fecha y número). No cambia nada: devuelve las diferencias para que se elija.
+async function bytesArchivo(url) { const u = new URL(String(url || ''), 'https://x'); const A = await PG.archivo(u.searchParams.get('id'), u.searchParams.get('k')); if (!A) return null;
+  if (A.datos) return { b64: Buffer.from(A.datos).toString('base64'), tipo: A.tipo };
+  if (A.redirigir) { const r = await fetch(A.redirigir).catch(() => null); if (r && r.ok) return { b64: Buffer.from(await r.arrayBuffer()).toString('base64'), tipo: A.tipo }; }
+  return null; }
+async function repasarIds(desde, hasta, actividad) { const D = await db();
+  return (await D.query(`select id from fac_gastos where archivo is not null and archivo->>'url' like '%action=archivo%' and total > 0 and ($3='todo' or actividad=$3 or comun) and fecha between $1 and $2 order by fecha`, [esFecha(desde) ? desde : '2000-01-01', esFecha(hasta) ? hasta : '2099-12-31', actividad || 'todo'])).rows.map(x => x.id); }
+const numLimpio = x => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^0+/, '');
+async function repasar(ids, emisor) { const out = [];
+  for (const id of (Array.isArray(ids) ? ids : []).slice(0, 3)) { const g = await gasto(id); if (!g || !g.archivo) continue;
+    const base = { id, proveedor: g.proveedor.nombre, fecha: g.fecha, numero: g.numero, total: g.total, moneda: g.moneda || 'EUR', importe_moneda: g.importe_moneda == null ? null : Number(g.importe_moneda), archivo: g.archivo.url };
+    let f = null; try { f = await bytesArchivo(g.archivo.url); } catch (e) {}
+    if (!f || !/pdf|image/.test(f.tipo || '')) { out.push({ ...base, error: 'No se puede abrir el archivo' }); continue; }
+    let d; try { d = await leerFactura(f.b64, f.tipo, emisor); } catch (e) { out.push({ ...base, error: 'No se ha podido leer' }); continue; }
+    const mo = /^[A-Z]{3}$/.test(String(d.moneda || '').toUpperCase()) ? String(d.moneda).toUpperCase() : 'EUR', tot = r2(d.total);
+    const apuntado = base.moneda !== 'EUR' && base.importe_moneda ? base.importe_moneda : base.total, difs = [];
+    if (mo !== base.moneda) difs.push('moneda');
+    if (tot > 0 && Math.abs(tot - apuntado) > 0.02) difs.push('importe');
+    if (esFecha(d.fecha) && d.fecha !== base.fecha) difs.push('fecha');
+    if (d.numero && base.numero && numLimpio(d.numero) !== numLimpio(base.numero)) difs.push('numero');
+    out.push({ ...base, leido: { moneda: mo, total: tot, fecha: esFecha(d.fecha) ? d.fecha : '', numero: String(d.numero || '').slice(0, 60) }, difs }); }
+  return out; }
+// Deja el gasto como dice la factura: importe y moneda (pasando a euros con el cambio del día), fecha y número.
+// Bases, IVA y retención se reescalan en la misma proporción (lo que lleva cada línea no cambia).
+async function aplicarLeido(id, l) { const g = await gasto(id); if (!g) throw new Error('No encontrado'); l = l || {};
+  const fecha = esFecha(l.fecha) ? l.fecha : g.fecha, mo = /^[A-Z]{3}$/.test(String(l.moneda || '')) ? l.moneda : (g.moneda || 'EUR'), T = r2(l.total) > 0 ? r2(l.total) : (mo === (g.moneda || 'EUR') ? (mo === 'EUR' ? g.total : Number(g.importe_moneda) || 0) : 0);
+  if (!(T > 0)) throw new Error('Falta el importe');
+  let eur = T; if (mo !== 'EUR') { const c = await cambio(mo, fecha); if (!c) throw new Error('No he podido sacar el cambio del ' + mo); eur = r2(T * c.tasa); }
+  const k = g.total ? eur / g.total : 0; if (!k) throw new Error('Este gasto no tiene importe para recalcular: ábrelo y corrígelo a mano');
+  const imp = (g.impuestos || []).map(x => ({ ...x, base: r2(x.base * k), cuota: r2(x.cuota * k) }));
+  await guardarGasto({ ...g, fecha, numero: l.numero ? String(l.numero).slice(0, 60) : g.numero, impuestos: imp, irpf: g.irpf ? r2(g.irpf * k) : '', moneda: mo, importe_moneda: mo === 'EUR' ? null : T });
+  const D = await db(); await D.query(`update fac_gastos set moneda_ok=true where id=$1`, [id]); return { ok: true, total: eur }; }
+
+module.exports = { repasarIds, repasar, aplicarLeido, cambio, monedaDudosa, pasarMoneda, movsParaGasto, sinRetencion, ponerRetencion, notaMov, repetidos, leerNominas, casarNominas, listaProveedores, cambiarProveedor, esperados, noRepite, ivaReg, guardarIvaReg, CATEGORIAS, SIN_DOC, db, cuentas, guardarCuentas, calcGasto, guardarGasto, gastos, gasto, borrarGasto, proveedores, duplicado, subirArchivo, leerFactura, importar, movimientos, resumenBanco, sugerencias, mejores, conciliar, desconciliar, detalleEnlaces, buscar, borrarMovs };
