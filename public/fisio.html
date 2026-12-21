@@ -11863,6 +11863,14 @@ async function listaTareas(cont,keep){
  const grT=x=>x.tipo==='consent'&&x.k&&x.k.antiguo?'consentAnt':x.tipo;
  const grupos=TIPOS_T.map(([k,t])=>[t,k,L.filter(x=>grT(x)===k).sort((a,b)=>a.fecha.localeCompare(b.fecha))]);
  box.innerHTML=`<div class="ll-per"><label class="ll-sel ${tarFiltro?'on':''}"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="ll-pre">De quién:</span><select class="tar-quien"><option value="">Todo el equipo (${d.items.filter(x=>x.fecha<=hoy).length})</option>${[...new Set(TAR_NOMBRES.concat(quien))].map(n=>`<option value="${escH(n)}" ${tarFiltro===n?'selected':''}>${escH(n)} (${d.items.filter(x=>x.quien===n&&x.fecha<=hoy).length})</option>`).join('')}</select><i>▾</i></label><button type="button" class="seg-add tar-nueva">+ Tarea</button></div>`;
+ // «Empezar a llamar» arriba del todo: las llamadas de hoy y atrasadas de quien se mira (si no tiene, las del equipo)
+ {const nEq=_dtC.d?_dtC.d.items.filter(x=>x.tipo==='llamar'&&x.fecha<=hoy).length:0,n=nLl||nEq,eq=!nLl&&nEq;
+  if(n){const b=ce('button','ml-go');b.type='button';b.innerHTML=`<svg viewBox="0 0 24 24"><path d="M6.5 3.5h3l1.5 4-2 1.3a11 11 0 0 0 6.2 6.2l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2z"/></svg><span>Empezar a llamar<small>${eq?'Del equipo, uno a uno':'Uno a uno, sin buscar'}</small></span><b>${n}</b>`;
+   const ref=box.querySelector('.ll-per');if(ref&&ref.nextSibling)box.insertBefore(b,ref.nextSibling);else box.prepend(b);
+   b.onclick=()=>{const dS=cont.parentNode&&cont.parentNode.querySelector('.tar-segd');if(!dS)return;b.disabled=true;
+    if(eq){try{sessionStorage.setItem('f365_llq','');}catch(e){}}else if(tarFiltro){try{sessionStorage.setItem('f365_llq',tarFiltro===miNombreCorto()?'__yo':tarFiltro);}catch(e){}}
+    if(dS.dataset.ok){delete dS.dataset.ok;dS.querySelector('.tar-segc').innerHTML='';}
+    dS.open=true;dS.dispatchEvent(new Event('toggle'));let t=0;const iv=setInterval(()=>{const g=dS.querySelector('.ml-go');if(g){clearInterval(iv);b.disabled=false;g.click();}else if(++t>40){clearInterval(iv);b.disabled=false;dS.scrollIntoView({behavior:'smooth'});}},150);};}}
  {const sl=ce('div','tar-atr');box.appendChild(sl);sl.innerHTML='<div class="rend-card pca pca-mio pmi"><div class="pmi-h"><div><b>Lo que te queda</b><span>Mirando lo pendiente…</span></div></div></div>';
   const pinta=v=>{if(!sl.isConnected&&!box.isConnected)return;const atr=atrDe(v,tarFiltro||'');
    // + las llamadas atrasadas (igual que en el Panel de control)
@@ -15783,7 +15791,7 @@ const NOVEDADES=[
  {f:'2026-12-18',t:'Vales regalo: en Navidad, quien compra puede elegir también las 4 tarjetas nuevas (Ho, ho, ho · Oro, incienso y fisio · ¡Caga, tió! · Feliz Navidad), en castellano, catalán o inglés. Son de dos caras, como las de imprenta: delante el dibujo y detrás «Para ti, con cariño» ya rellenada con para quién, de quién, sesiones, código y fecha. Salen así en la tarjeta digital y en el PDF (2 páginas).'},
  {f:'2026-12-18',t:'Regalos: cada vale dice ya en qué idioma es y cómo le llega (impresa en el centro, digital a su email o se la da quien la compra). En «Detalles» está todo lo que eligió: diseño, mensaje, de parte de quién, factura…'},
  {f:'2026-12-21',dir:1,t:'Facturación › Gastos: la pregunta ahora es «¿La factura cobra IVA español?». Proveedores de fuera como Link o Apple que ya lo cobran van en «Sí, lleva IVA»; el repaso con la IA también detecta los que estaban mal.',ver:{sec:'fac'}},
- {f:'2026-12-21',t:'Llamadas: «Empezar a llamar» sale ahora arriba del todo, y si no tienes llamadas tuyas pendientes te deja empezar con las del equipo.',ver:{sec:'tar'}},
+ {f:'2026-12-21',t:'Mi día › Pendientes: «Empezar a llamar» sale arriba del todo (antes estaba dentro de «Todas las llamadas»). Si no tienes llamadas tuyas, empieza con las del equipo.',ver:{sec:'tar'}},
  {f:'2026-12-21',dir:1,t:'Facturación › Gastos: «Repasar las facturas con la IA» vuelve a leer todas las facturas del periodo y te enseña las que no cuadran con lo apuntado (importe, moneda, fecha o nº) para corregirlas de golpe.',ver:{sec:'fac'}},
  {f:'2026-12-21',dir:1,t:'Facturación › Gastos: los gastos en dólares enseñan debajo lo que pone la factura en dólares. Y si alguno de fuera se guardó en euros siendo en dólares, sale «¿… en dólares? Revisar» para pasarlo a euros con el cambio del día.',ver:{sec:'fac'}},
  {f:'2026-12-21',dir:1,t:'Facturación › Resultados: «Descargar informe (PDF)» saca lo facturado mes a mes del periodo, para un banco, un alquiler o un aval.'},
