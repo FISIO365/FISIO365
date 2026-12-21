@@ -63,6 +63,8 @@ function calcGasto(g) {
 }
 const provLimpio = p => { p = p || {}; return { nombre: txt(p.nombre, 160), nif: txt(p.nif, 30).toUpperCase().replace(/[^A-Z0-9]/g, ''), direccion: txt(p.direccion, 300) }; };
 async function guardarGasto(o) {
+  // Importes que llegan en su moneda (no se pudo sacar el cambio en el navegador): se pasan aquí a euros
+  if (o.en_moneda && o.moneda && o.moneda !== 'EUR') { const cb = await cambio(o.moneda, o.fecha); if (cb) o = { ...o, impuestos: (o.impuestos || []).map(x => ({ ...x, base: r2(Number(x.base) * cb.tasa), cuota: r2(Number(x.cuota) * cb.tasa) })) }; }
   const D = await db(), c = calcGasto(o), prov = provLimpio(o.proveedor);
   if (!prov.nombre) throw new Error('Pon el proveedor');
   if (!c.total && !c.base) throw new Error('Pon el importe');
