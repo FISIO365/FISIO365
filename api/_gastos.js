@@ -268,7 +268,7 @@ async function conciliar(id, o) {
   const enl = [];
   await D.tx(async q => {
     if (o.tipo === 'ignorar') { await q.query(`update fac_movimientos set estado='ignorado', enlaces='[]'::jsonb, nota=$2, conciliado=now() where id=$1`, [id, txt(o.motivo, 200) || null]); return; }
-    if (o.tipo === 'gasto') { for (const gid of (o.ids || []).slice(0, 20)) { const r = await q.query(`update fac_gastos set pago=jsonb_build_object('estado','pagado','fecha',$2::text,'mov',$3::text), cuenta=coalesce(cuenta,$4) where id=$1 returning id`, [gid, m.fecha, id, m.cuenta]); if (r.rows.length) enl.push({ tipo: 'gasto', id: gid }); } }
+    if (o.tipo === 'gasto') { for (const gid of (o.ids || []).slice(0, 80)) { const r = await q.query(`update fac_gastos set pago=jsonb_build_object('estado','pagado','fecha',$2::text,'mov',$3::text), cuenta=coalesce(cuenta,$4) where id=$1 returning id`, [gid, m.fecha, id, m.cuenta]); if (r.rows.length) enl.push({ tipo: 'gasto', id: gid }); } }
     else if (o.tipo === 'facturas' || o.tipo === 'tpv') {
       // Cada factura se lleva lo que le falta por cobrar; si el dinero no llega para todas, la última queda cobrada en parte
       let queda = o.tipo === 'tpv' ? Infinity : Math.abs(m.importe); const imps = o.importes || {};
@@ -308,7 +308,9 @@ async function detalleEnlaces(m) { const D = await db(), out = [];
     else { const f = (await D.query(`select id, codigo, fecha::text fecha, total::float total, cliente from fac_facturas where id=$1`, [e.id])).rows[0]; if (f) out.push({ tipo: 'factura', id: f.id, txt: `Factura ${f.codigo} · ${(f.cliente || {}).nombre || ''}`, total: f.total, fecha: f.fecha }); } }
   return out; }
 // Buscar a mano (gastos o facturas sin conciliar)
-async function buscar(tipo, q, importe) { const D = await db(), t = '%' + String(q || '').trim().toLowerCase() + '%', imp = Math.abs(Number(importe) || 0);
+async function buscar(tipo, q, importe, tarjeta, fecha) { const D = await db(), t = '%' + String(q || '').trim().toLowerCase() + '%', imp = Math.abs(Number(importe) || 0);
+  // Cargo de la tarjeta: los gastos sin unir al banco de las semanas antes del cargo (se pagaron con la tarjeta y el banco los cobra todos juntos)
+  if (tipo === 'gasto' && tarjeta && esFecha(fecha)) return (await D.query(`select id, fecha::text fecha, proveedor, numero, concepto, total::float total from fac_gastos where coalesce(pago->>'mov','')='' and coalesce(pago->>'estado','pagado')<>'pendiente' and total > 0 and fecha between ($1::date - 50) and $1::date order by fecha desc limit 80`, [fecha])).rows.map(g => ({ id: g.id, txt: `${g.proveedor.nombre} · ${g.numero || g.concepto || ''}`, fecha: g.fecha, total: g.total }));
   if (tipo === 'gasto') {
     const libres = (await D.query(`select id, fecha::text fecha, proveedor, numero, concepto, total::float total from fac_gastos where coalesce(pago->>'mov','')='' and ($1='%%' or lower(proveedor->>'nombre') like $1 or lower(coalesce(numero,'')) like $1 or total::text like $1) order by abs(total-$2), fecha desc limit 20`, [t, imp])).rows.map(g => ({ id: g.id, txt: `${g.proveedor.nombre} · ${g.numero || g.concepto || ''}`, fecha: g.fecha, total: g.total }));
     // Los que ya están unidos a otro pago del banco también salen (marcados), para ver dónde están: si no, «no hay nada» confunde

@@ -9341,7 +9341,7 @@ ${fuera ? `<p style="font-size:13px;color:#9a3d1d">${fuera} facturas de gastos n
         if (action === 'fac-banco-mejores') return res.status(200).json({ ok: true, mejores: await GX.mejores((q.ids || []).map(String)) });
         if (action === 'fac-banco-importar') return res.status(200).json({ ok: true, ...(await GX.importar(String(q.cuenta || ''), q.movs)) });
         if (action === 'fac-banco-uno') { const s = await GX.sugerencias(String(q.id || '')); return res.status(200).json({ ok: true, ...s, enlaces: await GX.detalleEnlaces(s.mov) }); }
-        if (action === 'fac-banco-buscar') return res.status(200).json({ ok: true, items: await GX.buscar(q.tipo, q.q, q.importe) });
+        if (action === 'fac-banco-buscar') return res.status(200).json({ ok: true, items: await GX.buscar(q.tipo, q.q, q.importe, q.tarjeta, q.fecha) });
         if (action === 'fac-banco-conciliar') return res.status(200).json(await GX.conciliar(String(q.id || ''), q));
         if (action === 'fac-banco-nota') return res.status(200).json(await GX.notaMov(String(q.id || ''), q));
         if (action === 'fac-banco-deshacer') { await GX.desconciliar(String(q.id || '')); return res.status(200).json({ ok: true }); }
