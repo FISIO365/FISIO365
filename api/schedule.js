@@ -9310,7 +9310,7 @@ ${fuera ? `<p style="font-size:13px;color:#9a3d1d">${fuera} facturas de gastos n
         if (action === 'fac-gas-lista') return res.status(200).json({ ok: true, gastos: await GX.gastos({ actividad: q.actividad, desde: q.desde, hasta: q.hasta, categoria: q.categoria, q: q.q, filtro: q.filtro, prov: q.prov }), categorias: GX.CATEGORIAS, cuentas: await GX.cuentas(), esperados: await GX.esperados(String(q.actividad || 'principal')).catch(() => []) });
         if (action === 'fac-gas-uno') { const g = await GX.gasto(String(q.id || '')); if (!g) return res.status(404).json({ ok: false, error: 'No encontrado' }); return res.status(200).json({ ok: true, gasto: g }); }
         if (action === 'fac-gas-provs') return res.status(200).json({ ok: true, proveedores: await GX.listaProveedores(String(q.actividad || 'principal'), q.desde, q.hasta) });
-        if (action === 'fac-cambio') { const c = await GX.cambio(q.moneda, q.fecha); return res.status(200).json(c ? { ok: true, ...c } : { ok: false }); } // cambio oficial del BCE de ese día
+        if (action === 'fac-moneda-cambio') { const c = await GX.cambio(q.moneda, q.fecha); return res.status(200).json(c ? { ok: true, ...c } : { ok: false }); } // cambio oficial del BCE de ese día
         if (action === 'fac-gas-repasar-ids') return res.status(200).json({ ok: true, ids: await GX.repasarIds(q.desde, q.hasta, q.actividad) });
         if (action === 'fac-gas-repasar') return res.status(200).json({ ok: true, gastos: await GX.repasar(q.ids, (await FACX.config()).emisor) });
         if (action === 'fac-gas-aplicar-leido') return res.status(200).json(await GX.aplicarLeido(String(q.id || ''), q.leido));

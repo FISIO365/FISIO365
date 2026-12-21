@@ -19575,7 +19575,7 @@ async function fxGasto(g,listo,pre){g=g||{};pre=pre||{};const nuevo=!g.id;await 
   const y=h.querySelector('.fxg-eurb');if(y)y.onclick=async()=>{const v=await pideTexto('¿Cuántos euros cobró el banco?',String(fxR2(T*tasa.tasa)).replace('.',','));if(v==null)return;const n=fxNum(v);if(n>0){eurBanco=n;pintaEur();}};};
  mm._esOtra=esOtra;mm._pintaEur=pintaEur;
  const cambio=()=>{clearTimeout(_cbT);tasa=null;if(!esOtra()){pintaEur();return;}pintaEur();const mo=V('moneda').value,fe=V('fecha').value||'';
-  _cbT=setTimeout(async()=>{const r=await (await fetch(`/api/schedule?action=fac-cambio&pwd=${encodeURIComponent(apiPwd)}&moneda=${mo}&fecha=${fe}`)).json().catch(()=>({}));
+  _cbT=setTimeout(async()=>{const r=await (await fetch(`/api/schedule?action=fac-moneda-cambio&pwd=${encodeURIComponent(apiPwd)}&moneda=${mo}&fecha=${fe}`)).json().catch(()=>({}));
    if(V('moneda').value!==mo||(V('fecha').value||'')!==fe)return;const h=$m('.fxg-cbh');
    if(!r.ok){if(h){h.hidden=false;h.textContent='No he podido sacar el cambio del día: al guardar te pido los euros que cobró el banco.';}return;}tasa=r;pintaEur();},300);};
  const mon=()=>{$m('.fxg-imon').hidden=true;$m('.fxg-totl').textContent=esOtra()?`Total de la factura (${sim()})`:'Total de la factura';calc();cambio();};
@@ -19639,7 +19639,7 @@ async function fxGasto(g,listo,pre){g=g||{};pre=pre||{};const nuevo=!g.id;await 
   let F=filas().filter(x=>x.base||x.cuota),imon='';
   // Otra moneda: las líneas están en su moneda; se guardan en euros (cambio del día o lo que cobró el banco)
   if(esOtra()&&F.length){const T=totMon();let k=0;
-   if(eurBanco>0&&T)k=eurBanco/T;else{if(!tasa){b.disabled=true;const r=await (await fetch(`/api/schedule?action=fac-cambio&pwd=${encodeURIComponent(apiPwd)}&moneda=${V('moneda').value}&fecha=${V('fecha').value||''}`)).json().catch(()=>({}));b.disabled=false;if(r.ok)tasa=r;}
+   if(eurBanco>0&&T)k=eurBanco/T;else{if(!tasa){b.disabled=true;const r=await (await fetch(`/api/schedule?action=fac-moneda-cambio&pwd=${encodeURIComponent(apiPwd)}&moneda=${V('moneda').value}&fecha=${V('fecha').value||''}`)).json().catch(()=>({}));b.disabled=false;if(r.ok)tasa=r;}
     if(tasa)k=tasa.tasa;else{const v=await pideTexto(`No he podido sacar el cambio del día. ¿Cuántos euros cobró el banco por los ${fxMon(T,V('moneda').value)}?`);const n=fxNum(v||'');if(!(n>0))return;k=n/T;}}
    imon=T;F=F.map(x=>({...x,base:fxR2(x.base*k),cuota:fxR2(x.cuota*k)}));}
   if(!V('pnom').value.trim()){toast('Pon el proveedor',false);V('pnom').focus();return;}if(!F.length){toast('Pon el importe',false);tot.focus();return;}
