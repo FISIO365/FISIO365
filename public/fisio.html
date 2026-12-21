@@ -13063,7 +13063,7 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
  var histCabFn=null,histEnts=[];
  function montarEdicion(cont){
   cont.querySelectorAll('.fp-blk').forEach(blk=>{const k=blk.dataset.blk,bt=blk.querySelector('.fp-ed');if(!bt)return;
-   bt.onclick=()=>{
+   bt.onclick=()=>{let histPre=null; // null = se edita la historia entera
     if(bt.dataset.ult!==undefined){histPre=bt.dataset.ult;delete bt.dataset.ult;}
     if(k==='datos'){blk.querySelector('.fp-fs').innerHTML=[['Nombre','nombre',P.nombre,'text'],['Motivo de visita','motivo',P.motivo,'text'],...(telIgual(P.telf,P.whatsapp)?[['Teléfono','tel',P.whatsapp||P.telf,'tel']]:[['Teléfono','tel',P.telf,'tel'],['WhatsApp','whatsapp',P.whatsapp,'tel']]),['Email','email',P.email,'email'],['DNI','dni',P.dni,'text'],['Cumpleaños','cumple',P.cumple,'date']].map(([l,kk,v,t])=>`<label class="fp-f fp-in"><span>${l}</span><input type="${t}" data-k="${kk}" value="${escH(v||'')}"></label>`).join('');}
     else{const H=String(P.historial||''),v=k==='notas'?P.notas:histPre!==null?H.replace(/\s+$/,'').slice(histPre.length).replace(/^\s+/,''):H;
