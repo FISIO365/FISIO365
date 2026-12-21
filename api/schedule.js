@@ -7578,6 +7578,13 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           // Extraordinarios marcados (para la vista «Sin extraordinarios»); un ingreso del banco que ya no cuenta no se resta
           try { const noCuenta = new Set(Object.values(X.listaX || {}).flat().filter(x => x.banco && !x.cuenta).map(x => 'm:' + x.id));
             out.extraord = (await require('./_ingresos_extra').extraords()).filter(e => !(e.tipo === 'in' && noCuenta.has(e.clave))); } catch (e) { out.extraord = []; }
+          try { // TEMPORAL: comparación fisios sep-nov 2026
+            const D = '2026-09-01', H = '2026-11-30', precios = Object.fromEntries(((await conf().catch(() => CONF_DEF)).listas.conceptos || []).map(c => [c.n, c.p]));
+            const [V, R] = await Promise.all([vendidoPorFisio(D, H).catch(e => ({ err: e.message })), rendimiento(D, H, true, { dinero: true, desdeCobros: HOLDED_DESDE, cobros: HOLDED_KEY ? (pacT, ya) => cobrosHolded(pacT, ya, HOLDED_DESDE, H) : null, precios }).catch(e => ({ err: e.message }))]);
+            const lim = o => JSON.stringify(o, (k, v) => (k === 'dias' || k === 'detalle' || k === 'sinLista' || k === 'lista') ? undefined : v);
+            const sv = lim(V); for (let i = 0; i < sv.length; i += 1500) console.log('COMPF V' + i, sv.slice(i, i + 1500));
+            const sr = lim(R); for (let i = 0; i < sr.length; i += 1500) console.log('COMPF R' + i, sr.slice(i, i + 1500));
+          } catch (e) { console.log('COMPF err', e.message); }
           return res.status(200).json(out); }
         catch (e) { _gasH = { t: 0, v: null }; return res.status(200).json({ ok: false, error: /40[13]/.test(e.message) ? 'la clave de Holded todavía no tiene permiso para leer las cuentas bancarias' : e.message }); }
       }
