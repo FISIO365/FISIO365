@@ -1399,6 +1399,9 @@ async function talleresTodos() {
 const tallerCuando = T => { const d = new Date(T.fecha + 'T12:00:00'), D = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][d.getDay()], M = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][d.getMonth()]; return `${D} ${d.getDate()} de ${M} de ${d.getFullYear()}${T.hora ? ', ' + (T.fin ? 'de ' + T.hora + ' a ' + T.fin : 'a las ' + T.hora) : ''}`; };
 // Apuntados: pagos de Stripe de ese taller + los datos que rellenaron después
 const _tallerCache = {};
+// Enlace firmado a la encuesta previa (los datos de cada persona) para quien se apunta desde el panel
+const tallerFirmaEnc = (id, sid) => require('crypto').createHmac('sha256', String(process.env.AIRTABLE_TOKEN || 'fisio365')).update('taller-enc:' + id + ':' + sid).digest('hex').slice(0, 12);
+const tallerUrlEnc = (id, sid) => `${APPU()}/taller/${id}-enc-${sid}-${tallerFirmaEnc(id, sid)}`;
 async function tallerInscritos(T, fresco) {
   const c = _tallerCache[T.id]; if (!fresco && c && Date.now() - c.t < 60e3) return c.v;
   const I = (await ajuste('taller_insc_' + T.id, {})) || {}, cents = Math.round(Number(T.precio) * 100) || 1, L = {};
@@ -4815,10 +4818,14 @@ module.exports = async function handler(req, res) {
   }
   if (action === 'taller-datos') { // datos de las personas apuntadas a un taller (tras pagar)
     const q = req.body || {}, id = String(q.t || ''), sid = String(q.s || '');
-    if (!/^[a-z0-9-]{3,40}$/.test(id) || !/^cs_[A-Za-z0-9_]+$/.test(sid) || !Array.isArray(q.personas)) return res.status(400).json({ ok: false });
-    const ses = await stripeApi('checkout/sessions/' + sid).catch(() => null);
-    if (!ses || ses.payment_status !== 'paid' || (ses.metadata || {}).taller !== id) return res.status(400).json({ ok: false });
-    const KI = 'taller_insc_' + id, I = (await ajuste(KI, {})) || {}, x = I[sid] || { n: q.personas.length, cuando: new Date().toISOString() };
+    const cen = /^cen_\d+$/.test(sid);
+    if (!/^[a-z0-9-]{3,40}$/.test(id) || !(cen || /^cs_[A-Za-z0-9_]+$/.test(sid)) || !Array.isArray(q.personas)) return res.status(400).json({ ok: false });
+    if (cen) { if (String(q.k || '') !== tallerFirmaEnc(id, sid)) return res.status(400).json({ ok: false }); _aj = { t: 0, v: null }; }
+    else { const ses = await stripeApi('checkout/sessions/' + sid).catch(() => null);
+      if (!ses || ses.payment_status !== 'paid' || (ses.metadata || {}).taller !== id) return res.status(400).json({ ok: false }); }
+    const KI = 'taller_insc_' + id, I = (await ajuste(KI, {})) || {};
+    if (cen && !I[sid]) return res.status(400).json({ ok: false });
+    const x = I[sid] || { n: q.personas.length, cuando: new Date().toISOString() };
     const t = (v, m) => String(v || '').trim().slice(0, m);
     x.personas = q.personas.slice(0, 10).map(p => ({ nombre: t(p.nombre, 120), tel: t(p.tel, 30), nac: /^\d{4}-\d{2}-\d{2}$/.test(p.nac || '') ? p.nac : '', exp: t(p.exp, 40), nota: t(p.nota, 500) }));
     I[sid] = x; await guardarAjuste(KI, I, 'taller'); delete _tallerCache[id];
@@ -4833,8 +4840,8 @@ module.exports = async function handler(req, res) {
   }
   if (action === 'taller-pagar') { // /taller/<id>: pago de plazas de un taller (cada uno elige cuántas, hasta llenar el aforo)
     const TALLERES = {}; (await talleresTodos()).forEach(x => { TALLERES[x.id] = { id: x.id, nombre: (x.tipo === 'curso' ? 'Curso: ' : 'Taller: ') + x.titulo, cuando: tallerCuando(x), fin: x.fecha, precio: Math.round(Number(x.precio) * 100), plazas: Number(x.plazas) || 1, desde: x.desde || '2026-11-01', activo: x.activo !== false, raw: x }; });
-    const t0 = String(req.query.t || ''), mOk = t0.match(/^([a-z0-9-]+?)-ok(?:-(cs_[A-Za-z0-9_]+))?$/), mLi = t0.match(/^([a-z0-9-]+?)-lista-([a-f0-9]{16})$/), mPa = t0.match(/^([a-z0-9-]+?)-pagar$/);
-    const id = mOk ? mOk[1] : mLi ? mLi[1] : mPa ? mPa[1] : t0, T = TALLERES[id], sid = mOk && mOk[2] ? mOk[2] : '', okPag = !!mOk;
+    const t0 = String(req.query.t || ''), mOk = t0.match(/^([a-z0-9-]+?)-ok(?:-(cs_[A-Za-z0-9_]+))?$/), mLi = t0.match(/^([a-z0-9-]+?)-lista-([a-f0-9]{16})$/), mPa = t0.match(/^([a-z0-9-]+?)-pagar$/), mEn = t0.match(/^([a-z0-9-]+?)-enc-(cen_\d+)-([a-f0-9]{12})$/);
+    const id = mOk ? mOk[1] : mLi ? mLi[1] : mPa ? mPa[1] : mEn ? mEn[1] : t0, T = TALLERES[id], sid = mOk && mOk[2] ? mOk[2] : mEn ? mEn[2] : '', okPag = !!mOk || !!mEn;
     const firmaT = x => require('crypto').createHmac('sha256', String(process.env.AIRTABLE_TOKEN || 'fisio365')).update('taller-lista:' + x).digest('hex').slice(0, 16);
     const KI = 'taller_insc_' + id;
     const pagina = (tit, txt, bt) => `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${tit}</title><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet"><style>body{margin:0;font-family:Poppins,sans-serif;background:#f6f1eb;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}.c{background:#fff;border-radius:24px;padding:30px 24px;max-width:420px;text-align:center}h1{font-size:22px;margin:0 0 10px;color:#1a1a1a}p{color:#5c4f47;line-height:1.6;font-size:15px}a{display:inline-block;margin-top:14px;background:#c2552e;color:#fff;text-decoration:none;font-weight:600;border-radius:99px;padding:13px 24px}</style></head><body><div class="c"><h1>${tit}</h1><p>${txt}</p>${bt || ''}</div></body></html>`;
@@ -4848,10 +4855,18 @@ module.exports = async function handler(req, res) {
     }
     // Tras pagar: datos de cada persona (nombre, teléfono, fecha de nacimiento y si hay algo a tener en cuenta)
     if (okPag) {
-      let ses = null; if (sid) ses = await stripeApi('checkout/sessions/' + sid).catch(() => null);
-      if (!ses || ses.payment_status !== 'paid' || (ses.metadata || {}).taller !== id) return res.status(200).send(pagina('¡Plaza reservada!', `Te esperamos el ${T.cuando} en FISIO365 (Gran de Sant Andreu 163, Barcelona). Trae ropa cómoda y una esterilla. Cualquier duda: 672 89 39 49.`));
-      const n = Math.max(1, Math.round((ses.amount_total || 0) / T.precio)), I = (await ajuste(KI, {})) || {}, ya = I[sid];
-      const cf = (ses.custom_fields || []).find(x => x.key === 'nombre'), pag = (cf && cf.text && cf.text.value) || (ses.customer_details || {}).name || '', tel = (ses.customer_details || {}).phone || '';
+      let ses = null, n, I, ya, pag, tel;
+      const reservada = () => res.status(200).send(pagina('¡Plaza reservada!', `Te esperamos el ${T.cuando} en FISIO365 (Gran de Sant Andreu 163, Barcelona). Trae ropa cómoda y una esterilla. Cualquier duda: 672 89 39 49.`));
+      if (mEn) { // apuntado desde el panel: enlace firmado, sin pago de Stripe
+        if (mEn[3] !== tallerFirmaEnc(id, sid)) return res.status(404).send(pagina('No encontrado', 'Este enlace no es válido.'));
+        _aj = { t: 0, v: null }; I = (await ajuste(KI, {})) || {}; ya = I[sid]; if (!ya) return reservada();
+        n = Math.max(1, Number(ya.n) || 1); pag = ya.pagador || ''; tel = ya.tel || '';
+      } else {
+      if (sid) ses = await stripeApi('checkout/sessions/' + sid).catch(() => null);
+      if (!ses || ses.payment_status !== 'paid' || (ses.metadata || {}).taller !== id) return reservada();
+      n = Math.max(1, Math.round((ses.amount_total || 0) / T.precio)); I = (await ajuste(KI, {})) || {}; ya = I[sid];
+      const cf = (ses.custom_fields || []).find(x => x.key === 'nombre'); pag = (cf && cf.text && cf.text.value) || (ses.customer_details || {}).name || ''; tel = (ses.customer_details || {}).phone || '';
+      }
       if (!ya) { I[sid] = { n, pagador: pag, email: (ses.customer_details || {}).email || '', tel, cuando: new Date().toISOString(), personas: [] }; await guardarAjuste(KI, I, 'taller'); }
       const P = (ya && ya.personas && ya.personas.length ? ya.personas : []);
       const e = escHtml, campo = (k, q) => `<div class="p"><b>${n > 1 ? 'Persona ' + (k + 1) + (k === 0 ? ' (tú)' : '') : 'Tus datos'}</b>
@@ -4865,7 +4880,7 @@ module.exports = async function handler(req, res) {
         ${Array.from({ length: n }, (_, k) => campo(k, P[k])).join('')}<p id="er" style="display:none;color:#b42318;font-size:13px;text-align:center;margin:8px 0 0">No se ha podido enviar. Prueba otra vez o escríbenos al 672 89 39 49.</p><button type="submit">Enviar</button><small>Solo los usa el equipo de FISIO365 para organizar el taller.</small></form>
         <div class="ok" id="ok"><h1>¡Listo!</h1><p>Te esperamos el ${e(T.cuando)} en FISIO365 (Gran de Sant Andreu 163). Trae ropa cómoda y una esterilla.<br>Cualquier duda: 672 89 39 49.</p></div></div>
         <script>document.getElementById('f').onsubmit=async function(ev){ev.preventDefault();var b=this.querySelector('button');b.disabled=true;b.textContent='Enviando…';var ps=[].map.call(document.querySelectorAll('.p'),function(p){var g=function(n){return p.querySelector('[name='+n+']').value.trim();},x=p.querySelector('input[type=radio]:checked');return {nombre:g('nombre'),tel:g('tel'),nac:g('nac'),exp:x?x.value:'',nota:g('nota')};});
-        try{var r=await (await fetch('/api/schedule?action=taller-datos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:${JSON.stringify(id)},s:${JSON.stringify(sid)},personas:ps})})).json();if(!r.ok)throw 0;this.style.display='none';document.getElementById('ok').style.display='block';window.scrollTo(0,0);}catch(e){b.disabled=false;b.textContent='Enviar';var m=document.getElementById('er');m.style.display='block';}};</script></body></html>`);
+        try{var r=await (await fetch('/api/schedule?action=taller-datos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:${JSON.stringify(id)},s:${JSON.stringify(sid)},k:${JSON.stringify(mEn ? mEn[3] : '')},personas:ps})})).json();if(!r.ok)throw 0;this.style.display='none';document.getElementById('ok').style.display='block';window.scrollTo(0,0);}catch(e){b.disabled=false;b.textContent='Enviar';var m=document.getElementById('er');m.style.display='block';}};</script></body></html>`);
     }
     const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
     if (hoy > T.fin) { // enlace de un taller pasado: si hay otra edición del mismo, se manda allí
@@ -6868,7 +6883,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
         }
         if (action === 'seg-agenda-talleres') { // Talleres y cursos con quién se ha apuntado
           const L = (await talleresTodos()).slice().sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
-          const out = []; for (const T of L) { const ins = await tallerInscritos(T, true).catch(() => ({ total: 0, lista: [] })); out.push(Object.assign({}, T, { url: `${APPU()}/taller/${T.id}`, inscritos: ins.lista, total: ins.total })); }
+          const out = []; for (const T of L) { const ins = await tallerInscritos(T, true).catch(() => ({ total: 0, lista: [] })); out.push(Object.assign({}, T, { url: `${APPU()}/taller/${T.id}`, inscritos: (ins.lista || []).map(x => /^cen_\d+$/.test(x.sid || '') ? Object.assign({}, x, { enc: tallerUrlEnc(T.id, x.sid) }) : x), total: ins.total })); }
           _aj = { t: 0, v: null }; const AI = (await ajuste('atlas_interesados', {})) || {};
           const atlas = Object.keys(AI).map(id => Object.assign({ id }, AI[id])).sort((a, b) => String(b.cuando).localeCompare(String(a.cuando)));
           const TI = (await ajuste('taller_interesados', {})) || {};
@@ -7261,7 +7276,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
             await new Promise(r => setTimeout(r, 400));
             _aj = { t: 0, v: null }; const V = (await ajuste(KI, {})) || {};
             const ok = q.quitar ? !V[q.quitar] : q.pagado ? !!(V[q.pagado] && V[q.pagado].centro && V[q.pagado].centro.pagadoEl) : !!V[clave];
-            if (ok) { delete _tallerCache[T.id]; return res.status(200).json({ ok: true }); }
+            if (ok) { delete _tallerCache[T.id]; return res.status(200).json(clave ? { ok: true, enc: tallerUrlEnc(T.id, clave), clave } : { ok: true }); }
           }
           return res.status(200).json({ ok: false, error: 'No se ha podido guardar, prueba otra vez' });
         }
