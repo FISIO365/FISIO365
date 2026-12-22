@@ -214,7 +214,7 @@ async function resumenBanco() { const D = await db();
 
 // Sugerencias para un movimiento: con qué gasto o facturas casa
 const dias = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
-const palabras = s => normCon(s).split(' ').filter(w => w.length > 3 && !/^(S ?L|SLU|SOCIEDAD|LIMITADA|ESPANA|IBERIA|SERVICIOS|GRUPO|RECIBO|COMPRA|TARJETA|TRANSFERENCIA|ADEUDO|PAGO)$/.test(w));
+const palabras = s => normCon(s).split(' ').filter(w => w.length > 3 && !/^(S ?L|SLU|SOCIEDAD|LIMITADA|ESPANA|IBERIA|SERVICIOS|GRUPO|RECIBO|COMPRA|TARJETA|TRANSFERENCIA|ADEUDO|PAGO|COMPANY|LIMITED|CORP|GMBH)$/.test(w));
 const ES_TPV = /\b(TPV|LIQUIDACION|LIQ|DATAFONO|ABONO TARJETAS|REMESA TARJ|COMERCIO|VENTAS? TARJ)/;
 const ES_TARJ = s => /tarjeta|tpv|dat[aá]fono|bizum/i.test(String(s || ''));
 async function sugerencias(id) {
@@ -386,6 +386,12 @@ async function movsParaGasto(gid, q) { const D = await db();
   else { P.push(-Math.abs(g.total), g.fecha); w.push(`abs(importe - $1::numeric) <= greatest(1, abs($1::numeric) * 0.03) and fecha between ($2::date - 120) and ($2::date + 120)`); }
   const L = (await D.query(`select id, cuenta, fecha::text fecha, concepto, importe::float importe from fac_movimientos where ${w.join(' and ')} order by fecha desc limit 60`, P)).rows;
   const pw = palabras((g.proveedor || {}).nombre || '');
+  // Además, los cargos con el nombre del proveedor aunque el importe no cuadre (la factura leída sin el envío o el IVA,
+  // en otra moneda, pagada en dos veces…): «The Super Patch Company» encuentra «Superpatch»
+  if (!(q && String(q).trim()) && pw.length) { const ya = new Set(L.map(m => m.id));
+    const N = (await D.query(`select id, cuenta, fecha::text fecha, concepto, importe::float importe from fac_movimientos where estado='pendiente' and importe < 0 and fecha between ($1::date - 90) and ($1::date + 90) and upper(regexp_replace(concepto, '[^A-Za-z0-9]', '', 'g')) like any($2) order by fecha desc limit 40`,
+      [g.fecha, pw.map(x => '%' + x.replace(/[^A-Z0-9]/g, '') + '%')])).rows;
+    N.forEach(m => { if (!ya.has(m.id)) L.push(m); }); }
   L.forEach(m => { const c = normCon(m.concepto); m.exacto = Math.abs(Math.abs(m.importe) - Math.abs(g.total)) < 0.011; m.prov = pw.some(x => c.includes(x)); m.dias = Math.abs(dias(m.fecha, g.fecha));
     m.punt = (m.exacto ? 50 : 0) + (m.prov ? 40 : 0) - Math.min(m.dias, 120) / 3; });
   L.sort((a, b) => b.punt - a.punt);
