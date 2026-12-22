@@ -359,6 +359,13 @@
       "dest": "/public/xanara/$1"
     },
     {
+      "src": "/navidad/?",
+      "headers": {
+        "Cache-Control": "no-cache"
+      },
+      "dest": "/public/navidad.html"
+    },
+    {
       "src": "/privacidad",
       "dest": "/public/privacidad.html"
     },

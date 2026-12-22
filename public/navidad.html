@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Feliz Navidad · FISIO365</title>
+<meta name="description" content="Agita la bola de nieve: tenemos un mensaje para ti.">
+<meta property="og:title" content="Feliz Navidad de parte de FISIO365">
+<meta property="og:description" content="Agita la bola de nieve: tenemos un mensaje para ti.">
+<meta property="og:image" content="https://app.fisioterapia365.com/img/navidad-og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="1200">
+<meta name="theme-color" content="#f6f0e8">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="/img/navidad-equipo.webp">
+<style>
+:root{--c:#c2552e;--cr:#f6f0e8;--ink:#2b211d;--suave:#8a776c}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--cr);color:var(--ink);font:16px/1.55 Poppins,system-ui,sans-serif;overflow-x:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+main{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:calc(26px + env(safe-area-inset-top)) 22px calc(30px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;justify-content:center}
+.marca{font-weight:500;font-size:13px;letter-spacing:.02em;color:var(--suave)}.marca b{color:var(--c);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* La bola */
+.bola{position:relative;width:min(84vw,400px);margin-top:26px;cursor:pointer;transform-origin:50% 88%}
+.bola.mueve{animation:mueve .6s cubic-bezier(.36,.07,.19,.97)}
+@keyframes mueve{15%{transform:rotate(-5deg) translateX(-6px)}35%{transform:rotate(4deg) translateX(5px)}55%{transform:rotate(-3deg)}75%{transform:rotate(1.5deg)}100%{transform:none}}
+.esf{position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:radial-gradient(120% 90% at 50% 18%,#e48a63 0%,#cf6740 48%,#a9431f 100%);box-shadow:0 0 0 2px rgba(255,255,255,.75),0 0 0 3px rgba(194,85,46,.25),0 30px 60px -20px rgba(120,45,15,.45);isolation:isolate}
+.esf img{position:absolute;left:50%;bottom:12%;width:80%;height:auto;transform:translateX(-50%);z-index:1;filter:drop-shadow(0 6px 10px rgba(60,20,5,.25))}
+.suelo{position:absolute;left:-10%;right:-10%;bottom:-27%;height:50%;border-radius:50%;background:radial-gradient(70% 60% at 50% 30%,#fffdfb 0%,#f5ece4 70%,#eadbd0 100%);z-index:2;box-shadow:0 -2px 0 rgba(255,255,255,.6) inset}
+canvas{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.cristal{position:absolute;inset:0;border-radius:50%;z-index:4;pointer-events:none;background:radial-gradient(38% 26% at 30% 18%,rgba(255,255,255,.55),rgba(255,255,255,0) 70%),radial-gradient(60% 60% at 75% 85%,rgba(255,255,255,0) 60%,rgba(255,255,255,.18) 80%,rgba(255,255,255,0) 95%),radial-gradient(closest-side,rgba(255,255,255,0) 86%,rgba(255,255,255,.28) 97%,rgba(255,255,255,.5) 100%)}
+.cristal::after{content:"";position:absolute;left:14%;top:12%;width:10%;height:22%;border-radius:50%;border-left:3px solid rgba(255,255,255,.55);transform:rotate(28deg);filter:blur(.4px)}
+.base{position:relative;width:78%;margin:-9% auto 0;z-index:5}
+.base svg{display:block;width:100%;height:auto}
+.base span{position:absolute;left:0;right:0;top:50%;transform:translateY(-38%);text-align:center;font:500 clamp(13px,3.6vw,16px)/1 Poppins,sans-serif;color:#fbefe6;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 16%}
+
+/* Pista */
+.pista{margin-top:26px;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--suave);transition:opacity .6s}
+.pista svg{width:24px;height:24px;fill:none;stroke:var(--c);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;animation:vib 1.8s ease-in-out infinite;transform-origin:50% 60%}
+@keyframes vib{0%,60%,100%{transform:none}66%{transform:rotate(-12deg)}72%{transform:rotate(10deg)}78%{transform:rotate(-8deg)}84%{transform:rotate(5deg)}}
+.pista.fuera{opacity:0;pointer-events:none}
+.pista.no{display:none}
+
+/* Mensaje */
+.msj{display:none;margin-top:30px;text-align:center;max-width:420px;animation:sale 1.3s ease both}
+.msj.si{display:block}
+@keyframes sale{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.msj h1{font:600 clamp(38px,11vw,52px)/1.1 Caveat,cursive;color:var(--c);padding-bottom:4px}
+.msj p{margin-top:12px;font-size:15.5px;line-height:1.75;color:#4a3d36}
+.msj .firma{margin-top:16px;font:500 24px/1.2 Caveat,cursive;color:var(--ink)}
+.resp{display:inline-flex;align-items:center;gap:9px;margin-top:24px;padding:12px 22px;border:1.5px solid var(--c);border-radius:999px;color:var(--c);font:500 15px Poppins,sans-serif;text-decoration:none;background:#fff}
+.resp svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.resp:active{background:#fbeee6}
+</style>
+</head>
+<body>
+<main>
+ <div class="marca"><b>FISIO365</b> · Fisioterapia avanzada</div>
+
+ <div class="bola" id="bola" role="button" tabindex="0" aria-label="Bola de nieve: agítala o tócala">
+  <div class="esf">
+   <img src="/img/navidad-equipo.webp" alt="El equipo de FISIO365" width="720" height="720">
+   <div class="suelo"></div>
+   <canvas id="nieve"></canvas>
+   <div class="cristal"></div>
+  </div>
+  <div class="base">
+   <svg viewBox="0 0 300 74" aria-hidden="true">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b44b26"/><stop offset="1" stop-color="#8d3517"/></linearGradient></defs>
+    <path d="M20 8 H280 Q288 8 289 16 L298 62 Q300 72 290 72 H10 Q0 72 2 62 L11 16 Q12 8 20 8 Z" fill="url(#g)"/>
+    <path d="M24 14 H276" stroke="rgba(255,255,255,.22)" stroke-width="1.5" stroke-linecap="round"/>
+   </svg>
+   <span id="para">Para ti</span>
+  </div>
+ </div>
+
+ <div class="pista" id="pista">
+  <svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/><path d="M3.5 9c-.8 1.9-.8 4.1 0 6M20.5 9c.8 1.9.8 4.1 0 6"/></svg>
+  <span id="pistaT">Agita el móvil o toca la bola</span>
+ </div>
+
+ <div class="msj" id="msj" aria-live="polite">
+  <h1 id="tit">¡Feliz Navidad!</h1>
+  <p id="txt">Gracias por dejarnos cuidarte este año. Que 2027 venga con mucha salud, muchas ganas de moverte y nada que te duela.</p>
+  <div class="firma" id="firma">El equipo de FISIO365</div>
+  <a class="resp" id="resp" href="https://wa.me/34672893949"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg><span id="respT">Responder por WhatsApp</span></a>
+ </div>
+</main>
+
+<script>
+{
+ // Nombre e idioma: /navidad?n=Marta&l=ca
+ const Q=new URLSearchParams(location.search);
+ const nom=(Q.get('n')||'').replace(/[<>]/g,'').trim().slice(0,30);
+ const L={es:{para:'Para ',ti:'Para ti',pista:'Agita el móvil o toca la bola',fel:'¡Feliz Navidad',txt:'Gracias por dejarnos cuidarte este año. Que 2027 venga con mucha salud, muchas ganas de moverte y nada que te duela.',firma:'El equipo de FISIO365',resp:'Responder por WhatsApp',wa:'¡Feliz Navidad a vosotros también!'},
+  ca:{para:'Per a ',ti:'Per a tu',pista:'Remena el mòbil o toca la bola',fel:'Bon Nadal',txt:'Gràcies per deixar-nos cuidar-te aquest any. Que el 2027 vingui amb molta salut, moltes ganes de moure’t i res que et faci mal.',firma:"L’equip de FISIO365",resp:'Respondre per WhatsApp',wa:'Bon Nadal a vosaltres també!'},
+  en:{para:'For ',ti:'For you',pista:'Shake your phone or tap the globe',fel:'Merry Christmas',txt:'Thank you for letting us look after you this year. May 2027 bring you lots of health, lots of energy to move and nothing that hurts.',firma:'The FISIO365 team',resp:'Reply on WhatsApp',wa:'Merry Christmas to you too!'}};
+ const lg=L[Q.get('l')]?Q.get('l'):'es',T=L[lg];
+ const $=i=>document.getElementById(i);
+ $('para').textContent=nom?T.para+nom:T.ti;
+ $('pistaT').textContent=T.pista;
+ $('tit').textContent=T.fel+(nom?', '+nom:'')+'!';
+ $('txt').textContent=T.txt;$('firma').textContent=T.firma;$('respT').textContent=T.resp;
+ $('resp').href='https://wa.me/34672893949?text='+encodeURIComponent(T.wa);
+ document.documentElement.lang=lg;
+
+ // Nieve
+ const cv=$('nieve'),cx=cv.getContext('2d'),bola=$('bola');
+ let W=0,R=0,dpr=1;
+ const N=230,F=[];
+ // la nieve del suelo es una elipse (como .suelo): centro 1,02·W, radios 0,6·W y 0,25·W
+ const suelo=x=>{const dx=(x-W/2)/(W*0.6);return W*1.02-W*0.25*Math.sqrt(Math.max(0,1-dx*dx))-1;};
+ const dentro=(x,y)=>{const dx=x-W/2,dy=y-W/2;return dx*dx+dy*dy<(R-3)*(R-3);};
+ const tam=()=>{const w=cv.clientWidth;if(!w)return;const v=W;dpr=Math.min(2,window.devicePixelRatio||1);cv.width=w*dpr;cv.height=w*dpr;W=w;R=w/2;cx.setTransform(dpr,0,0,dpr,0,0);
+  if(!v){for(let i=0;i<N;i++){const x=W*(0.12+Math.random()*0.76);F.push({x,y:suelo(x)-Math.random()*3,vx:0,vy:0,r:0.9+Math.random()*Math.random()*2.6,p:true,o:0.75+Math.random()*0.25,ph:Math.random()*6.28});}}
+  else{const k=W/v;F.forEach(f=>{f.x*=k;f.y*=k;});}};
+ new ResizeObserver(tam).observe(cv);
+ let gx=0,ultimo=0,agitado=false,mostrado=false,t0=performance.now();
+ const sacude=(f)=>{f=Math.min(1.6,f||1);ultimo=performance.now();
+  F.forEach(p=>{p.p=false;const a=Math.random()*Math.PI*2,m=(140+Math.random()*260)*f*(W/360);p.vx+=Math.cos(a)*m;p.vy+=-Math.abs(Math.sin(a))*m*1.25-60*f;});
+  bola.classList.remove('mueve');void bola.offsetWidth;bola.classList.add('mueve');
+  if(navigator.vibrate)try{navigator.vibrate(25);}catch(e){}
+  if(!agitado){agitado=true;$('pista').classList.add('fuera');}};
+ const paso=(t)=>{const dt=Math.min(0.033,(t-t0)/1000);t0=t;
+  if(W){cx.clearRect(0,0,W,W);let quietos=0;
+   for(const p of F){
+    if(!p.p){const g=26*(W/360)*(0.55+p.r*0.25),dr=2.2;
+     p.vy+=g*dt;p.vx+=gx*12*(W/360)*dt;p.vx-=p.vx*dr*dt;p.vy-=p.vy*dr*dt;
+     const sw=Math.sin(t/700+p.ph)*6*(W/360);
+     p.x+=(p.vx+sw)*dt;p.y+=p.vy*dt;
+     if(!dentro(p.x,p.y)){const dx=p.x-W/2,dy=p.y-W/2,d=Math.hypot(dx,dy)||1,nx=dx/d,ny=dy/d,lim=R-3;p.x=W/2+nx*lim;p.y=W/2+ny*lim;const vn=p.vx*nx+p.vy*ny;if(vn>0){p.vx-=1.5*vn*nx;p.vy-=1.5*vn*ny;}}
+     const s=suelo(p.x);if(p.y>=s&&p.vy>=0){p.y=s-Math.random()*1.5;if(Math.hypot(p.vx,p.vy)<70*(W/360)){p.p=true;p.vx=p.vy=0;}else{p.vy*=-0.2;p.vx*=0.5;}}
+    }else quietos++;
+    cx.globalAlpha=p.o;cx.beginPath();cx.arc(p.x,p.y,p.r*(W/360),0,6.2832);cx.fillStyle='#fff';cx.fill();}
+   cx.globalAlpha=1;
+   if(agitado&&!mostrado&&(quietos>N*0.7||t-ultimo>5200)&&t-ultimo>2200){mostrado=true;$('pista').classList.add('no');$('msj').classList.add('si');setTimeout(()=>{try{$('msj').scrollIntoView({behavior:'smooth',block:'nearest'});}catch(e){}},500);}}
+  requestAnimationFrame(paso);};
+ requestAnimationFrame(paso);
+
+ // Tocar la bola (y pedir permiso al iPhone para leer el movimiento)
+ let pedido=false;
+ const pedir=()=>{if(pedido)return;pedido=true;try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().catch(()=>{});}catch(e){}};
+ bola.addEventListener('click',()=>{pedir();sacude(1);});
+ bola.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sacude(1);}});
+ document.addEventListener('touchend',pedir,{once:true});
+ // Agitar el móvil
+ let prev=null,cool=0;
+ window.addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
+  gx=Math.max(-1,Math.min(1,(a.x||0)/9.8*(/iPhone|iPad|Macintosh/.test(navigator.userAgent)?1:-1)));
+  if(prev){const j=Math.abs(a.x-prev.x)+Math.abs(a.y-prev.y)+Math.abs(a.z-prev.z),n=performance.now();if(j>14&&n-cool>260){cool=n;sacude(j/22);}}
+  prev={x:a.x,y:a.y,z:a.z};});
+}
+</script>
+</body>
+</html>
