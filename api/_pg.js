@@ -398,7 +398,30 @@ async function deshacerCambio(n) {
   const st = res && res.status, j = res && typeof res.json === 'function' ? await res.clone().json().catch(() => ({})) : {};
   if (st && st >= 300) return { ok: false, error: (j.error && j.error.message) || 'No se ha podido deshacer' };
   await db().query('update cambios set deshecho = clock_timestamp() where n = $1', [n]);
-  return { ok: true };
+  const arrastra = await deshacerArrastrados(x).catch(e => { console.error('[deshacer arrastrados]', e.message); return 0; });
+  return { ok: true, arrastrados: arrastra };
+}
+// Al deshacer una cancelación o un «Por reagendar» de una cita, también se deshace lo que se creó en ese momento
+// para ese paciente (el seguimiento «Hay que llamarle», el motivo y el cambio de etapa del paciente). Si no,
+// la ficha seguiría diciendo que hay que llamarle aunque la cita vuelva a estar en pie.
+const T_CIT = 'tblTPlcuiSjQngkaD', T_SEG = 'tblu9YxiktpAh5w87', T_LLA = 'tbla5rZTwMkMpAiaI', T_PAC = 'tbldBVgClS4HY2mOJ';
+async function deshacerArrastrados(x) {
+  if (x.tabla !== T_CIT || x.accion !== 'editar') return 0;
+  const antes = jsonDe(x.antes) || {}, desp = jsonDe(x.despues) || {}, txt = v => String(Array.isArray(v) ? v[0] : (v && v.name) || v || '').toUpperCase();
+  const quita = e => /CANCEL|REAGENDAR|NO ASISTI|PERDIDA/.test(e);
+  if (!quita(txt(desp.ESTADO)) || quita(txt(antes.ESTADO))) return 0;
+  const pid = (desp['RELACIÓN - CITA'] || antes['RELACIÓN - CITA'] || [])[0];
+  if (!pid) return 0;
+  const r = await db().query("select n, tabla, id, accion, antes, despues from cambios where n > $1 and deshecho is null and t between $2::timestamptz and $2::timestamptz + interval '5 minutes' and tabla = any($3) order by n desc", [x.n, x.t, [T_SEG, T_LLA, T_PAC]]);
+  let k = 0;
+  for (const c of r.rows) {
+    const F = jsonDe(c.despues) || jsonDe(c.antes) || {};
+    const suyo = c.tabla === T_PAC ? c.id === pid : (F.PACIENTE || []).includes(pid);
+    if (!suyo || !['crear', 'editar'].includes(c.accion)) continue;
+    const s = await deshacerCambio(Number(c.n)).catch(() => ({ ok: false }));
+    if (s.ok) k++;
+  }
+  return k;
 }
 async function escribir(tb, metodo, body, idUrl) {
   const D = db(), typecast = !!body.typecast, unico = !!(body.fields && !body.records);
