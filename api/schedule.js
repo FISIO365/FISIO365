@@ -9532,6 +9532,12 @@ ${fuera ? `<p style="font-size:13px;color:#9a3d1d">${fuera} facturas de gastos n
       const x = await at(`${FACTURAS_TABLE}/${q.facturaId}`); if (x.error || (x.fields || {})['PacienteId'] !== pac) return res.status(404).json({ ok: false });
       const d = await at(`${FACTURAS_TABLE}/${q.facturaId}`, { method: 'PATCH', body: JSON.stringify({ fields: { 'SESIONES PAGA': n || null } }) }); global._sesPac = {};
       return res.status(200).json({ ok: !d.error, error: d.error && (d.error.message || d.error) }); }
+    if (q.sinPack) { // «Al final no coge el pack»: lo pagado del pack a medias cuenta como sesiones sueltas y deja de pedir lo que falta
+      if (!/^rec[A-Za-z0-9]{14}$/.test(q.sinPack)) return res.status(400).json({ ok: false });
+      const n = Math.round(Number(q.n)); if (!(n >= 0 && n <= 40)) return res.status(400).json({ ok: false, error: 'Número no válido' });
+      const pk = (await packAMedias(pac).catch(() => [])).find(x => x.grupo === q.sinPack); if (!pk) return res.status(404).json({ ok: false, error: 'Ese pack ya no está a medias' });
+      const d = await at(`${FACTURAS_TABLE}/${q.sinPack}`, { method: 'PATCH', body: JSON.stringify({ fields: { 'PACK TOTAL': pk.pagado, 'SESIONES PAGA': n || null } }) }); global._sesPac = {};
+      return res.status(200).json({ ok: !d.error, error: d.error && (d.error.message || d.error) }); }
     if (q.enPack !== undefined) { // «Va dentro de un pack»: ese cobro ya lo cubre un pack, sus sesiones no cuentan aparte
       if (!/^rec[A-Za-z0-9]{14}$/.test(q.facturaId || '')) return res.status(400).json({ ok: false });
       const x = await at(`${FACTURAS_TABLE}/${q.facturaId}`); if (x.error || (x.fields || {})['PacienteId'] !== pac) return res.status(404).json({ ok: false });
