@@ -225,8 +225,12 @@ async function sugerencias(id) {
     G.forEach(g => { const pal = palabras(g.proveedor.nombre); const nombre = pal.some(w => con.includes(w)); S.push({ tipo: 'gasto', ids: [g.id], seguro: nombre || G.length === 1 && Math.abs(dias(m.fecha, g.fecha)) <= 5, txt: `${g.proveedor.nombre} · ${g.numero || g.concepto || g.categoria}`, fecha: g.fecha, total: g.total }); });
     // Plantilla: el mismo concepto ya se concilió antes con un gasto → mismo proveedor y categoría
     const prev = (await D.query(`select m.concepto, g.proveedor, g.categoria, g.actividad, (select coalesce(max((x->>'tipo')::numeric),0) from jsonb_array_elements(g.impuestos) x)::float iva, g.irpf_tipo::float irpf_tipo, g.concepto gcon from fac_movimientos m join fac_gastos g on g.pago->>'mov' = m.id where m.estado='conciliado' and m.importe<0 order by m.fecha desc limit 400`)).rows;
-    const clave = con.replace(/\d+/g, '').split(' ').filter(Boolean).slice(0, 4).join(' ');
-    const pl = clave && prev.find(p => normCon(p.concepto).replace(/\d+/g, '').split(' ').filter(Boolean).slice(0, 4).join(' ') === clave);
+    // Clave del concepto sin las palabras del banco («ADEUDO A SU CARGO», «COMPRA TARJETA»…), que no dicen quién cobra:
+    // si no, cualquier adeudo se parecía a otro (Assessors 37 salía «como otras veces: Google»)
+    const VAC = new Set('ADEUDO A SU CARGO DE DEL LA EL EN POR CON RECIBO RECIBOS PAGO COMPRA TARJETA TRANSFERENCIA TRANSF N NUM REF DOMICILIACION DOMICILIADO CARGOS SEPA CORE B2B BIZUM ENVIADA RECIBIDA ASESORIA GESTORIA O CONSULTOR SL S L SA SLU SAU'.split(' '));
+    const claveDe = c => normCon(c).replace(/\d+/g, ' ').split(' ').filter((w, i, A) => w && !VAC.has(w) && A.indexOf(w) === i).slice(0, 2).join(' ');
+    const clave = claveDe(m.concepto);
+    const pl = clave.replace(/ /g, '').length >= 4 && prev.find(p => claveDe(p.concepto) === clave);
     var plantilla = pl ? { proveedor: pl.proveedor, categoria: pl.categoria, iva: pl.iva, irpf_tipo: pl.irpf_tipo, concepto: pl.gcon, actividad: pl.actividad } : null;
   } else {
     const act = cta.actividad || null;
