@@ -19833,8 +19833,8 @@ async function fxMov(id,listo){const r=await agPost('fac-banco-uno',{id}).catch(
   <button type="button" class="fxb-del">Borrar este movimiento</button>`);
  mm.querySelector('.hz-card').classList.add('fx-mod');
  // Borrar un movimiento (subido de más, de otra cuenta, un cargo que no es de la empresa…)
- mm.querySelector('.fxb-del').onclick=async e=>{if(!await pregunta(`¿Borramos este movimiento del banco (${fxSig(M.importe)} · ${M.concepto||'sin concepto'})?${M.estado==='conciliado'?' Se deshace también lo que tenía unido.':''} Si vuelves a subir el extracto, volverá a salir.`,{si:'Borrar',no:'Cancelar'}))return;
-  const b=e.currentTarget;b.disabled=true;const x=await agPost('fac-banco-borrar',{cuenta:M.cuenta,ids:[M.id]}).catch(()=>({}));if(!x.ok){b.disabled=false;toast('No se ha podido borrar',false);return;}mm.remove();toast('Movimiento borrado',true);listo&&listo();};
+ mm.querySelector('.fxb-del').onclick=async e=>{const b=e.currentTarget;if(!await pregunta(`¿Borramos este movimiento del banco (${fxSig(M.importe)} · ${M.concepto||'sin concepto'})?${M.estado==='conciliado'?' Se deshace también lo que tenía unido.':''} Si vuelves a subir el extracto, volverá a salir.`,{si:'Borrar',no:'Cancelar'}))return;
+  b.disabled=true;const x=await agPost('fac-banco-borrar',{cuenta:M.cuenta,ids:[M.id]}).catch(()=>({}));if(!x.ok){b.disabled=false;toast('No se ha podido borrar',false);return;}mm.remove();toast('Movimiento borrado',true);listo&&listo();};
  // La nota y «factura pedida» se guardan solas al cambiarlas (y al cerrar)
  const avI=mm.querySelector('.fxb-av'),pdI=mm.querySelector('.fxb-ped input');let avG=String(M.aviso||''),pdG=!!M.pedida,camb=false;
  const guardaNota=async()=>{const av=avI.value.trim(),pd=pdI?pdI.checked:pdG;if(av===avG&&pd===pdG)return;const x=await agPost('fac-banco-nota',{id,aviso:av,pedida:pd?(M.pedida||'1'):''}).catch(()=>({}));if(!x.ok){toast(x.error||'No se ha podido guardar la nota',false);return;}avG=av;pdG=pd;camb=true;listo&&listo();toast(pd&&!M.pedida?'Apuntado: factura pedida':'Nota guardada',true);};
