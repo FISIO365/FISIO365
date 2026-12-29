@@ -3195,7 +3195,7 @@ async function renderVoz(wrap,keep){
     <div class="asv-card"><div class="asv-h"><b>Los cursos de School</b><small>Sabe lo que explican los cursos de la bomba diamagnética, las ondas de choque, la radiofrecuencia, el Medkey y suelo pélvico, y se lo cuenta al paciente en palabras sencillas (sin consejos de salud).</small></div>
      <div class="asv-web">${r.cursos?(r.cursos.al?'<span>✓ Cargados</span>':'<span class="asv-mu">Hay cursos nuevos: dale a «Actualizar» en Conexión.</span>'):'<span class="asv-mu">Se cargan al darle a «Configurar» o «Actualizar» en Conexión.</span>'}</div></div>`;
    B.querySelectorAll('.asv-fe').forEach(b=>b.onclick=()=>faqEditar(+b.dataset.i));B.querySelector('.asv-add').onclick=()=>faqEditar(null);
-   B.querySelector('.asv-g').onclick=async e=>{e.currentTarget.disabled=true;await guarda({extra:B.querySelector('.asv-ex').value,mensaje:B.querySelector('.asv-msg').value},'Guardado: lo sabrá desde la próxima llamada');e.currentTarget.disabled=false;};
+   B.querySelector('.asv-g').onclick=async e=>{const _ct=e.currentTarget;e.currentTarget.disabled=true;await guarda({extra:B.querySelector('.asv-ex').value,mensaje:B.querySelector('.asv-msg').value},'Guardado: lo sabrá desde la próxima llamada');_ct.disabled=false;};
    B.querySelector('.asv-wl').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Leyendo…';const x=await agPost('voz-panel',{op:'web',quien:(fisioActual&&fisioActual.nombre)||''}).catch(()=>({}));
     if(x.ok){toast(`Web leída: ${x.paginas} páginas`,true);r.web={paginas:x.paginas,cuando:new Date().toISOString()};pinta();}else{b.disabled=false;b.textContent='Leer la web';toast(x.error||'No se ha podido leer',false);}};}
   else{const cp=(t,v)=>`<div class="asv-cp"><div><span>${t}</span><code>${escH(v)}</code></div><button type="button" data-v="${escH(v)}">Copiar</button></div>`;
@@ -3209,7 +3209,7 @@ async function renderVoz(wrap,keep){
      ${(r.herramientas||[]).map(h=>`<div class="asv-tool"><b>${escH(h.nombre)}</b><small>${escH(h.desc)}</small>${cp('URL (POST)',h.url)}<ul>${h.params.map(([n,d])=>`<li><code>${escH(n)}</code> ${escH(d)}</li>`).join('')}</ul></div>`).join('')}
     </details>`;
    B.querySelectorAll('.asv-cp button').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.v);toast('Copiado',true);}catch(e){toast('No se ha podido copiar',false);}});
-   B.querySelector('.asv-ng').onclick=async e=>{const v=B.querySelector('.asv-num').value.replace(/[^\d+]/g,'');if(v&&v.replace(/\D/g,'').length<9){toast('Pon el número completo',false);return;}e.currentTarget.disabled=true;await guarda({numero:v},'Número guardado');e.currentTarget.disabled=false;};
+   B.querySelector('.asv-ng').onclick=async e=>{const _ct=e.currentTarget;const v=B.querySelector('.asv-num').value.replace(/[^\d+]/g,'');if(v&&v.replace(/\D/g,'').length<9){toast('Pon el número completo',false);return;}e.currentTarget.disabled=true;await guarda({numero:v},'Número guardado');_ct.disabled=false;};
    B.querySelector('.asv-mt').onclick=async e=>{const b=e.currentTarget,out=B.querySelector('.asv-res'),key=B.querySelector('.asv-key').value.trim();if(!key&&!(r.montado&&r.montado.clave)){toast('Pega la clave de la API de ElevenLabs',false);return;}
     b.disabled=true;const t0=b.textContent;b.textContent='Configurando…';out.innerHTML='';
     const x=await agPost('voz-panel',{op:'montar',key}).catch(()=>({ok:false,error:'Sin conexión'}));b.disabled=false;b.textContent=t0;
@@ -3225,9 +3225,9 @@ async function renderVoz(wrap,keep){
    <div class="sev-bts" style="margin-top:14px">${i!=null?'<button type="button" class="sev-b asv-fd">Borrar</button>':'<button type="button" class="sev-b asv-fn">Cancelar</button>'}<button type="button" class="sev-b ok asv-fok">Guardar</button></div>`);
   const cer=()=>m.remove();m.querySelector('.hz-x').onclick=cer;const fn=m.querySelector('.asv-fn');if(fn)fn.onclick=cer;
   const fd=m.querySelector('.asv-fd');if(fd)fd.onclick=async()=>{if(!await pregunta('¿Borrar esta pregunta? Dejará de saberla.',{si:'Borrar'}))return;const F=c.faq.filter((_,j)=>j!==i);if(await guarda({faq:F},'Pregunta borrada')){cer();VOZ.t='sabe';pinta();}};
-  m.querySelector('.asv-fok').onclick=async e=>{const p=m.querySelector('.asv-fp').value.trim(),rr=m.querySelector('.asv-fr').value.trim();if(!p||!rr){toast('Pon la pregunta y la respuesta',false);return;}e.currentTarget.disabled=true;
+  m.querySelector('.asv-fok').onclick=async e=>{const _ct=e.currentTarget;const p=m.querySelector('.asv-fp').value.trim(),rr=m.querySelector('.asv-fr').value.trim();if(!p||!rr){toast('Pon la pregunta y la respuesta',false);return;}e.currentTarget.disabled=true;
    const F=c.faq.slice(),it={p,r:rr,f:new Date().toISOString().slice(0,10)};if(i!=null)F[i]=it;else F.unshift(it);
-   if(await guarda({faq:F},'Aprendido: lo sabrá desde la próxima llamada')){cer();if(!llam){VOZ.t='sabe';}pinta();}else e.currentTarget.disabled=false;};
+   if(await guarda({faq:F},'Aprendido: lo sabrá desde la próxima llamada')){cer();if(!llam){VOZ.t='sabe';}pinta();}else _ct.disabled=false;};
   setTimeout(()=>m.querySelector(x.p?'.asv-fr':'.asv-fp').focus(),60);};
  pinta();
 }
@@ -3947,7 +3947,7 @@ function talEditar(T,onSave){const x=T?{...T}:{tipo:'taller',titulo:'',sub:'',fe
  const env=async(body,b)=>{b.disabled=true;try{const r=await agPost('seg-agenda-taller-guardar',Object.assign({quien:miNombreCorto()},body));if(!r.ok)throw new Error(r.error||'Error');m.remove();toast(body.borrar?'Borrado':'Guardado',true);onSave&&onSave();}catch(e){b.disabled=false;toast(e.message||'No se ha podido guardar',false);}};
  m.querySelector('.hz-ok').onclick=e=>{m.querySelectorAll('.tal-i').forEach(i=>{x[i.dataset.k]=i.dataset.k==='practica'?i.value.split('\n').map(v=>v.trim()).filter(Boolean):i.value.trim();});x.activo=m.querySelector('.tal-act').checked;x.completo=m.querySelector('.tal-comp').checked;
   if(!x.titulo||!x.fecha){toast('Pon el título y el día',false);return;}env({taller:x},e.currentTarget);};
- const d=m.querySelector('.tal-del');if(d)d.onclick=async e=>{if(((T&&T.total)||0)>0&&!await pregunta('Ya hay gente apuntada. Si lo borras, deja de salir aquí (los pagos siguen en Stripe). ¿Lo borramos?',{si:'Borrar',no:'Cancelar'}))return;if(!((T&&T.total)||0)&&!await pregunta('¿Borramos este '+(x.tipo==='curso'?'curso':'taller')+'?',{si:'Borrar',no:'Cancelar'}))return;env({borrar:T.id},e.currentTarget);};}
+ const d=m.querySelector('.tal-del');if(d)d.onclick=async e=>{const _ct=e.currentTarget;if(((T&&T.total)||0)>0&&!await pregunta('Ya hay gente apuntada. Si lo borras, deja de salir aquí (los pagos siguen en Stripe). ¿Lo borramos?',{si:'Borrar',no:'Cancelar'}))return;if(!((T&&T.total)||0)&&!await pregunta('¿Borramos este '+(x.tipo==='curso'?'curso':'taller')+'?',{si:'Borrar',no:'Cancelar'}))return;env({borrar:T.id},_ct);};}
 // ── Recordatorio para llamar a alguien que preguntó y no se citó («quiere venir en diciembre») ──
 const CON_IC='<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M12 13.5v3l2 1.2"/></svg>';
 const conFe=f=>{const t=new Date(f+'T12:00:00');return t.getDate()+'/'+(t.getMonth()+1);};
@@ -8817,7 +8817,7 @@ function peEditar(pacId,nombre,pe,onSave){let L=(pe&&pe.l||[]).map(x=>({...x})),
  m.querySelector('.pe-add').onclick=()=>{L.push({c:L[L.length-1].c,n:10,p:''});pinta();const its=ls.querySelectorAll('.pe-it');its[its.length-1].scrollIntoView({block:'nearest',behavior:'smooth'});};
  const guardar=async(val,b)=>{b.disabled=true;try{const r=await (await fetch('/api/schedule?action=seg-ficha-guardar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pwd:apiPwd,id:pacId,precioEsp:val})})).json();if(!r.ok)throw 0;m.remove();toast(r.precioEsp?'Precio especial guardado':'Precio especial quitado',true);onSave&&onSave(r.precioEsp||null);}catch(e){b.disabled=false;toast('No se ha podido guardar',false);}};
  m.querySelector('.pe-ok').onclick=e=>{const l=L.map(x=>({c:x.c,n:+x.n||0,p:+String(x.p||'').replace(',','.')||0})).filter(x=>x.c&&x.p>0);if(!l.length){toast('Pon el precio',false);return;}guardar({l,m:(pe&&pe.m)||'otro',nota:m.querySelector('.pe-nota').value,quien:miNombreCorto()},e.currentTarget);};
- const d=m.querySelector('.pe-del');if(d)d.onclick=async e=>{if(!await pregunta('¿Quitamos su precio especial? Se le cobrará el precio normal.',{si:'Quitar',no:'Cancelar'}))return;guardar(null,e.currentTarget);};}
+ const d=m.querySelector('.pe-del');if(d)d.onclick=async e=>{const _ct=e.currentTarget;if(!await pregunta('¿Quitamos su precio especial? Se le cobrará el precio normal.',{si:'Quitar',no:'Cancelar'}))return;guardar(null,_ct);};}
 // En la ficha: su cumpleaños (hoy, estos días de atrás sin felicitar o los próximos), con «Felicitar»
 function fpCumpleInfo(P){const c=String(P.cumple||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(c))return null;const h=agHoyIso();
  for(let n=-3;n<=7;n++){const f=agMover(h,n),md=c.slice(5)==='02-29'&&+f.slice(0,4)%4?'02-28':c.slice(5);if(f.slice(5)===md){const e=+f.slice(0,4)-+c.slice(0,4);return {dif:n,fecha:f,edad:e>0&&e<110?e:0};}}return null;}
@@ -12564,7 +12564,7 @@ function eqParteModal(P,x,D,recarga,alChat){const cl=D.clubs.find(c=>c.id===x.cl
  capConf(m.querySelector('.eq-quitar'),'¿Seguro? El club dejará de verlo · toca otra vez',async()=>{await eqPost('seg-eq-quitar',{id:x.id});m.remove();toast('Quitado del club',true);recarga();});
  {const o=m.querySelector('.eqr-otro');if(o)o.onclick=()=>{m.remove();eqVincularModal(P,x.pacienteId,D.clubs.filter(c=>!D.partes.some(p=>p.club===c.id)),recarga);};}
  if(alChat){const c=m.querySelector('.eqm');if(c)setTimeout(()=>{c.scrollIntoView({block:'center'});const t=c.querySelector('.eqm-t');if(t)t.focus({preventScroll:true});},150);}
- m.querySelector('.hz-ok').onclick=async e=>{const b=e.target,v=k=>m.querySelector(`[data-k="${k}"]`).value;
+ m.querySelector('.hz-ok').onclick=async e=>{const _ct=e.currentTarget;const b=e.target,v=k=>m.querySelector(`[data-k="${k}"]`).value;
   const campos={ejercicios:m.querySelector('.eq-cej').classList.contains('on'),equipo:gE()||'',semaforo:sem,fase:gF(),diagnostico:v('diagnostico'),vuelta:v('vuelta'),puede:v('puede'),noPuede:v('noPuede'),pautas:v('pautas'),nota:v('nota')};
   b.disabled=true;b.textContent='Guardando…';
   try{const r=await eqPost('seg-eq-parte',{id:x.id,campos});m.remove();toast(r.compartido?(r.avisados?'Guardado · avisado al club':'Guardado · el club ya lo ve'):'Guardado · el club lo verá cuando lo acepte',true);recarga();}
@@ -13806,7 +13806,7 @@ function verGastos(lista,mes,recarga,op){op=op||{};let tipo=op.tipo==='in'?'in':
   f.querySelector('.gf-f').onclick=e=>miniCal(e.currentTarget,fecha,v=>{if(v){fecha=v;pf();}});
   f.querySelectorAll('.gf-p button').forEach(b=>b.onclick=()=>{pag=b.dataset.p;pf();});
   if(!x)setTimeout(()=>f.querySelector('.gf-c').focus(),50);
-  f.querySelector('.gf-ok').onclick=async e=>{const b=e.currentTarget,con=f.querySelector('.gf-c').value.trim(),iv=f.querySelector('.gf-v').value.trim().replace(/\s|€/g,''),imp=Number(iv.includes(',')?iv.replace(/\./g,'').replace(',','.'):iv);
+  f.querySelector('.gf-ok').onclick=async e=>{const _ct=e.currentTarget;const b=e.currentTarget,con=f.querySelector('.gf-c').value.trim(),iv=f.querySelector('.gf-v').value.trim().replace(/\s|€/g,''),imp=Number(iv.includes(',')?iv.replace(/\./g,'').replace(',','.'):iv);
    if(!con){toast('Pon el concepto',false);return;}if(!(imp>0)){toast('Pon el importe',false);return;}
    b.disabled=true;b.textContent='Guardando…';
    try{const r=await agPost('seg-gasto-guardar',{id:x&&x.id,concepto:con,importe:imp,fecha,pagado:pag,nota:f.querySelector('.gf-n').value.trim(),por:miNombreCorto()});if(!r.ok)throw new Error(r.error||'');
@@ -14848,9 +14848,9 @@ async function fpTabFacturas(pacId, body, pacNombre, tok){
    const cer=()=>m.remove();m.querySelector('.hz-x').onclick=cer;m.querySelector('.fac-nno').onclick=cer;const inp=m.querySelector('.fac-nn input');
    m.querySelectorAll('.fac-nn button').forEach(x=>x.onclick=()=>{n=+x.dataset.v;inp.value='';m.querySelectorAll('.fac-nn button').forEach(y=>y.classList.toggle('on',y===x));});
    inp.oninput=()=>{n=Math.min(40,parseInt(inp.value,10)||0);m.querySelectorAll('.fac-nn button').forEach(y=>y.classList.remove('on'));};
-   m.querySelector('.fac-nok').onclick=async e=>{if(!(n>=1)){toast('Elige cuántas sesiones',false);return;}if(n===n0){cer();return;}e.currentTarget.disabled=true;
+   m.querySelector('.fac-nok').onclick=async e=>{const _ct=e.currentTarget;if(!(n>=1)){toast('Elige cuántas sesiones',false);return;}if(n===n0){cer();return;}e.currentTarget.disabled=true;
     try{const r=await facPost('facturar',{pwd:apiPwd,pacienteId:pacId,facturaId:b.dataset.f,sesPaga:n});if(!r.ok)throw 0;cer();toast(`Hecho: ese cobro cuenta ${n===1?'1 sesión':n+' sesiones'}`,true);fpTabFacturas(pacId,body,pacNombre,body.dataset.token);}
-    catch(_){e.currentTarget.disabled=false;toast('No se ha podido guardar',false);}};});
+    catch(_){_ct.disabled=false;toast('No se ha podido guardar',false);}};});
   lista.querySelectorAll('.fac-enp').forEach(b=>b.onclick=async()=>{const v=b.dataset.v==='1';if(v&&!await pregunta('¿Este cobro forma parte de un pack que ya está cobrado? Sus sesiones dejarán de contar aparte (el pack ya las cuenta).',{si:'Sí, va dentro del pack'}))return;b.disabled=true;
    try{const r=await facPost('facturar',{pwd:apiPwd,pacienteId:pacId,facturaId:b.dataset.f,enPack:v});if(!r.ok)throw 0;
     const x=Object.values(d.facPanel||{}).find(y=>y.id===b.dataset.f);if(x)x.enPack=v;toast(v?'Hecho: ese cobro cuenta dentro del pack':'Vuelve a contar como sesiones sueltas',true);pintarLista();}catch(e){b.disabled=false;toast('No se ha podido guardar',false);}});
@@ -15098,7 +15098,7 @@ function infEntregaBloque(inf,o){
    return;}
   pinta();const r2=b.querySelector('.ient-res');
   r2.innerHTML=`<div class="ient-msg">${escH(msg).replace(/\n/g,'<br>')}</div>${link?`<a class="ient-go ${canal}" href="${link}" target="_blank" rel="noopener">${canal==='whatsapp'?'Abrir WhatsApp':'Abrir el correo'}</a>`:''}<button type="button" class="ient-cp">Copiar mensaje</button>`;
-  r2.querySelector('.ient-cp').onclick=async e=>{try{await navigator.clipboard.writeText(msg);e.currentTarget.textContent='✓ Copiado';}catch(_){toast('No se ha podido copiar',false);}};
+  r2.querySelector('.ient-cp').onclick=async e=>{const _ct=e.currentTarget;try{await navigator.clipboard.writeText(msg);_ct.textContent='✓ Copiado';}catch(_){toast('No se ha podido copiar',false);}};
  };
  const firmaMano=()=>{
   const m=hzModal(`<div class="ient-mt">Recibí del informe</div><div class="ient-s">${escH(o.pacNom||'')} firma que ha recibido su informe.</div><label class="ient-chk"><input type="checkbox"><span>Confirmo que he recibido mi informe fisioterapéutico de FISIO365 (<span style="white-space:nowrap">nº INF-${String(inf.id).slice(3).toUpperCase()}</span>).</span></label><div class="ient-sigw"><canvas></canvas><span class="ient-sigl">Firma aquí con el dedo</span><button type="button" class="ient-borra">Borrar</button></div><div class="hz-bts"><button type="button" class="hz-no">Cancelar</button><button type="button" class="hz-ok" disabled>Guardar firma</button></div>`);
@@ -19943,8 +19943,8 @@ async function fxImportar(listo){const C=FXG.ctas||[];if(!C.length){fxCuentas(()
   mm.querySelectorAll('.fxb-qm button').forEach(b=>b.onclick=()=>{modoQ=b.dataset.q;mm.querySelectorAll('.fxb-qm button').forEach(x=>x.classList.toggle('on',x===b));mm.querySelector('.fxb-qmp').style.display=modoQ==='sl'?'':'none';pintaQ();});
   mm.querySelector('.hz-card').classList.add('fx-mod');mm.querySelector('.hz-x').onclick=mm.querySelector('.hz-re').onclick=()=>mm.remove();
   mm.querySelectorAll('.fxb-sel button').forEach(b=>b.onclick=()=>{cta=b.dataset.c;mm.querySelectorAll('.fxb-sel button').forEach(x=>x.classList.toggle('on',x===b));});
-  mm.querySelector('.hz-ok').onclick=async e=>{e.currentTarget.disabled=true;let n=0,rep=0,cor=0;if(modoQ==='sl')M=M.filter((_,i)=>elig.has(i));
-   for(let i=0;i<M.length;i+=800){const r=await agPost('fac-banco-importar',{cuenta:cta,movs:M.slice(i,i+800)}).catch(()=>({}));if(!r.ok){toast(r.error||'No se ha podido subir',false);e.currentTarget.disabled=false;return;}n+=r.nuevos;rep+=r.repetidos;cor+=r.corregidos||0;}
+  mm.querySelector('.hz-ok').onclick=async e=>{const _ct=e.currentTarget;e.currentTarget.disabled=true;let n=0,rep=0,cor=0;if(modoQ==='sl')M=M.filter((_,i)=>elig.has(i));
+   for(let i=0;i<M.length;i+=800){const r=await agPost('fac-banco-importar',{cuenta:cta,movs:M.slice(i,i+800)}).catch(()=>({}));if(!r.ok){toast(r.error||'No se ha podido subir',false);_ct.disabled=false;return;}n+=r.nuevos;rep+=r.repetidos;cor+=r.corregidos||0;}
    mm.remove();FX.cta=cta;{const fs=M.map(x=>x.fecha).filter(Boolean).sort();if(fs.length)fxPerPon({t:'rango',d:fs[0],d2:fs[fs.length-1]});}toast(`${n} movimiento${n===1?'':'s'} nuevo${n===1?'':'s'}${rep?` (${rep} ya estaban${cor?`, ${cor} con la fecha y el texto del banco corregidos`:''})`:''}`,true);listo&&listo();};};
  inp.click();}
 
@@ -20019,8 +20019,8 @@ async function fxGestoria(c){const hoy=fxHoy();if(FX.gtodo==null)FX.gtodo=1;
  const gConf=async o=>{const x=await agPost('fac-gestoria-conf',Object.assign({email:c.querySelector('[data-k=gemail]').value.trim(),auto:(r.conf||{}).auto},o)).catch(()=>({}));if(!x.ok){toast('No se ha podido guardar',false);return null;}r.conf=x.conf;return x;};
  c.querySelector('[data-k=gemail]').onchange=()=>gConf({}).then(x=>x&&toast('Guardado',true));
  c.querySelectorAll('.fxs-auto [data-a]').forEach(b=>b.onclick=async()=>{const e=c.querySelector('[data-k=gemail]').value.trim();if(b.dataset.a&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){toast('Pon primero el email de la gestoría',false);return;}if(await gConf({auto:!!b.dataset.a}))fxGestoria(c);});
- c.querySelector('.fxs-env').onclick=async e=>{const to=c.querySelector('[data-k=gemail]').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){toast('Pon el email de la gestoría',false);return;}
-  if(!await pregunta(`¿Mandar el ${periodo} a ${to}? Lleva el resumen en PDF y las facturas de los gastos.`,{si:'Mandar',no:'Cancelar'}))return;const b=e.currentTarget;b.disabled=true;b.textContent='Mandando…';await gConf({});
+ c.querySelector('.fxs-env').onclick=async e=>{const _ct=e.currentTarget;const to=c.querySelector('[data-k=gemail]').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){toast('Pon el email de la gestoría',false);return;}
+  if(!await pregunta(`¿Mandar el ${periodo} a ${to}? Lleva el resumen en PDF y las facturas de los gastos.`,{si:'Mandar',no:'Cancelar'}))return;const b=_ct;b.disabled=true;b.textContent='Mandando…';await gConf({});
   const x=await agPost('fac-gestoria-enviar',{desde,hasta,periodo,to}).catch(()=>({}));b.disabled=false;b.textContent='Mandar ahora este periodo';if(!x.ok){toast(x.error||'No se ha podido mandar',false);return;}toast(`Mandado a la gestoría${x.fuera?' ('+x.fuera+' facturas no cabían)':''}`,true);};
  const nomA=`Gestoria_${an}_T${tq}${act?'_'+aN.replace(/\W+/g,''):''}`;
  c.querySelector('.fxs-xls').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{await xlsxJs();}catch(_){toast('No se ha podido preparar el Excel. Revisa la conexión.',false);b.disabled=false;return;}
@@ -20218,7 +20218,7 @@ async function fxPendientes(c){c.innerHTML='<div class="card"><div class="fac-va
   <div class="card fx-l">${L.length?L.map(x=>{const env=(x.enviada||[]).filter(e=>/^recordatorio/.test(e.a)).length;return `<div class="fx-f fxp-f" data-id="${x.id}" role="button" tabindex="0"><span class="fx-cod"><b>${escH(x.codigo)}</b><small>${fxD(x.fecha)}/${x.fecha.slice(2,4)}</small></span><span class="fx-cli"><b>${escH(capTit((x.cliente||{}).nombre||'—'))}</b><small><em class="fx-est ${x.dias>30?'no':'pend'}">${x.dias<=0?'De hoy':x.dias===1?'Hace 1 día':'Hace '+x.dias+' días'}</em>${env?' · recordada '+(env>1?env+' veces':'una vez'):''}${x.falta<x.total-0.004?' · cobrada en parte':''}</small></span><span class="fx-tot">${fxEur(x.falta)}${x.falta<x.total-0.004?`<small>de ${fxEur(x.total)}</small>`:''}</span><span class="fxp-bts"><button type="button" class="fxb-si fxp-rec">Recordar</button><button type="button" class="fxb-si fxp-ok">Cobrada</button></span></div>`;}).join(''):'<div class="fac-vacio">No os deben nada ✓</div>'}</div>`;
 
  {const a=ce('div');a.innerHTML=fxSel('fxp-auto',[['1','Recordar solo por email (a los 15 y 30 días)'],['','Recordar a mano']],r.auto?'1':'','Recordatorios');c.querySelector('.fx-fil').append(a.firstChild);
-  c.querySelector('.fxp-auto').onchange=async e=>{const v=e.target.value;const x=await agPost('fac-recordar-conf',{auto:!!v}).catch(()=>({}));if(!x.ok){toast('No se ha podido',false);return;}toast(v?'Se recordará solo a quien tenga email':'Hecho',true);fxPendientes(c);};}
+  c.querySelector('.fxp-auto').onchange=async e=>{const _ct=e.currentTarget;const v=e.target.value;const x=await agPost('fac-recordar-conf',{auto:!!v}).catch(()=>({}));if(!x.ok){toast('No se ha podido',false);return;}toast(v?'Se recordará solo a quien tenga email':'Hecho',true);fxPendientes(c);};}
  c.querySelectorAll('.fxp-f').forEach(d=>{const id=d.dataset.id;d.onclick=()=>fxDetalle(id,()=>fxPendientes(c));
   d.querySelector('.fxp-rec').onclick=e=>{e.stopPropagation();fxEnviar(id,e.currentTarget,()=>fxPendientes(c),{recordar:1});};
   d.querySelector('.fxp-ok').onclick=e=>{e.stopPropagation();const m=hzModal(`<p class="pq-t">¿Cómo la han pagado?</p><div class="fx-chips fxp-modo">${['Transferencia','Tarjeta','Bizum','Efectivo'].map(t=>`<button type="button">${t}</button>`).join('')}</div><div class="hz-bts"><button type="button" class="hz-re">Cancelar</button></div>`);
@@ -20749,8 +20749,8 @@ async function renderMensajes(wrap, abrirPacId){
   m.querySelectorAll('.cmp-tipo button').forEach(b=>b.onclick=()=>{tipo=b.dataset.v;marca();});m.querySelectorAll('.cmp-col button').forEach(b=>b.onclick=()=>{color=b.dataset.v;marca();});
   m.querySelector('.cmp-tog').onclick=()=>{abierto=!abierto;marca();};
   const ar=m.querySelector('.cmp-ar');if(ar)ar.onclick=async()=>{if(!g.archivado&&!await pregunta('¿Archivar esta comunidad? Desaparece de la app de los pacientes (se puede recuperar).',{si:'Archivar'}))return;const d=await cApi('archivar',{id:g.id}).catch(()=>({}));if(d.ok){cer();toast(d.archivado?'Comunidad archivada':'Comunidad recuperada',true);ponModo('com');}};
-  m.querySelector('.cmp-ok').onclick=async e=>{const nombre=m.querySelector('.cmp-n').value.trim();if(!nombre){toast('Ponle un nombre',false);return;}e.currentTarget.disabled=true;
-   const d=await cApi(g?'editar':'crear',{id:g&&g.id,nombre,descr:m.querySelector('.cmp-d').value.trim(),tipo,color,abierto}).catch(()=>({}));e.currentTarget.disabled=false;
+  m.querySelector('.cmp-ok').onclick=async e=>{const _ct=e.currentTarget;const nombre=m.querySelector('.cmp-n').value.trim();if(!nombre){toast('Ponle un nombre',false);return;}e.currentTarget.disabled=true;
+   const d=await cApi(g?'editar':'crear',{id:g&&g.id,nombre,descr:m.querySelector('.cmp-d').value.trim(),tipo,color,abierto}).catch(()=>({}));_ct.disabled=false;
    if(!d.ok){toast(d.error||'No se ha podido guardar',false);return;}cer();toast(g?'Guardado':'Comunidad creada',true);await cargarCom();const ng=comGrupos.find(x=>x.id===d.grupo.id);if(ng){abrirCom(ng);if(!g)comInvitar(ng);}};}
  async function comInvitar(g){const mi=await cApi('miembros',{id:g.id}).catch(()=>({}));const ya=new Set(((mi&&mi.miembros)||[]).map(x=>x.id));const sel=new Map();
   const m=hzModal(`<div class="hz-top"><div><small>${escH(g.nombre)}</small><b>Invitar pacientes</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
@@ -20764,8 +20764,8 @@ async function renderMensajes(wrap, abrirPacId){
    m.querySelector('.cmp-res').innerHTML=r.map(p=>`<button type="button" data-id="${escH(p.id)}" class="${ya.has(p.id)?'ya':''}">${escH(p.nombre)}<span>${ya.has(p.id)?'ya está':sel.has(p.id)?'✓ elegido':''}</span></button>`).join('')||(t?'<div class="chatp-vacio">No hay nadie con ese nombre.</div>':'');
    m.querySelectorAll('.cmp-res [data-id]').forEach(b=>b.onclick=()=>{if(ya.has(b.dataset.id))return;const p=(pacs||[]).find(x=>x.id===b.dataset.id);if(!p)return;sel.has(p.id)?sel.delete(p.id):sel.set(p.id,{id:p.id,nombre:p.nombre});pintaSel();busca();});};
   inp.oninput=busca;setTimeout(()=>inp.focus(),50);
-  m.querySelector('.cmp-ok').onclick=async e=>{e.currentTarget.disabled=true;const d=await cApi('invitar',{id:g.id,pacientes:[...sel.values()]}).catch(()=>({}));
-   if(!d.ok){toast(d.error||'No se ha podido invitar',false);e.currentTarget.disabled=false;return;}cer();toast(d.invitados===1?'Invitación enviada':`${d.invitados} invitaciones enviadas`,true);g.invitados=(g.invitados||0)+d.invitados;if(actual===g.id)abrirCom(g);};}
+  m.querySelector('.cmp-ok').onclick=async e=>{const _ct=e.currentTarget;e.currentTarget.disabled=true;const d=await cApi('invitar',{id:g.id,pacientes:[...sel.values()]}).catch(()=>({}));
+   if(!d.ok){toast(d.error||'No se ha podido invitar',false);_ct.disabled=false;return;}cer();toast(d.invitados===1?'Invitación enviada':`${d.invitados} invitaciones enviadas`,true);g.invitados=(g.invitados||0)+d.invitados;if(actual===g.id)abrirCom(g);};}
  async function comPersonas(g){const d=await cApi('miembros',{id:g.id}).catch(()=>({}));if(!d.ok){toast('No se han podido cargar',false);return;}
   const m=hzModal(`<div class="hz-top"><div><small>${escH(g.nombre)}</small><b>Personas</b></div><button type="button" class="hz-x" aria-label="Cerrar">✕</button></div>
    <div class="cmp-lm">${d.miembros.length?d.miembros.map(x=>`<div class="cmp-mi"><b>${escH(x.nombre)}</b><i class="${x.estado}">${x.estado==='dentro'?'Dentro':'Invitado'}</i><button type="button" data-q="${escH(x.id)}">Quitar</button></div>`).join(''):'<div class="chatp-vacio">Todavía no hay nadie. Pulsa «Invitar».</div>'}</div>
