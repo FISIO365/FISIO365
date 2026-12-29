@@ -204,10 +204,10 @@ async function importar(cuenta, movs) {
 }
 const movFila = m => { m.importe = Number(m.importe); if (m.saldo != null) m.saldo = Number(m.saldo); return m; };
 async function movimientos(f) { const D = await db(); const p = [], w = [];
-  if (f.cuenta) { p.push(f.cuenta); w.push(`cuenta=$${p.length}`); }
+  if (f.cuenta && f.cuenta !== '*') { p.push(f.cuenta); w.push(`cuenta=$${p.length}`); } // '*' = todas las cuentas
   if (esFecha(f.desde)) { p.push(f.desde); w.push(`fecha>=$${p.length}`); } if (esFecha(f.hasta)) { p.push(f.hasta); w.push(`fecha<=$${p.length}`); }
   if (f.estado) { p.push(f.estado); w.push(`estado=$${p.length}`); }
-  if (f.q) { p.push('%' + String(f.q).toLowerCase() + '%'); w.push(`(lower(concepto) like $${p.length} or importe::text like $${p.length})`); }
+  if (f.q) { const t = String(f.q).toLowerCase().trim(); p.push('%' + t + '%', '%' + t.replace(',', '.') + '%', '%' + t.replace(/[^a-z0-9]/g, '') + '%'); const k = p.length; w.push(`(lower(concepto) like $${k - 2} or abs(importe)::text like $${k - 1} or lower(regexp_replace(concepto, '[^A-Za-z0-9]', '', 'g')) like $${k})`); }
   return (await D.query(`select *, fecha::text fecha, fvalor::text fvalor from fac_movimientos ${w.length ? 'where ' + w.join(' and ') : ''} order by fac_movimientos.fecha desc, importado desc, id limit 3000`, p)).rows.map(movFila); }
 async function resumenBanco() { const D = await db();
   return (await D.query(`select cuenta, count(*) filter (where estado='pendiente')::int pendientes, count(*)::int total, max(fecha)::text hasta, (array_agg(saldo order by fecha desc, importado desc) filter (where saldo is not null))[1]::float saldo from fac_movimientos group by cuenta`)).rows; }
