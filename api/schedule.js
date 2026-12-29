@@ -3367,7 +3367,7 @@ function hcTrozos(h) { const L = String(h || '').split('\n'), out = [{ cab: '', 
 // Apartados de una sesión. Acepta «**Tratamiento:** texto», «**Tratamiento**» en su línea, «Tratamiento:»… (como lo escriba cada uno al editar)
 const HC_SEC = /^\s*\**\s*(anamnesis|actualizaci[oó]n(?: del paciente)?|tratamiento)\s*:?\s*\**\s*:?\s*(.*)$/i;
 function hcSecciones(cuerpo) { const out = { anam: null, act: null, trat: null }; let cur = null, libre = [];
-  String(cuerpo || '').split('\n').forEach(l => { const m = l.match(HC_SEC); if (m) { cur = /^an/i.test(m[1]) ? 'anam' : /^ac/i.test(m[1]) ? 'act' : 'trat'; out[cur] = (out[cur] ? out[cur] + '\n' : '') + m[2]; } else if (cur) out[cur] += '\n' + l; else libre.push(l); });
+  String(cuerpo || '').split('\n').forEach(l => { let m = l.match(HC_SEC); if (m && !/\*\*|:/.test(l.slice(0, l.length - m[2].length)) && m[2].trim()) m = null; if (m) { cur = /^an/i.test(m[1]) ? 'anam' : /^ac/i.test(m[1]) ? 'act' : 'trat'; out[cur] = (out[cur] ? out[cur] + '\n' : '') + m[2]; } else if (cur) out[cur] += '\n' + l; else libre.push(l); });
   const t = k => (out[k] || '').trim(), alguno = out.anam !== null || out.act !== null || out.trat !== null;
   return alguno ? { anam: t('anam'), act: (t('act') + (libre.join('\n').trim() ? '\n' + libre.join('\n').trim() : '')).trim(), trat: t('trat'), libre: '' } : { anam: '', act: '', trat: '', libre: String(cuerpo || '').trim() }; }
 const hcEsDia = (cab, fecha) => new RegExp('^\\*\\*Sesión ' + hcFecha(fecha).replace(/\//g, '\\/') + '(\\s|\\*)').test(cab);
@@ -8310,7 +8310,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
         if (q.tipo !== 'nota' && (q.act !== undefined || q.trat !== undefined || q.anam !== undefined)) {
           // Sesión: un solo punto por día. Si ya hay uno de ese día, se sustituye ahí mismo (sin crear otro), y se suman los nombres de quien escribe
           const anam = String(q.anam || '').trim(), act = String(q.act || '').trim(), trat = String(q.trat || '').trim(), fISO = `${y}-${m}-${dd}`;
-          const cuerpo = [anam ? '**Anamnesis:** ' + anam : '', act ? '**Actualización:** ' + act : '', trat ? '**Tratamiento:** ' + trat : ''].filter(Boolean).join('\n');
+          const cuerpo = [anam ? '**Anamnesis:**\n' + anam : '', act ? '**Actualización:**\n' + act : '', trat ? '**Tratamiento:**\n' + trat : ''].filter(Boolean).join('\n'); // el título en su línea y el texto debajo
           const T = hcTrozos(prev), i = T.findIndex(x => hcEsDia(x.cab, fISO));
           let nomb = q.fisio ? [String(q.fisio).slice(0, 40)] : [];
           if (i >= 0) { const viejos = (T[i].cab.match(/· (.+?)\*\*$/) || [])[1]; if (viejos) nomb = [...new Set([...viejos.split(/ y |, /), ...nomb].map(x => x.trim()).filter(Boolean))]; }
