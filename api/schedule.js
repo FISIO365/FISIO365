@@ -3364,9 +3364,12 @@ const hcFecha = f => { const [y, m, d] = String(f).split('-'); return `${+d}/${+
 const HC_CAB = /^\*\*(Sesión|Comentario del paciente) /;
 // Trozos de la historia: [{cab, cuerpo}] (lo de antes del primer encabezado va con cab '')
 function hcTrozos(h) { const L = String(h || '').split('\n'), out = [{ cab: '', cuerpo: [] }]; L.forEach(l => { if (HC_CAB.test(l)) out.push({ cab: l, cuerpo: [] }); else out[out.length - 1].cuerpo.push(l); }); return out.map(x => ({ cab: x.cab, cuerpo: x.cuerpo.join('\n').replace(/^\n+|\s+$/g, '') })); }
-function hcSecciones(cuerpo) { const m = String(cuerpo || ''), sec = k => { const x = m.match(new RegExp('\\*\\*' + k + ':\\*\\*\\s*([\\s\\S]*?)(?=\\n\\*\\*(Anamnesis|Actualización|Tratamiento):\\*\\*|$)')); return x ? x[1].trim() : null; };
-  const n = sec('Anamnesis'), a = sec('Actualización'), t = sec('Tratamiento');
-  return n !== null || a !== null || t !== null ? { anam: n || '', act: a || '', trat: t || '', libre: '' } : { anam: '', act: '', trat: '', libre: m.trim() }; }
+// Apartados de una sesión. Acepta «**Tratamiento:** texto», «**Tratamiento**» en su línea, «Tratamiento:»… (como lo escriba cada uno al editar)
+const HC_SEC = /^\s*\**\s*(anamnesis|actualizaci[oó]n(?: del paciente)?|tratamiento)\s*:?\s*\**\s*:?\s*(.*)$/i;
+function hcSecciones(cuerpo) { const out = { anam: null, act: null, trat: null }; let cur = null, libre = [];
+  String(cuerpo || '').split('\n').forEach(l => { const m = l.match(HC_SEC); if (m) { cur = /^an/i.test(m[1]) ? 'anam' : /^ac/i.test(m[1]) ? 'act' : 'trat'; out[cur] = (out[cur] ? out[cur] + '\n' : '') + m[2]; } else if (cur) out[cur] += '\n' + l; else libre.push(l); });
+  const t = k => (out[k] || '').trim(), alguno = out.anam !== null || out.act !== null || out.trat !== null;
+  return alguno ? { anam: t('anam'), act: (t('act') + (libre.join('\n').trim() ? '\n' + libre.join('\n').trim() : '')).trim(), trat: t('trat'), libre: '' } : { anam: '', act: '', trat: '', libre: String(cuerpo || '').trim() }; }
 const hcEsDia = (cab, fecha) => new RegExp('^\\*\\*Sesión ' + hcFecha(fecha).replace(/\//g, '\\/') + '(\\s|\\*)').test(cab);
 // La sesión de ese día tiene las dos partes (lo anterior a HC2_DESDE siempre vale)
 function hcCompleta(h, fecha) { if (!fecha || fecha < HC2_DESDE) return true; const t = hcTrozos(h).find(x => hcEsDia(x.cab, fecha)); if (!t) return false; const s2 = hcSecciones(t.cuerpo); return !!((s2.act || s2.anam) && s2.trat); } // primera visita: anamnesis + tratamiento
