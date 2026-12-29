@@ -381,10 +381,12 @@ async function ponerRetencion(lista) { const D = await db(); let n = 0;
 // Desde un gasto: los movimientos del banco sin conciliar que pueden ser su pago (mismo importe, fechas cercanas, el proveedor en el concepto)
 async function movsParaGasto(gid, q) { const D = await db();
   const g = (await D.query(`select id, fecha::text fecha, proveedor, total::float total, pago from fac_gastos where id=$1`, [String(gid)])).rows[0]; if (!g) throw new Error('No encuentro ese gasto');
-  const P = [], w = [`estado='pendiente'`, `importe < 0`];
-  if (q && String(q).trim()) { P.push('%' + String(q).trim().toLowerCase().replace(',', '.') + '%'); w.push(`(lower(concepto) like $1 or abs(importe)::text like $1)`); }
-  else { P.push(-Math.abs(g.total), g.fecha); w.push(`abs(importe - $1::numeric) <= greatest(1, abs($1::numeric) * 0.03) and fecha between ($2::date - 120) and ($2::date + 120)`); }
-  const L = (await D.query(`select id, cuenta, fecha::text fecha, concepto, importe::float importe from fac_movimientos where ${w.join(' and ')} order by fecha desc limit 60`, P)).rows;
+  const P = [], w = [`importe < 0`];
+  // Buscando a mano: también los ya conciliados (salen marcados), para saber dónde está un pago que ya se unió a otra cosa
+  if (q && String(q).trim()) { const t = String(q).trim().toLowerCase().replace(',', '.'); P.push('%' + t + '%', '%' + t.replace(/[^a-z0-9]/g, '') + '%'); w.push(`(lower(concepto) like $1 or abs(importe)::text like $1 or lower(regexp_replace(concepto, '[^A-Za-z0-9]', '', 'g')) like $2)`); }
+  else { w.push(`estado='pendiente'`); P.push(-Math.abs(g.total), g.fecha); w.push(`abs(importe - $1::numeric) <= greatest(1, abs($1::numeric) * 0.03) and fecha between ($2::date - 120) and ($2::date + 120)`); }
+  const L = (await D.query(`select id, cuenta, fecha::text fecha, concepto, importe::float importe, estado from fac_movimientos where ${w.join(' and ')} order by fecha desc limit 60`, P)).rows;
+  L.forEach(m => { m.conc = m.estado === 'conciliado'; delete m.estado; });
   const pw = palabras((g.proveedor || {}).nombre || '');
   // Además, los cargos con el nombre del proveedor aunque el importe no cuadre (la factura leída sin el envío o el IVA,
   // en otra moneda, pagada en dos veces…): «The Super Patch Company» encuentra «Superpatch»
@@ -393,7 +395,7 @@ async function movsParaGasto(gid, q) { const D = await db();
       [g.fecha, pw.map(x => '%' + x.replace(/[^A-Z0-9]/g, '') + '%')])).rows;
     N.forEach(m => { if (!ya.has(m.id)) L.push(m); }); }
   L.forEach(m => { const c = normCon(m.concepto); m.exacto = Math.abs(Math.abs(m.importe) - Math.abs(g.total)) < 0.011; m.prov = pw.some(x => c.includes(x)); m.dias = Math.abs(dias(m.fecha, g.fecha));
-    m.punt = (m.exacto ? 50 : 0) + (m.prov ? 40 : 0) - Math.min(m.dias, 120) / 3; });
+    m.punt = (m.exacto ? 50 : 0) + (m.prov ? 40 : 0) - Math.min(m.dias, 120) / 3 - (m.conc ? 200 : 0); });
   L.sort((a, b) => b.punt - a.punt);
   const ctas = Object.fromEntries((await cuentas()).map(c => [c.id, c.nombre || c.alias || c.iban || '']));
   return { gasto: { id: g.id, fecha: g.fecha, total: g.total, proveedor: (g.proveedor || {}).nombre || '', mov: (g.pago || {}).mov || null }, movimientos: L.slice(0, 30).map(m => ({ ...m, cuentaNombre: ctas[m.cuenta] || '' })) }; }
