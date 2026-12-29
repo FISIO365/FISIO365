@@ -3257,7 +3257,7 @@ async function cierreDia(fecha, soloFisio) {
   const P = [...new Set(hechas.map(c => c.fields['RELACIÓN - CITA'][0]))];
   const todosP = [...new Set(conPac.map(c => c.fields['RELACIÓN - CITA'][0]))];
   const [nombres, segs, futuras, previas, planes, sf, cons] = await Promise.all([
-    lotes(todosP, ids => capTodos(PACIENTES, `filterByFormula=${encodeURIComponent('OR(' + ids.map(id => `RECORD_ID()='${id}'`).join(',') + ')')}&fields[]=FULL NAME&fields[]=ÚLTIMO ACCESO APP&fields[]=HISTORIAL ACTUALIZADO&fields[]=POR QUÉ NO REAGENDA`), 40).catch(() => []),
+    lotes(todosP, ids => capTodos(PACIENTES, `filterByFormula=${encodeURIComponent('OR(' + ids.map(id => `RECORD_ID()='${id}'`).join(',') + ')')}&fields[]=FULL NAME&fields[]=ÚLTIMO ACCESO APP&fields[]=HISTORIAL ACTUALIZADO&fields[]=HISTORIAL CLÍNICO&fields[]=POR QUÉ NO REAGENDA`), 40).catch(() => []),
     lotes(P, ids => capTodos('tblu9YxiktpAh5w87', `filterByFormula=${encodeURIComponent(`AND(NOT({HECHO}),${orIds(ids, 'PacRec')})`)}&fields[]=PacRec`)).catch(() => []),
     lotes(P, ids => capTodos(CIT_T, `filterByFormula=${encodeURIComponent(`AND(TRIM({ESTADO})='PENDIENTE',IS_AFTER({FECHA},'${fecha}'),${orIds(ids, 'PacienteRec')})`)}&fields[]=PacienteRec`)).catch(() => []),
     lotes(P, ids => capTodos(CIT_T, `filterByFormula=${encodeURIComponent(`AND(TRIM({ESTADO})='REALIZADA',IS_BEFORE({FECHA},'${fecha}'),${orIds(ids, 'PacienteRec')})`)}&fields[]=PacienteRec`)).catch(() => []),
@@ -3287,7 +3287,7 @@ async function cierreDia(fecha, soloFisio) {
   const usaApp = new Set(nombres.filter(p => p.fields['ÚLTIMO ACCESO APP']).map(p => p.id));
   // Historia actualizada: la última vez que se tocó su historial es de ese día o posterior
   const diaMadH = x => x ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date(x)) : '';
-  const histOk = new Set(nombres.filter(p => diaMadH(p.fields['HISTORIAL ACTUALIZADO']) >= fecha).map(p => p.id));
+  const histOk = new Set(nombres.filter(p => diaMadH(p.fields['HISTORIAL ACTUALIZADO']) >= fecha && hcCompleta(p.fields['HISTORIAL CLÍNICO'], fecha)).map(p => p.id));
   const yaVino = new Set(previas.flatMap(c => c.fields['PacienteRec'] || []));
   const conPlan = new Set([...planes.map(r => String(r.fields['PacienteID'] || '')), ...Object.keys(await sinEjercicios())]); // los que tienen motivo para no llevar ejercicios en la app cuentan como hechos
   const debe = new Map((sf.lista || []).map(x => [x.id, -x.saldo]));
@@ -3358,6 +3358,17 @@ async function fisioDelPaciente(pacId, quien, elegido) {
 }
 
 // Packs pagados en partes que aún no están pagados enteros
+// ── Historia clínica: un solo punto por sesión y día, con «Actualización» (cómo está) y «Tratamiento» (qué se hizo) ──
+const HC2_DESDE = '2026-12-29'; // desde aquí se exigen las dos cosas; lo anterior no se marca
+const hcFecha = f => { const [y, m, d] = String(f).split('-'); return `${+d}/${+m}/${y}`; };
+const HC_CAB = /^\*\*(Sesión|Comentario del paciente) /;
+// Trozos de la historia: [{cab, cuerpo}] (lo de antes del primer encabezado va con cab '')
+function hcTrozos(h) { const L = String(h || '').split('\n'), out = [{ cab: '', cuerpo: [] }]; L.forEach(l => { if (HC_CAB.test(l)) out.push({ cab: l, cuerpo: [] }); else out[out.length - 1].cuerpo.push(l); }); return out.map(x => ({ cab: x.cab, cuerpo: x.cuerpo.join('\n').replace(/^\n+|\s+$/g, '') })); }
+function hcSecciones(cuerpo) { const m = String(cuerpo || ''), a = m.match(/\*\*Actualización:\*\*\s*([\s\S]*?)(?=\n\*\*Tratamiento:\*\*|$)/), t = m.match(/\*\*Tratamiento:\*\*\s*([\s\S]*?)(?=\n\*\*Actualización:\*\*|$)/);
+  return a || t ? { act: (a ? a[1] : '').trim(), trat: (t ? t[1] : '').trim(), libre: '' } : { act: '', trat: '', libre: m.trim() }; }
+const hcEsDia = (cab, fecha) => new RegExp('^\\*\\*Sesión ' + hcFecha(fecha).replace(/\//g, '\\/') + '(\\s|\\*)').test(cab);
+// La sesión de ese día tiene las dos partes (lo anterior a HC2_DESDE siempre vale)
+function hcCompleta(h, fecha) { if (!fecha || fecha < HC2_DESDE) return true; const t = hcTrozos(h).find(x => hcEsDia(x.cab, fecha)); if (!t) return false; const s2 = hcSecciones(t.cuerpo); return !!(s2.act && s2.trat); }
 async function packAMedias(pac) {
   const fs = await capTodos(FACTURAS_TABLE, `filterByFormula=${encodeURIComponent(`AND({ESTADO}='Emitida',{PacienteId}='${pac}',OR({PACK GRUPO}!='',{EN PACK}))`)}`).catch(() => []);
   const G = {}, sueltas = []; fs.forEach(r => { const F = r.fields, g = String(F['PACK GRUPO'] || ''); if (g) (G[g] = G[g] || []).push(r); else if (F['EN PACK'] && !F['POR SESION']) sueltas.push(r); });
@@ -8093,9 +8104,9 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
         const ult = {}; cs.forEach(c => { const pid = (c.fields['RELACIÓN - CITA'] || [])[0]; if (!pid) return; const f = String(c.fields['FECHA'] || '').slice(0, 10); if (!ult[pid] || f > ult[pid].fecha) ult[pid] = { fecha: f, hora: c.fields['HORA'] || '', fisio: nm2(c.fields['PREF.']) }; });
         const pids = Object.keys(ult), info = {};
         const lotes = []; for (let i = 0; i < pids.length; i += 40) lotes.push(pids.slice(i, i + 40));
-        (await Promise.all(lotes.map(l => todosT(PACIENTES, `filterByFormula=${encodeURIComponent('OR(' + l.map(id => `RECORD_ID()='${id}'`).join(',') + ')')}&fields[]=FULL NAME&fields[]=HISTORIAL ACTUALIZADO`).catch(() => [])))).forEach(r => r.forEach(p => { info[p.id] = { nombre: p.fields['FULL NAME'] || '—', mod: p.fields['HISTORIAL ACTUALIZADO'] || '' }; }));
+        (await Promise.all(lotes.map(l => todosT(PACIENTES, `filterByFormula=${encodeURIComponent('OR(' + l.map(id => `RECORD_ID()='${id}'`).join(',') + ')')}&fields[]=FULL NAME&fields[]=HISTORIAL ACTUALIZADO&fields[]=HISTORIAL CLÍNICO`).catch(() => [])))).forEach(r => r.forEach(p => { info[p.id] = { nombre: p.fields['FULL NAME'] || '—', mod: p.fields['HISTORIAL ACTUALIZADO'] || '', hist: p.fields['HISTORIAL CLÍNICO'] || '' }; }));
         const diaMad = x => x ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(x)) : '';
-        const out = pids.filter(id => info[id] && diaMad(info[id].mod) < ult[id].fecha).map(id => ({ pacienteId: id, nombre: info[id].nombre, fecha: ult[id].fecha, hora: ult[id].hora, fisio: ult[id].fisio, historialMod: diaMad(info[id].mod) }));
+        const out = pids.filter(id => info[id] && (diaMad(info[id].mod) < ult[id].fecha || !hcCompleta(info[id].hist, ult[id].fecha))).map(id => ({ pacienteId: id, nombre: info[id].nombre, fecha: ult[id].fecha, hora: ult[id].hora, fisio: ult[id].fisio, historialMod: diaMad(info[id].mod), incompleta: diaMad(info[id].mod) >= ult[id].fecha }));
         const RS = await resueltos(), out2 = out.filter(x => { const r = resDe(RS, 'historia', x.pacienteId, x.fecha); if (r && r.para && r.fecha !== '*') { x.fisio = r.para; x.pasadoPor = r.por || ''; return true; } return !r; });
         return res.status(200).json({ ok: true, sesiones: out2.sort((a, b) => a.fecha.localeCompare(b.fecha)) });
       }
@@ -8272,7 +8283,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
       }
       if (action === 'seg-historial-anadir') {
         // Añade una entrada fechada al final del HISTORIAL CLÍNICO (no borra nada de lo anterior)
-        if (!/^rec[A-Za-z0-9]{14}$/.test(q.id || '') || !String(q.texto || '').trim()) return res.status(400).json({ ok: false, error: 'Falta el texto' });
+        if (!/^rec[A-Za-z0-9]{14}$/.test(q.id || '') || !String(q.texto || q.act || q.trat || '').trim()) return res.status(400).json({ ok: false, error: 'Falta el texto' });
         const pac = await at(`${PACIENTES}/${q.id}`);
         if (pac.error) return res.status(404).json({ ok: false, error: 'No encontrado' });
         const prev = String((pac.fields || {})['HISTORIAL CLÍNICO'] || '').replace(/\s+$/, '');
@@ -8281,6 +8292,20 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
         const via = String(q.via || '').replace(/[*\n]/g, '').trim().slice(0, 30);
         const cab = q.tipo === 'nota' ? `**Comentario del paciente ${+dd}/${+m}/${y}${/^\d{1,2}:\d{2}$/.test(q.hora || '') ? ' ' + q.hora : ''}${via ? ' · ' + via : ''}${q.fisio ? ' · apuntado por ' + String(q.fisio).slice(0, 40) : ''}**`
           : `**Sesión ${+dd}/${+m}/${y}${q.fisio ? ' · ' + String(q.fisio).slice(0, 40) : ''}**`;
+        if (q.tipo !== 'nota' && (q.act !== undefined || q.trat !== undefined)) {
+          // Sesión: un solo punto por día. Si ya hay uno de ese día, se sustituye ahí mismo (sin crear otro), y se suman los nombres de quien escribe
+          const act = String(q.act || '').trim(), trat = String(q.trat || '').trim(), fISO = `${y}-${m}-${dd}`;
+          const cuerpo = [act ? '**Actualización:** ' + act : '', trat ? '**Tratamiento:** ' + trat : ''].filter(Boolean).join('\n');
+          const T = hcTrozos(prev), i = T.findIndex(x => hcEsDia(x.cab, fISO));
+          let nomb = q.fisio ? [String(q.fisio).slice(0, 40)] : [];
+          if (i >= 0) { const viejos = (T[i].cab.match(/· (.+?)\*\*$/) || [])[1]; if (viejos) nomb = [...new Set([...viejos.split(/ y |, /), ...nomb].map(x => x.trim()).filter(Boolean))]; }
+          const cab2 = `**Sesión ${+dd}/${+m}/${y}${nomb.length ? ' · ' + nomb.join(' y ') : ''}**`;
+          if (i >= 0) { T[i] = { cab: cab2, cuerpo }; T.forEach((x, k) => { if (k !== i && hcEsDia(x.cab, fISO)) { const s3 = hcSecciones(x.cuerpo); x.borrar = !s3.libre || cuerpo.includes(s3.libre); } }); }
+          else T.push({ cab: cab2, cuerpo });
+          const nuevo2 = T.filter(x => !x.borrar && (x.cab || x.cuerpo)).map(x => x.cab ? x.cab + (x.cuerpo ? '\n' + x.cuerpo : '') : x.cuerpo).join('\n\n');
+          const d2 = await at(`${PACIENTES}/${q.id}`, { method: 'PATCH', body: JSON.stringify({ fields: { 'HISTORIAL CLÍNICO': nuevo2 } }) });
+          return res.status(200).json({ ok: !d2.error, historial: nuevo2, completa: !!(act && trat), error: d2.error && (d2.error.message || d2.error.type) });
+        }
         const bloque = cab + '\n' + String(q.texto).trim();
         // «Guardar y seguir»: la segunda vez sustituye el trozo que se guardó antes (si sigue siendo lo último), en vez de repetirlo
         const ant = String(q.reemplaza || '').trim(), base = ant && prev.endsWith(ant) ? prev.slice(0, prev.length - ant.length).replace(/\s+$/, '') : prev;
