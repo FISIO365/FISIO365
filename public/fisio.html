@@ -12985,7 +12985,9 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
     <div class="fp-evp"></div><div class="fp-edbts" style="justify-content:flex-end;margin-top:8px"><button type="button" class="fp-can">Cancelar</button><button type="button" class="fp-sig">Guardar y seguir</button><button type="button" class="fp-ok">Guardar</button></div></div>`;
    const ta=slot.querySelector('.fp-ta-a'),tt=slot.querySelector('.fp-ta-t'),tn=slot.querySelector('.fp-ta-n'),an=slot.querySelector('.fp-anam'),pie=slot.querySelector('.fp-evp'),inF=slot.querySelector('.fp-sesf');
    const esPrim=()=>primera(fecha)||!!tn.value.trim();
-   const cargaDia=y=>{an.hidden=!esPrim();if(y){tn.value=y.anam||'';ta.value=y.act;tt.value=y.trat;an.hidden=!esPrim();pie.textContent='Este día ya estaba anotado: complétalo aquí (no se crea otro punto)';}else pie.textContent='';};
+   const cargaDia=y=>{an.hidden=!esPrim();if(y){// Escrito antes sin apartados en la primera visita: va a «Anamnesis»
+    if(primera(fecha)&&!y.anam&&y.act&&!y.trat&&y.libre){y={anam:y.act,act:'',trat:''};}
+    tn.value=y.anam||'';ta.value=y.act;tt.value=y.trat;an.hidden=!esPrim();pie.textContent='Este día ya estaba anotado: complétalo aquí (no se crea otro punto)';}else pie.textContent='';};
    cargaDia(ya);
    if(bor&&(bor.a||bor.t||bor.n)&&!bor.g&&(!bor.d||bor.d===fecha)){tn.value=bor.n||'';ta.value=bor.a||'';tt.value=bor.t||'';an.hidden=!esPrim();pie.textContent='Recuperado lo que estabas escribiendo';}
    const actual=()=>tn.value.trim()+'\u0001'+ta.value.trim()+'\u0001'+tt.value.trim();let guardado=ya?actual():'';
@@ -14201,10 +14203,10 @@ function pendResolver(o,hecho){const T=PCA_T.find(t=>t[0]===o.k)||PCA_T.find(t=>
 // Historia clínica: lo anotado en la sesión de un día (todas sus partes juntas si por error hubiera varias del mismo día)
 function hcDelDia(h,fecha){if(!fecha)return null;const [y,m,d]=fecha.split('-'),f=`${+d}/${+m}/${y}`,L=String(h||'').split('\n'),cab=/^\*\*(Sesión|Comentario del paciente) /,dia=new RegExp('^\\*\\*Sesión '+f.replace(/\//g,'\\/')+'(\\s|\\*)');
  const tro=[];let cur=null;L.forEach(l=>{if(cab.test(l)){cur=dia.test(l)?{c:[]}:null;if(cur)tro.push(cur);}else if(cur)cur.c.push(l);});if(!tro.length)return null;
- const N=[],A=[],T=[],sec=(b,k)=>{const m=b.match(new RegExp('\\*\\*'+k+':\\*\\*\\s*([\\s\\S]*?)(?=\\n\\*\\*(Anamnesis|Actualización|Tratamiento):\\*\\*|$)'));return m?m[1].trim():null;};
+ let lib=0;const N=[],A=[],T=[],sec=(b,k)=>{const m=b.match(new RegExp('\\*\\*'+k+':\\*\\*\\s*([\\s\\S]*?)(?=\\n\\*\\*(Anamnesis|Actualización|Tratamiento):\\*\\*|$)'));return m?m[1].trim():null;};
  tro.forEach(x=>{const b=x.c.join('\n').trim(),mn=sec(b,'Anamnesis'),ma=sec(b,'Actualización'),mt=sec(b,'Tratamiento');
-  if(mn!==null||ma!==null||mt!==null){if(mn)N.push(mn);if(ma)A.push(ma);if(mt)T.push(mt);}else if(b)A.push(b);});
- return {anam:N.join('\n'),act:A.join('\n'),trat:T.join('\n')};}
+  if(mn!==null||ma!==null||mt!==null){if(mn)N.push(mn);if(ma)A.push(ma);if(mt)T.push(mt);}else if(b){A.push(b);lib=1;}});
+ return {anam:N.join('\n'),act:A.join('\n'),trat:T.join('\n'),libre:lib&&!N.length&&!T.length};}
 const PCA_T=[['llamada','Llamada de seguimiento','Llamadas de seguimiento','','Llámale y apunta cómo ha ido en Seguimiento'],['proxima','Sin próxima cita','Sin próxima cita','citas','Alta, seguimiento o reserva por la app; si no, explica por qué'],['historia','Historia clínica sin actualizar','Historias clínicas sin actualizar','historia','Abre su historia y escribe la sesión'],['ejercicios','Sin ejercicios en la app','Sin ejercicios en la app','programa','Ponle su programa en Ejercicios'],['app','Sin acceso a la app','Sin acceso a la app','','Dale acceso desde su ficha'],['consent','Consentimiento sin firmar','Consentimientos sin firmar','','Que lo firme desde su ficha o en la próxima visita'],['cobrar','Sesión sin cobrar','Sesiones sin cobrar','facturas','Cóbrala o descuéntala de su pack'],['marcar','Cita sin marcar','Citas sin marcar','citas','Marca si vino o no'],['otra','Otra tarea','Otras tareas','','']];
 const pcaTipo=it=>it.tipo!=='tarea'?'llamada':(PCA_T.some(t=>t[0]===it.k&&t[0]!=='llamada')?it.k:'otra');
 const pcaGrupos=L=>PCA_T.map(t=>[t,L.filter(it=>pcaTipo(it)===t[0])]).filter(x=>x[1].length);
