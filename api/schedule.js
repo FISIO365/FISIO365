@@ -3364,8 +3364,9 @@ const hcFecha = f => { const [y, m, d] = String(f).split('-'); return `${+d}/${+
 const HC_CAB = /^\*\*(Sesión|Comentario del paciente) /;
 // Trozos de la historia: [{cab, cuerpo}] (lo de antes del primer encabezado va con cab '')
 function hcTrozos(h) { const L = String(h || '').split('\n'), out = [{ cab: '', cuerpo: [] }]; L.forEach(l => { if (HC_CAB.test(l)) out.push({ cab: l, cuerpo: [] }); else out[out.length - 1].cuerpo.push(l); }); return out.map(x => ({ cab: x.cab, cuerpo: x.cuerpo.join('\n').replace(/^\n+|\s+$/g, '') })); }
-function hcSecciones(cuerpo) { const m = String(cuerpo || ''), a = m.match(/\*\*Actualización:\*\*\s*([\s\S]*?)(?=\n\*\*Tratamiento:\*\*|$)/), t = m.match(/\*\*Tratamiento:\*\*\s*([\s\S]*?)(?=\n\*\*Actualización:\*\*|$)/);
-  return a || t ? { act: (a ? a[1] : '').trim(), trat: (t ? t[1] : '').trim(), libre: '' } : { act: '', trat: '', libre: m.trim() }; }
+function hcSecciones(cuerpo) { const m = String(cuerpo || ''), sec = k => { const x = m.match(new RegExp('\\*\\*' + k + ':\\*\\*\\s*([\\s\\S]*?)(?=\\n\\*\\*(Anamnesis|Actualización|Tratamiento):\\*\\*|$)')); return x ? x[1].trim() : null; };
+  const n = sec('Anamnesis'), a = sec('Actualización'), t = sec('Tratamiento');
+  return n !== null || a !== null || t !== null ? { anam: n || '', act: a || '', trat: t || '', libre: '' } : { anam: '', act: '', trat: '', libre: m.trim() }; }
 const hcEsDia = (cab, fecha) => new RegExp('^\\*\\*Sesión ' + hcFecha(fecha).replace(/\//g, '\\/') + '(\\s|\\*)').test(cab);
 // La sesión de ese día tiene las dos partes (lo anterior a HC2_DESDE siempre vale)
 function hcCompleta(h, fecha) { if (!fecha || fecha < HC2_DESDE) return true; const t = hcTrozos(h).find(x => hcEsDia(x.cab, fecha)); if (!t) return false; const s2 = hcSecciones(t.cuerpo); return !!(s2.act && s2.trat); }
@@ -8294,7 +8295,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
       }
       if (action === 'seg-historial-anadir') {
         // Añade una entrada fechada al final del HISTORIAL CLÍNICO (no borra nada de lo anterior)
-        if (!/^rec[A-Za-z0-9]{14}$/.test(q.id || '') || !String(q.texto || q.act || q.trat || '').trim()) return res.status(400).json({ ok: false, error: 'Falta el texto' });
+        if (!/^rec[A-Za-z0-9]{14}$/.test(q.id || '') || !String(q.texto || q.act || q.trat || q.anam || '').trim()) return res.status(400).json({ ok: false, error: 'Falta el texto' });
         const pac = await at(`${PACIENTES}/${q.id}`);
         if (pac.error) return res.status(404).json({ ok: false, error: 'No encontrado' });
         const prev = String((pac.fields || {})['HISTORIAL CLÍNICO'] || '').replace(/\s+$/, '');
@@ -8303,10 +8304,10 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
         const via = String(q.via || '').replace(/[*\n]/g, '').trim().slice(0, 30);
         const cab = q.tipo === 'nota' ? `**Comentario del paciente ${+dd}/${+m}/${y}${/^\d{1,2}:\d{2}$/.test(q.hora || '') ? ' ' + q.hora : ''}${via ? ' · ' + via : ''}${q.fisio ? ' · apuntado por ' + String(q.fisio).slice(0, 40) : ''}**`
           : `**Sesión ${+dd}/${+m}/${y}${q.fisio ? ' · ' + String(q.fisio).slice(0, 40) : ''}**`;
-        if (q.tipo !== 'nota' && (q.act !== undefined || q.trat !== undefined)) {
+        if (q.tipo !== 'nota' && (q.act !== undefined || q.trat !== undefined || q.anam !== undefined)) {
           // Sesión: un solo punto por día. Si ya hay uno de ese día, se sustituye ahí mismo (sin crear otro), y se suman los nombres de quien escribe
-          const act = String(q.act || '').trim(), trat = String(q.trat || '').trim(), fISO = `${y}-${m}-${dd}`;
-          const cuerpo = [act ? '**Actualización:** ' + act : '', trat ? '**Tratamiento:** ' + trat : ''].filter(Boolean).join('\n');
+          const anam = String(q.anam || '').trim(), act = String(q.act || '').trim(), trat = String(q.trat || '').trim(), fISO = `${y}-${m}-${dd}`;
+          const cuerpo = [anam ? '**Anamnesis:** ' + anam : '', act ? '**Actualización:** ' + act : '', trat ? '**Tratamiento:** ' + trat : ''].filter(Boolean).join('\n');
           const T = hcTrozos(prev), i = T.findIndex(x => hcEsDia(x.cab, fISO));
           let nomb = q.fisio ? [String(q.fisio).slice(0, 40)] : [];
           if (i >= 0) { const viejos = (T[i].cab.match(/· (.+?)\*\*$/) || [])[1]; if (viejos) nomb = [...new Set([...viejos.split(/ y |, /), ...nomb].map(x => x.trim()).filter(Boolean))]; }
