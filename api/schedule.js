@@ -3369,7 +3369,7 @@ function hcSecciones(cuerpo) { const m = String(cuerpo || ''), sec = k => { cons
   return n !== null || a !== null || t !== null ? { anam: n || '', act: a || '', trat: t || '', libre: '' } : { anam: '', act: '', trat: '', libre: m.trim() }; }
 const hcEsDia = (cab, fecha) => new RegExp('^\\*\\*Sesión ' + hcFecha(fecha).replace(/\//g, '\\/') + '(\\s|\\*)').test(cab);
 // La sesión de ese día tiene las dos partes (lo anterior a HC2_DESDE siempre vale)
-function hcCompleta(h, fecha) { if (!fecha || fecha < HC2_DESDE) return true; const t = hcTrozos(h).find(x => hcEsDia(x.cab, fecha)); if (!t) return false; const s2 = hcSecciones(t.cuerpo); return !!(s2.act && s2.trat); }
+function hcCompleta(h, fecha) { if (!fecha || fecha < HC2_DESDE) return true; const t = hcTrozos(h).find(x => hcEsDia(x.cab, fecha)); if (!t) return false; const s2 = hcSecciones(t.cuerpo); return !!((s2.act || s2.anam) && s2.trat); } // primera visita: anamnesis + tratamiento
 async function packAMedias(pac) {
   const fs = await capTodos(FACTURAS_TABLE, `filterByFormula=${encodeURIComponent(`AND({ESTADO}='Emitida',{PacienteId}='${pac}',OR({PACK GRUPO}!='',{EN PACK}))`)}`).catch(() => []);
   const G = {}, sueltas = []; fs.forEach(r => { const F = r.fields, g = String(F['PACK GRUPO'] || ''); if (g) (G[g] = G[g] || []).push(r); else if (F['EN PACK'] && !F['POR SESION']) sueltas.push(r); });
@@ -8316,7 +8316,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           else T.push({ cab: cab2, cuerpo });
           const nuevo2 = T.filter(x => !x.borrar && (x.cab || x.cuerpo)).map(x => x.cab ? x.cab + (x.cuerpo ? '\n' + x.cuerpo : '') : x.cuerpo).join('\n\n');
           const d2 = await at(`${PACIENTES}/${q.id}`, { method: 'PATCH', body: JSON.stringify({ fields: { 'HISTORIAL CLÍNICO': nuevo2 } }) });
-          return res.status(200).json({ ok: !d2.error, historial: nuevo2, completa: !!(act && trat), error: d2.error && (d2.error.message || d2.error.type) });
+          return res.status(200).json({ ok: !d2.error, historial: nuevo2, completa: !!((act || anam) && trat), error: d2.error && (d2.error.message || d2.error.type) });
         }
         const bloque = cab + '\n' + String(q.texto).trim();
         // «Guardar y seguir»: la segunda vez sustituye el trozo que se guardó antes (si sigue siendo lo último), en vez de repetirlo
