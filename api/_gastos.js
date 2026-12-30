@@ -200,6 +200,9 @@ async function importar(cuenta, movs) {
     const huella = crypto.createHash('sha256').update(k + '|' + vistos[k]).digest('hex').slice(0, 40);
     const r = await q.query(`insert into fac_movimientos(id,cuenta,fecha,fvalor,concepto,importe,saldo,huella) values($1,$2,$3,$4,$5,$6,$7,$8) on conflict (huella) do nothing returning id`, [nuevoId('mov'), cuenta, m.fecha, m.fvalor, m.concepto, m.importe, m.saldo, huella]);
     if (r.rows.length) nuevos++; } });
+  // Cuándo se subió el último extracto de esta cuenta (aunque no traiga nada nuevo): así se ve que está al día aunque el último cobro sea de antes
+  if (L.length) { const v = ((await D.query(`select v from fac_config where k='banco_subido'`)).rows[0] || {}).v || {}; v[cuenta] = { el: new Date().toISOString(), hasta: L.reduce((a, m) => m.fecha > a ? m.fecha : a, '') };
+    await D.query(`insert into fac_config(k,v) values('banco_subido',$1::jsonb) on conflict (k) do update set v=excluded.v, modificado=now()`, [JSON.stringify(v)]).catch(() => {}); }
   return { leidos: L.length, nuevos, repetidos: L.length - nuevos, corregidos };
 }
 const movFila = m => { m.importe = Number(m.importe); if (m.saldo != null) m.saldo = Number(m.saldo); return m; };
@@ -210,7 +213,9 @@ async function movimientos(f) { const D = await db(); const p = [], w = [];
   if (f.q) { const t = String(f.q).toLowerCase().trim(); p.push('%' + t + '%', '%' + t.replace(',', '.') + '%', '%' + t.replace(/[^a-z0-9]/g, '') + '%'); const k = p.length; w.push(`(lower(concepto) like $${k - 2} or abs(importe)::text like $${k - 1} or lower(regexp_replace(concepto, '[^A-Za-z0-9]', '', 'g')) like $${k})`); }
   return (await D.query(`select *, fecha::text fecha, fvalor::text fvalor from fac_movimientos ${w.length ? 'where ' + w.join(' and ') : ''} order by fac_movimientos.fecha desc, importado desc, id limit 3000`, p)).rows.map(movFila); }
 async function resumenBanco() { const D = await db();
-  return (await D.query(`select cuenta, count(*) filter (where estado='pendiente')::int pendientes, count(*)::int total, max(fecha)::text hasta, (array_agg(saldo order by fecha desc, importado desc) filter (where saldo is not null))[1]::float saldo from fac_movimientos group by cuenta`)).rows; }
+  const sub = ((await D.query(`select v from fac_config where k='banco_subido'`)).rows[0] || {}).v || {};
+  return (await D.query(`select cuenta, count(*) filter (where estado='pendiente')::int pendientes, count(*)::int total, max(fecha)::text hasta, max(importado) importado, (array_agg(saldo order by fecha desc, importado desc) filter (where saldo is not null))[1]::float saldo from fac_movimientos group by cuenta`)).rows
+    .map(r => Object.assign(r, { subido: (sub[r.cuenta] && sub[r.cuenta].el) || (r.importado ? new Date(r.importado).toISOString() : null), importado: undefined })); }
 
 // Sugerencias para un movimiento: con qué gasto o facturas casa
 const dias = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
