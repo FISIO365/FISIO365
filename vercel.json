@@ -64,6 +64,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "public/pdf-lib.min.js",
+      "use": "@vercel/static"
+    },
+    {
       "src": "public/racha-ui.js",
       "use": "@vercel/static"
     },
@@ -321,6 +325,10 @@
     {
       "src": "/marca.js",
       "dest": "/public/marca.js"
+    },
+    {
+      "src": "/pdf-lib.min.js",
+      "dest": "/public/pdf-lib.min.js"
     },
     {
       "src": "/racha-ui.js",
