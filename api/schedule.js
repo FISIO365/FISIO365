@@ -2758,7 +2758,7 @@ async function pagoAvisar(fisio, title, body, tag, solo) {
 async function pagoVerificar(id, F, sid) {
   sid = sid || String(F['PAGO REF'] || ''); if (!/^cs_[A-Za-z0-9_]+$/.test(sid)) return false;
   const s = await stripeApi('checkout/sessions/' + sid).catch(() => null);
-  if (!s || s.payment_status !== 'paid' || (s.metadata || {}).cita !== id) return false;
+  if (!s || s.payment_status !== 'paid' || ((s.metadata || {}).cita !== id && String(F['PAGO REF'] || '') !== sid)) return false; // (una cita reprogramada guarda la referencia del pago de la de antes)
   if (((F['PAGO ESTADO'] && F['PAGO ESTADO'].name) || F['PAGO ESTADO']) === 'PAGADO') return true;
   const imp = (s.amount_total || 0) / 100, reg = String(F['PAGO REGISTRO'] || '') + `\n${pagoAhora()} · Pagado con tarjeta (Stripe) ${imp.toFixed(2).replace('.', ',')} € · ${s.payment_intent || sid}`;
   const est = String((F['ESTADO'] && F['ESTADO'].name) || F['ESTADO'] || '').trim(), f = { 'PAGO ESTADO': 'PAGADO', 'PAGO REF': String(s.payment_intent || sid), 'PAGO REGISTRO': reg.trim(), CONFIR: ['CONFIRMADA'] };
@@ -2861,6 +2861,28 @@ async function pagoRecordar() {
   }
   return n;
 }
+// Pago por adelantado al mover una cita: la cita nueva se queda con el pago (pagado, transferencia avisada o pendiente);
+// en la de antes queda apuntado a dónde se pasó. Si no, al reprogramar se perdía la etiqueta «Pagado por adelantado»
+const PAGO_VIVO = /^(PAGADO|TRANSFERENCIA AVISADA|PENDIENTE DE PAGO)$/;
+function pagoPasar(F, fecha, hora) { const e = String((F['PAGO ESTADO'] && F['PAGO ESTADO'].name) || F['PAGO ESTADO'] || ''); if (!PAGO_VIVO.test(e)) return null;
+  const nuevo = { 'PAGO ESTADO': e }; for (const k of ['PAGO IMPORTE', 'PAGO REF', 'PAGO DESGLOSE']) if (F[k] !== undefined && F[k] !== null && F[k] !== '') nuevo[k] = F[k];
+  if (e === 'PENDIENTE DE PAGO') nuevo['PAGO LÍMITE'] = pagoLimite(fecha, hora); else if (F['PAGO LÍMITE']) nuevo['PAGO LÍMITE'] = F['PAGO LÍMITE'];
+  const ff = String(fecha).split('-').reverse().slice(0, 2).join('/');
+  nuevo['PAGO REGISTRO'] = (String(F['PAGO REGISTRO'] || '').trim() + `\n${pagoAhora()} · Viene de la cita del ${String(F.FECHA || '').slice(0, 10).split('-').reverse().slice(0, 2).join('/')} ${String(F.HORA || '').slice(0, 5)} (reprogramada)`).trim();
+  const viejo = { 'PAGO ESTADO': null, 'PAGO LÍMITE': null, 'PAGO REGISTRO': (String(F['PAGO REGISTRO'] || '').trim() + `\n${pagoAhora()} · Pago pasado a la cita nueva del ${ff} ${String(hora).slice(0, 5)}`).trim() };
+  return { nuevo, viejo }; }
+// Arreglo de las que ya se movieron antes: cita reprogramada con el pago y su siguiente cita viva sin pago → se le pasa
+let _pagoHuer = 0;
+async function pagosHuerfanos() {
+  if (Date.now() - _pagoHuer < 10 * 60e3) return 0; _pagoHuer = Date.now(); let n = 0;
+  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
+  const rs = await at(`tblTPlcuiSjQngkaD?filterByFormula=${encodeURIComponent(`AND(FIND('REPROGRAMADA',UPPER({ESTADO}&'')),OR({PAGO ESTADO}='PAGADO',{PAGO ESTADO}='TRANSFERENCIA AVISADA',{PAGO ESTADO}='PENDIENTE DE PAGO'),IS_AFTER({FECHA},DATEADD(TODAY(),-90,'days')))`)}&pageSize=50`).catch(() => ({}));
+  for (const r of (rs.records || [])) { const F = r.fields || {}, pid = (F['RELACIÓN - CITA'] || [])[0]; if (!pid) continue;
+    const cs = await at(`tblTPlcuiSjQngkaD?filterByFormula=${encodeURIComponent(`AND(FIND('${pid}',ARRAYJOIN({PacienteRec})),NOT(IS_BEFORE({FECHA},'${hoy}')),NOT({PAGO ESTADO}),NOT(REGEX_MATCH(UPPER({ESTADO}&''),'CANCEL|REPROGRAM|PERDIDA|NO ASIST')))`)}&sort[0][field]=FECHA&pageSize=5`).catch(() => ({}));
+    const d = (cs.records || [])[0]; if (!d) continue; const D = d.fields || {}, P = pagoPasar(F, String(D.FECHA || '').slice(0, 10), String(D.HORA || ''));
+    if (!P) continue; const u = await at(`tblTPlcuiSjQngkaD/${d.id}`, { method: 'PATCH', body: JSON.stringify({ fields: P.nuevo, typecast: true }) });
+    if (!u.error) { await at(`tblTPlcuiSjQngkaD/${r.id}`, { method: 'PATCH', body: JSON.stringify({ fields: P.viejo }) }).catch(() => {}); n++; } }
+  return n; }
 async function caducarPagos() {
   if (Date.now() - _pagoCad < 5 * 60e3) return 0; _pagoCad = Date.now(); let n = 0;
   const rs = await at(`tblTPlcuiSjQngkaD?filterByFormula=${encodeURIComponent(`AND({PAGO ESTADO}='PENDIENTE DE PAGO',IS_BEFORE({PAGO LÍMITE},NOW()))`)}&pageSize=50`).catch(() => ({}));
@@ -7171,7 +7193,7 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
           return res.status(200).json({ ok: true, hoy: hoyF, fecha, citas: lista });
         }
         if (action === 'seg-agenda-dia') {
-          await Promise.all([procesarWeb().catch(() => {}), revisarPorReagendar().catch(() => 0), caducarPagos().catch(() => 0)]);
+          await Promise.all([procesarWeb().catch(() => {}), revisarPorReagendar().catch(() => 0), pagosHuerfanos().then(() => caducarPagos()).catch(() => 0)]);
           let rows, limitado = false;
           if (okF(q.fecha)) rows = await delDia(q.fecha);
           else { // rango de fechas, un paciente y/o un fisio (vista de lista)
@@ -7553,6 +7575,8 @@ f.onsubmit=function(ev){ev.preventDefault();var er=f.querySelector('.er'),bt=f.q
               if (q.tarde) { const pk = await packDe(pid, cF, hh(c.HORA)).catch(() => null);
                 if (!pk || pk.t !== 'pack') { debePagar = `Cambió la cita con menos de ${hPol} h el ${cF.split('-').reverse().slice(0, 2).join('/')}`; await at(`${PACIENTES}/${pid}`, { method: 'PATCH', body: JSON.stringify({ fields: { 'PAGO ADELANTADO': true, 'PAGO ADELANTADO MOTIVO': debePagar } }) }).catch(() => {}); } }
             } }
+          // El pago por adelantado se va con la cita
+          { const P = pagoPasar(c, q.fecha, q.hora); if (P && r.id) { const u = await at(`${CIT}/${r.id}`, { method: 'PATCH', body: JSON.stringify({ fields: P.nuevo, typecast: true }) }).catch(() => ({ error: 1 })); if (!u.error) Object.assign(fOrig, P.viejo); } }
           await patch(q.id, Object.assign({ ESTADO: q.perdida ? 'CITA PERDIDA' : 'REPROGRAMADA' }, fOrig));
           if (q.liberar) await libreSiHace(String(c.FECHA).slice(0, 10), hh(c.HORA), nmA(c['PREF.']), undefined, q.id);
           for (const f0 of [...new Set([String(c.FECHA).slice(0, 10), q.fecha])]) await ajustarBombaDia(f0).catch(() => 0);
