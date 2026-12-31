@@ -12938,7 +12938,7 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
    // Fecha de la entrada: se puede cambiar (si se apuntó en el día que no era)
    const fm=!E.ex&&String(L[E.s]||'').match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})(?!\d)/),fIso=fm?`${fm[3].length===2?'20'+fm[3]:fm[3]}-${String(fm[2]).padStart(2,'0')}-${String(fm[1]).padStart(2,'0')}`:'';
    // Una sesión se edita por apartados (los títulos no se pueden borrar); lo demás, como texto
-   const esSes=!E.ex&&/^\*\*Sesión /.test(String(L[E.s]||'')),PT=esSes?hcPartes(v):null,rw=x=>Math.min(12,Math.max(3,String(x||'').split('\n').length+1));
+   const esSes=!E.ex&&!E.com&&(()=>{const k=hcCab(L[E.s]);return !!(k&&!k.com);})(),PT=esSes?hcPartes(v):null,rw=x=>Math.min(12,Math.max(3,String(x||'').split('\n').length+1));
    const tb=li.querySelector('.fp-tlb');tb.innerHTML=`${fIso?`<label class="fp-hcl" style="margin-top:0">Fecha<input type="date" class="fp-sesf fp-entf" value="${fIso}" max="${agHoyIso()}"></label>`:''}${esSes?`${PT.n?`<label class="fp-hcl">Anamnesis</label><textarea class="fp-ta fp-e-n" rows="${rw(PT.n)}">${escH(PT.n)}</textarea>`:''}<label class="fp-hcl">Actualización del paciente</label><textarea class="fp-ta fp-e-a" rows="${rw(PT.a)}">${escH(PT.a)}</textarea><label class="fp-hcl">Tratamiento</label><textarea class="fp-ta fp-e-t" rows="${rw(PT.t)}">${escH(PT.t)}</textarea>`:`<textarea class="fp-ta" rows="${Math.min(14,Math.max(4,v.split('\n').length+1))}">${escH(v)}</textarea>`}<div class="fp-edbts" style="justify-content:flex-end;margin-top:8px"><button type="button" class="fp-can">Cancelar</button><button type="button" class="fp-ok">Guardar</button></div>`;
    const ta=tb.querySelector('textarea');ta.focus();tb.querySelector('.fp-can').onclick=pintar;
    tb.querySelector('.fp-ok').onclick=async e=>{const b=e.currentTarget,q=c=>{const x=tb.querySelector(c);return x?x.value.trim():'';},t=esSes?hcCuerpo(q('.fp-e-n'),q('.fp-e-a'),q('.fp-e-t')):ta.value.replace(/\s+$/,'');
@@ -14216,8 +14216,14 @@ function hcPartes(t){const o={n:null,a:null,t:null},lb=[];let cur=null;String(t|
  const b=lb.join('\n').trim();return {n:(o.n||'').trim(),a:[(o.a||'').trim(),b].filter(Boolean).join('\n'),t:(o.t||'').trim(),hay:o.n!==null||o.a!==null||o.t!==null};}
 const hcCuerpo=(n,a,t)=>[n?'**Anamnesis:**\n'+n:'',a?'**Actualización:**\n'+a:'',t?'**Tratamiento:**\n'+t:''].filter(Boolean).join('\n');
 // Historia clínica: lo anotado en la sesión de un día (todas sus partes juntas si por error hubiera varias del mismo día)
-function hcDelDia(h,fecha){if(!fecha)return null;const [y,m,d]=fecha.split('-'),f=`${+d}/${+m}/${y}`,L=String(h||'').split('\n'),cab=/^\*\*(Sesión|Comentario del paciente) /,dia=new RegExp('^\\*\\*Sesión '+f.replace(/\//g,'\\/')+'(\\s|\\*)');
- const tro=[];let cur=null;L.forEach(l=>{if(cab.test(l)){cur=dia.test(l)?{c:[]}:null;if(cur)tro.push(cur);}else if(cur)cur.c.push(l);});if(!tro.length)return null;
+const HC_FEC=/(\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d{2,4})?|\d{1,2}[\/.-]\d{4})(?!\d)/,HC_PAL=/^(primera|segunda|tercera|cuarta|quarta|quinta|sexta|s[eé]ptima|octava|novena|d[eé]cima|\d{1,2}(a|ª|º)?(ss)?|ss|s+e+i?s+i?[oó]n|sesi[oó]|visita|sara|jony|jonathan|juan|nora|ramiro|paola|adriana)$/i;
+function hcFechaIso(f){const p=String(f).split(/[\/.-]/).map(Number);if(p.length<2||!p[0]||!p[1]||p[1]>12||p[0]>31)return '';let y=p[2];const hoy=new Date();if(!y){y=hoy.getFullYear();if(p[1]>hoy.getMonth()+2)y--;}else if(y<100)y+=2000;return `${y}-${String(p[1]).padStart(2,'0')}-${String(p[0]).padStart(2,'0')}`;}
+// Encabezado de una entrada, escrito como sea («**Sesión 30/12/2026 · Juan**», «30/12/26 Juan»…): {f:fecha, com, extra}
+function hcCab(l){const c=String(l).replace(/[*`\\]/g,'').replace(/\s+/g,' ').trim();if(!c)return null;const m=c.match(HC_FEC);if(!m)return null;if(/^comentario del paciente\b/i.test(c))return {com:1,f:hcFechaIso(m[0])};
+ const antes=c.slice(0,m.index).trim(),despues=c.slice(m.index+m[0].length).replace(/^[\s\-–·:.,]+/,'').trim();if(!antes)return {f:hcFechaIso(m[0]),extra:despues.length>60?despues:''};
+ if(antes.length>40)return null;return antes.toLowerCase().replace(/[\-–·:.,]/g,' ').split(/\s+/).filter(Boolean).every(w=>HC_PAL.test(w))?{f:hcFechaIso(m[0])}:null;}
+function hcDelDia(h,fecha){if(!fecha)return null;const L=String(h||'').split('\n');
+ const tro=[];let cur=null;L.forEach(l=>{const k=hcCab(l);if(k){cur=!k.com&&k.f===fecha?{c:k.extra?[k.extra]:[]}:null;if(cur)tro.push(cur);}else if(cur)cur.c.push(l);});if(!tro.length)return null;
  let lib=0;const N=[],A=[],T=[],RS=/^\s*\**\s*(anamnesis|actualizaci[oó]n(?: del paciente)?|tratamiento)\s*:?\s*\**\s*:?\s*(.*)$/i;
  tro.forEach(x=>{const o={n:null,a:null,t:null},lb=[];let cur=null;x.c.forEach(l=>{const m=hcM(l);if(m){cur=/^an/i.test(m[1])?'n':/^ac/i.test(m[1])?'a':'t';o[cur]=(o[cur]?o[cur]+'\n':'')+m[2];}else if(cur)o[cur]+='\n'+l;else lb.push(l);});
   const b=lb.join('\n').trim();if(o.n!==null||o.a!==null||o.t!==null){if(o.n&&o.n.trim())N.push(o.n.trim());if(o.a&&o.a.trim())A.push(o.a.trim());if(b)A.push(b);if(o.t&&o.t.trim())T.push(o.t.trim());}else if(b){A.push(b);lib=1;}});

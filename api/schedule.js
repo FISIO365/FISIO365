@@ -3383,18 +3383,29 @@ async function fisioDelPaciente(pacId, quien, elegido) {
 // ── Historia clínica: un solo punto por sesión y día, con «Actualización» (cómo está) y «Tratamiento» (qué se hizo) ──
 const HC2_DESDE = '2026-12-29'; // desde aquí se exigen las dos cosas; lo anterior no se marca
 const hcFecha = f => { const [y, m, d] = String(f).split('-'); return `${+d}/${+m}/${y}`; };
-const HC_CAB = /^\*\*(Sesión|Comentario del paciente) /;
+// Encabezado de una entrada de la historia, escrito como sea: «**Sesión 30/12/2026 · Juan**», «30/12/26 Juan», «JONATHAN 14/10/2026», «Comentario del paciente 18/12/2026 11:42…»
+const HC_FEC = /(\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d{2,4})?|\d{1,2}[\/.-]\d{4})(?!\d)/;
+const HC_PAL = new RegExp('^(primera|segunda|tercera|cuarta|quarta|quinta|sexta|s[eé]ptima|octava|novena|d[eé]cima|\\d{1,2}(a|ª|º)?(ss)?|ss|s+e+i?s+i?[oó]n|sesi[oó]|visita|sara|jony|jonathan|juan|nora|ramiro|paola|adriana)$', 'i');
+function hcFechaIso(f) { const p = String(f).split(/[\/.-]/).map(Number); if (p.length < 2 || !p[0] || !p[1] || p[1] > 12 || p[0] > 31) return '';
+  let y = p[2]; const hoy = new Date(); if (!y) { y = hoy.getFullYear(); if (p[1] > hoy.getMonth() + 2) y--; } else if (y < 100) y += 2000;
+  return `${y}-${String(p[1]).padStart(2, '0')}-${String(p[0]).padStart(2, '0')}`; }
+function hcCab(l) { const c = String(l).replace(/[*`\\]/g, '').replace(/\s+/g, ' ').trim(); if (!c) return null; const m = c.match(HC_FEC); if (!m) return null;
+  if (/^comentario del paciente\b/i.test(c)) return { com: 1, f: hcFechaIso(m[0]) };
+  const antes = c.slice(0, m.index).trim(), despues = c.slice(m.index + m[0].length).replace(/^[\s\-–·:.,]+/, '').trim();
+  if (!antes) return { f: hcFechaIso(m[0]), extra: despues.length > 60 ? despues : '' };
+  if (antes.length > 40) return null; const pal = antes.toLowerCase().replace(/[\-–·:.,]/g, ' ').split(/\s+/).filter(Boolean);
+  return pal.every(w => HC_PAL.test(w)) ? { f: hcFechaIso(m[0]) } : null; }
 // Trozos de la historia: [{cab, cuerpo}] (lo de antes del primer encabezado va con cab '')
-function hcTrozos(h) { const L = String(h || '').split('\n'), out = [{ cab: '', cuerpo: [] }]; L.forEach(l => { if (HC_CAB.test(l)) out.push({ cab: l, cuerpo: [] }); else out[out.length - 1].cuerpo.push(l); }); return out.map(x => ({ cab: x.cab, cuerpo: x.cuerpo.join('\n').replace(/^\n+|\s+$/g, '') })); }
+function hcTrozos(h) { const L = String(h || '').split('\n'), out = [{ cab: '', cuerpo: [] }]; L.forEach(l => { const k = hcCab(l); if (k) out.push({ cab: l, k, cuerpo: k.extra ? [k.extra] : [] }); else out[out.length - 1].cuerpo.push(l); }); return out.map(x => ({ cab: x.cab, k: x.k, cuerpo: x.cuerpo.join('\n').replace(/^\n+|\s+$/g, '') })); }
 // Apartados de una sesión. Acepta «**Tratamiento:** texto», «**Tratamiento**» en su línea, «Tratamiento:»… (como lo escriba cada uno al editar)
 const HC_SEC = /^\s*\**\s*(anamnesis|actualizaci[oó]n(?: del paciente)?|tratamiento)\s*:?\s*\**\s*:?\s*(.*)$/i;
 function hcSecciones(cuerpo) { const out = { anam: null, act: null, trat: null }; let cur = null, libre = [];
   String(cuerpo || '').split('\n').forEach(l => { let m = l.match(HC_SEC); if (m && !/\*\*|:/.test(l.slice(0, l.length - m[2].length)) && m[2].trim()) m = null; if (m) { cur = /^an/i.test(m[1]) ? 'anam' : /^ac/i.test(m[1]) ? 'act' : 'trat'; out[cur] = (out[cur] ? out[cur] + '\n' : '') + m[2]; } else if (cur) out[cur] += '\n' + l; else libre.push(l); });
   const t = k => (out[k] || '').trim(), alguno = out.anam !== null || out.act !== null || out.trat !== null;
   return alguno ? { anam: t('anam'), act: (t('act') + (libre.join('\n').trim() ? '\n' + libre.join('\n').trim() : '')).trim(), trat: t('trat'), libre: '' } : { anam: '', act: '', trat: '', libre: String(cuerpo || '').trim() }; }
-const hcEsDia = (cab, fecha) => new RegExp('^\\*\\*Sesión ' + hcFecha(fecha).replace(/\//g, '\\/') + '(\\s|\\*)').test(cab);
+const hcEsDia = (cab, fecha) => { const k = hcCab(cab); return !!(k && !k.com && k.f === fecha); };
 // La sesión de ese día tiene las dos partes (lo anterior a HC2_DESDE siempre vale)
-function hcCompleta(h, fecha) { if (!fecha || fecha < HC2_DESDE) return true; const t = hcTrozos(h).find(x => hcEsDia(x.cab, fecha)); if (!t) return false; const s2 = hcSecciones(t.cuerpo); return !!((s2.act || s2.anam) && s2.trat); } // primera visita: anamnesis + tratamiento
+function hcCompleta(h, fecha) { if (!fecha || fecha < HC2_DESDE) return true; const ts = hcTrozos(h).filter(x => hcEsDia(x.cab, fecha)); if (!ts.length) return false; const s2 = hcSecciones(ts.map(x => x.cuerpo).join('\n')); return !!((s2.act || s2.anam) && s2.trat); } // primera visita: anamnesis + tratamiento
 async function packAMedias(pac) {
   const fs = await capTodos(FACTURAS_TABLE, `filterByFormula=${encodeURIComponent(`AND({ESTADO}='Emitida',{PacienteId}='${pac}',OR({PACK GRUPO}!='',{EN PACK}))`)}`).catch(() => []);
   const G = {}, sueltas = []; fs.forEach(r => { const F = r.fields, g = String(F['PACK GRUPO'] || ''); if (g) (G[g] = G[g] || []).push(r); else if (F['EN PACK'] && !F['POR SESION']) sueltas.push(r); });
