@@ -13144,6 +13144,10 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
     bx.querySelector('.fp-can').onclick=pintar;
     bx.querySelector('.fp-guardar').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Guardando…';const campos={};
      if(k==='datos')blk.querySelectorAll('input[data-k]').forEach(i=>campos[i.dataset.k]=i.value.trim());else if(histPre!==null){const t=blk.querySelector('.fp-ta').value.trim();campos[k]=histPre+(histPre&&t?'\n\n':'')+t;}else campos[k]=blk.querySelector('.fp-ta').value;
+     // Las sesiones nuevas se anotan con «Anotar sesión» (actualización + tratamiento), no escribiéndolas a mano en «Editar»
+     if(k==='historial'&&campos.historial!==undefined){const fe=t=>String(t||'').split('\n').map(hcCab).filter(x=>x&&!x.com&&x.f>='2026-12-29').map(x=>x.f),cnt=a=>a.reduce((o,f)=>(o[f]=(o[f]||0)+1,o),{});
+      const A=cnt(fe(P.historial)),B=cnt(fe(campos.historial)),nuevas=Object.keys(B).filter(f=>B[f]>(A[f]||0));
+      if(nuevas.length){b.disabled=false;b.textContent='Guardar';await pregunta(`Para anotar la sesión del ${nuevas.map(segFecha).join(', ')} usa «＋ Anotar sesión»: así queda con la actualización y el tratamiento por separado. En «Editar» solo se corrige lo que ya está escrito.`,{si:'Entendido',no:'Seguir editando'});return;}}
      if(k==='datos'&&campos.tel!==undefined&&campos.whatsapp===undefined)campos.whatsapp=campos.tel; // un solo teléfono: sirve también para WhatsApp
      if(k==='datos'&&!campos.nombre){b.disabled=false;b.textContent='Guardar';toast('El nombre no puede quedar vacío',false);return;}
      try{await guardar(campos);if(k==='datos'){P.telf=campos.tel;P.whatsapp=campos.whatsapp;const pl=(pacs||[]).find(x=>x.id===id);if(pl){pl.nombre=campos.nombre;pl.telefono=campos.whatsapp||campos.tel;}}toast('Guardado',true);pintar();}catch(err){b.disabled=false;b.textContent='Guardar';toast(err.message,false);}};};});}
@@ -15871,6 +15875,7 @@ async function cursoEquipoUno(box,CID){const R=WIKI_RUTAS.find(x=>x.id===CID);if
 // ── School: «Enséñamelo» (lleva a la pantalla real y señala dónde tocar) y Novedades ──
 // NOVEDADES: cada cambio de la app que note el equipo se apunta aquí (lo más nuevo arriba). Ver CLAUDE.md del proyecto.
 const NOVEDADES=[
+ {f:'2026-12-31',t:'Historia clínica: las sesiones nuevas ya no se pueden escribir a mano desde «Editar»; se anotan con «＋ Anotar sesión» (actualización y tratamiento). «Editar» sirve para corregir lo que ya está.'},
  {f:'2026-12-30',adm:1,t:'Gastos: una factura de varias hojas se puede subir eligiendo todas las fotos o PDFs a la vez, o con «Añadir hoja» después. Se juntan en un solo PDF.',ver:{sec:'facturas'}},
  {f:'2026-12-30',adm:1,t:'Banco: en cada cuenta salen dos fechas, la del último movimiento y la del día que se subió el último extracto, para ver que está al día aunque no haya cobros recientes.',ver:{sec:'facturas'}},
  {f:'2026-12-29',t:'Historia clínica: al editar una sesión con el lápiz salen sus apartados (Actualización, Tratamiento…) por separado, sin poder borrar los títulos, y el texto va siempre en la línea de debajo del título.'},
