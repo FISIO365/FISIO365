@@ -1584,6 +1584,7 @@ input[type=text],input[type=email],input[type=tel],input[type=number],input[type
 .fp-tl{position:relative;padding-left:18px}.fp-tl:before{content:'';position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:#ece6e0;border-radius:2px}
 .fp-tli{position:relative;padding:0 0 16px}.fp-tli:last-child{padding-bottom:0}.fp-tli>i{position:absolute;left:-18px;top:4px;width:12px;height:12px;border-radius:50%;background:#fff;border:2.5px solid #c2552e;box-sizing:border-box}
 .fp-tli:first-child>i{background:#c2552e}
+.fp-intro{position:relative}.fp-intro .fp-intro-ed{position:absolute;top:6px;right:6px}.fp-intro-t{padding-right:30px}
 .fp-tled{margin-left:auto;width:28px;height:28px;border:none;background:none;border-radius:8px;cursor:pointer;display:grid;place-items:center;color:#a89a90;opacity:.75}.fp-tled:hover{background:#fbeee8;color:#c2552e;opacity:1}.fp-tled svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}.fp-tli .fp-ta{width:100%;box-sizing:border-box}
 .fp-tli.fp-tlc>i{border-color:#d9a48c;border-style:dashed;background:#fff}.fp-tli.fp-tlc .fp-tlh span{background:#fbeee8;color:#a3441f}.fp-tli.fp-tlc .fp-tlb{color:#5e554d}
 .fp-tlh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px}.fp-tlh b{font-size:13.5px}.fp-tlh span{font-size:11.5px;font-weight:600;color:#7d6a60;background:#f3efea;border-radius:99px;padding:2px 9px}
@@ -12753,10 +12754,10 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
    {let yA=String(new Date().getFullYear());const fk=x=>{const p=String(x.f).split(/[\/.-]/);let y=p[2]||'';if(y.length===2)y='20'+y;if(y)yA=y;else y=yA;return y+'-'+String(p[1]).padStart(2,'0')+'-'+String(p[0]).padStart(2,'0')+(x.com?' '+(x.h||'99:99').padStart(5,'0'):'');};
     ent.forEach(x=>x.k=fk(x));const ses=ent.filter(x=>!x.com);ent.filter(x=>x.com).sort((a,b)=>a.k.localeCompare(b.k)).forEach(c=>{let i=ses.length;while(i>0&&ses[i-1].k.slice(0,10)>c.k.slice(0,10))i--;while(i>0&&ses[i-1].com&&ses[i-1].k>c.k)i--;ses.splice(i,0,c);});ent.length=0;ent.push(...ses);}
    const txt=a=>a.join('\n').trim();
-   return `${txt(intro)?`<div class="fp-intro">${par(txt(intro))}</div>`:''}${ent.length?`<div class="fp-tl">${ent.slice().reverse().map(x=>`<div class="fp-tli${x.com?' fp-tlc':''}" data-e="${x.n}"><i></i><div class="fp-tlh"><b>${escH(x.f)}${x.h?' · '+escH(x.h):''}</b>${x.t?`<span>${escH(x.t)}</span>`:''}<button type="button" class="fp-tled" aria-label="Editar esta entrada"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></div><div class="fp-tlb">${txt(x.b)?par(hcVer(txt(x.b))):'<em>—</em>'}</div></div>`).join('')}</div>`:''}`;};
+   return `${txt(intro)?`<div class="fp-intro"><button type="button" class="fp-tled fp-intro-ed" aria-label="Editar"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><div class="fp-intro-t">${par(txt(intro))}</div></div>`:''}${ent.length?`<div class="fp-tl">${ent.slice().reverse().map(x=>`<div class="fp-tli${x.com?' fp-tlc':''}" data-e="${x.n}"><i></i><div class="fp-tlh"><b>${escH(x.f)}${x.h?' · '+escH(x.h):''}</b>${x.t?`<span>${escH(x.t)}</span>`:''}<button type="button" class="fp-tled" aria-label="Editar esta entrada"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></div><div class="fp-tlb">${txt(x.b)?par(hcVer(txt(x.b))):'<em>—</em>'}</div></div>`).join('')}</div>`:''}`;};
   const aviso=!u?'':(modD&&modD>=u.fecha)?`<div class="fp-hres ok">✓ Historia actualizada el ${escH(segFecha(modD))}, después de su última sesión</div>`:`<div class="fp-hres mal">⚠️ No se ha actualizado tras la última sesión (${escH(segFecha(u.fecha))}${u.fisio?' · '+escH(u.fisio):''})${modD?`. Última vez: ${escH(segFecha(modD))}`:''}</div>`;
   return `${aviso}
-  <div class="fp-blk" data-blk="historial"><div class="fp-bt"><h3>Historia clínica</h3><span class="fp-edbts"><button type="button" class="fp-ed2 fp-add-nota">＋ Comentario</button><button type="button" class="fp-ok fp-add-ev">＋ Anotar sesión</button><button type="button" class="fp-ed">Editar</button></span></div>
+  <div class="fp-blk" data-blk="historial"><div class="fp-bt"><h3>Historia clínica</h3><span class="fp-edbts"><button type="button" class="fp-ed2 fp-add-nota">＋ Comentario</button><button type="button" class="fp-ok fp-add-ev">＋ Anotar sesión</button></span></div>
    <div class="fp-add-slot"></div><div class="fp-txt fp-doc">${P.historial?linea(P.historial):'<em>Todavía no tiene historia clínica</em>'}</div></div>
   ${archivosMini()}
   <div class="fp-blk fp-acc"><div class="fp-bt"><h3>Con el paciente</h3></div>
@@ -12932,6 +12933,13 @@ function campoTxt(lbl,k,val,tipo){return `<div class="fp-f" data-k="${k}"><span>
   slot.querySelectorAll('.fp-eqw').forEach(bt=>bt.onclick=()=>{if(bt.dataset.por){const c=bt.closest('.fp-eqc');let n=c.nextElementSibling;if(n&&n.classList.contains('fp-eqn')){n.remove();return;}n=document.createElement('p');n.className='fp-eqn';n.textContent=bt.dataset.por;c.after(n);return;}eqParteModal(P,D.partes.find(p=>p.id===bt.dataset.id),D,otra,true);});
   if(window.__fichaParte){window.__fichaParte=0;const b=slot.querySelector('.fp-eqb');if(b)b.click();}}
  function montarHistoria(cont){
+  // Lo de antes de la primera sesión (motivo, antecedentes…): se corrige con su lápiz. La historia ya no se edita entera: cada sesión con el suyo
+  {const ib=cont.querySelector('.fp-intro-ed');if(ib)ib.onclick=()=>{const H=String(P.historial||''),L=H.split('\n'),ini=histEnts.length?Math.min(...histEnts.map(x=>x.s)):L.length,v=L.slice(0,ini).join('\n').trim(),resto=L.slice(ini).join('\n');
+   const box=ib.closest('.fp-intro');cont.querySelectorAll('.fp-tled').forEach(x=>x.style.visibility='hidden');
+   box.innerHTML=`<textarea class="fp-ta" rows="${Math.min(12,Math.max(3,v.split('\n').length+1))}">${escH(v)}</textarea><div class="fp-edbts" style="justify-content:flex-end;margin-top:8px"><button type="button" class="fp-can">Cancelar</button><button type="button" class="fp-ok">Guardar</button></div>`;
+   box.querySelector('textarea').focus();box.querySelector('.fp-can').onclick=pintar;
+   box.querySelector('.fp-ok').onclick=async e=>{const b=e.currentTarget,t=box.querySelector('textarea').value.trim();b.disabled=true;b.textContent='Guardando…';
+    try{await guardar({historial:[t,resto.replace(/^\n+/,'')].filter(Boolean).join('\n\n')});toast('Guardado',true);pintar();}catch(err){b.disabled=false;b.textContent='Guardar';toast(err.message,false);}};};}
   cont.querySelectorAll('.fp-tli[data-e] .fp-tled').forEach(bt=>bt.onclick=()=>{const li=bt.closest('.fp-tli'),E=histEnts[+li.dataset.e];if(!E)return;
    const H0=String(P.historial||''),L=H0.split('\n'),ini=E.ex?E.s:E.s+1,v=L.slice(ini,E.e+1).join('\n').trim();
    cont.querySelectorAll('.fp-tled').forEach(x=>x.style.visibility='hidden');
@@ -15875,7 +15883,7 @@ async function cursoEquipoUno(box,CID){const R=WIKI_RUTAS.find(x=>x.id===CID);if
 // ── School: «Enséñamelo» (lleva a la pantalla real y señala dónde tocar) y Novedades ──
 // NOVEDADES: cada cambio de la app que note el equipo se apunta aquí (lo más nuevo arriba). Ver CLAUDE.md del proyecto.
 const NOVEDADES=[
- {f:'2026-12-31',t:'Historia clínica: las sesiones nuevas ya no se pueden escribir a mano desde «Editar»; se anotan con «＋ Anotar sesión» (actualización y tratamiento). «Editar» sirve para corregir lo que ya está.'},
+ {f:'2026-12-31',t:'Historia clínica: ya no hay botón «Editar» para toda la historia. Cada sesión se corrige con su lápiz, y las sesiones nuevas se anotan con «＋ Anotar sesión» (actualización y tratamiento).'},
  {f:'2026-12-30',adm:1,t:'Gastos: una factura de varias hojas se puede subir eligiendo todas las fotos o PDFs a la vez, o con «Añadir hoja» después. Se juntan en un solo PDF.',ver:{sec:'facturas'}},
  {f:'2026-12-30',adm:1,t:'Banco: en cada cuenta salen dos fechas, la del último movimiento y la del día que se subió el último extracto, para ver que está al día aunque no haya cobros recientes.',ver:{sec:'facturas'}},
  {f:'2026-12-29',t:'Historia clínica: al editar una sesión con el lápiz salen sus apartados (Actualización, Tratamiento…) por separado, sin poder borrar los títulos, y el texto va siempre en la línea de debajo del título.'},
