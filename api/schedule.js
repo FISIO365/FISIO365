@@ -3453,8 +3453,11 @@ async function facturarSesionPack(pac, grupo, fecha, quien, fisioSel) {
 async function contactoHolded(datos, pacId) {
   let contactId = datos.code ? ((await contactoPorDni(datos.code))[0] || {}).id : (await contactosDelPaciente(pacId).catch(() => []))[0];
   if (!contactId) { const body = { name: datos.name, type: 'client' }; if (datos.code) body.code = datos.code;
-    if (datos.email) body.email = datos.email; if (datos.mobile) body.mobile = datos.mobile; if (datos.address) body.bill_address = { address: datos.address };
-    const c = await holdedPost('/contacts', body); contactId = c.id; }
+    // Email limpio (sin espacios ni el punto o la coma del final, p. ej. «merchyr@gmail.com.»); si aun así no vale, el contacto se crea sin email
+    const em = String(datos.email || '').trim().replace(/\s+/g, '').replace(/[.,;:]+$/, '').replace(/^[.,;:]+/, '').toLowerCase();
+    if (/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(em)) body.email = em; if (datos.mobile) body.mobile = datos.mobile; if (datos.address) body.bill_address = { address: datos.address };
+    let c; try { c = await holdedPost('/contacts', body); } catch (e) { if (body.email && /email/i.test(String(e.message))) { delete body.email; c = await holdedPost('/contacts', body); } else throw e; }
+    contactId = c.id; }
   return contactId; }
 // Arreglo: tickets de Holded hechos desde el panel que se quedaron sin cliente (fallo del 17/11 por la tarde): se les pone su cliente
 async function repararSinCliente(desde) { const filas = await capTodos(FACTURAS_TABLE, `filterByFormula=${encodeURIComponent(`AND({ESTADO}='Emitida',{HOLDED ID}!='',IS_AFTER({FECHA DE COBRO},DATETIME_PARSE('${desde}','YYYY-MM-DD')))`)}&returnFieldsByFieldId=true`).catch(() => []);
